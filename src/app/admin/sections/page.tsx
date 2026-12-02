@@ -6,6 +6,7 @@ const sections=[
  ['/admin','home','Control Centre','Overview and action counts'],
  ['/admin?view=users','users','User management','Accounts, access and activity'],
  ['/admin?view=verification','shield','Transporter verification','Licences and insurance'],
+ ['/admin/jobs','file','Customer jobs','Posted requests, quotes and customer details'],
  ['/admin?view=operations','truck','Bookings & deliveries','Timelines, messages and evidence'],
  ['/admin?view=disputes','alert','Dispute management','Review and resolve issues'],
  ['/admin/payouts','wallet','Payouts','All payout states and records'],

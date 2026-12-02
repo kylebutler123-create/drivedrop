@@ -46,6 +46,7 @@ export default function AdminSectionSwitcher({userCount,attentionUserCount,expir
    {filterCard('USERS','👥',userCount,'Manage customer & transporter accounts')}
    {filterCard('VERIFICATION','✓',transporterCount,'Review transporter compliance')}
    {filterCard('DISPUTES','🛡️',disputeCount,'Review protected booking disputes')}
+   {linkCard('/admin/jobs','🚗','Requests','Customer jobs','All posted customer transport requests')}
    {filterCard('OPERATIONS','🚗','View','Bookings, deliveries & evidence')}
    {payoutLinkCard()}
    {linkCard('/admin/review-disputes','★','Reviews','Review moderation','Moderate challenged customer feedback')}
