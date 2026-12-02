@@ -1,0 +1,48 @@
+{
+  "expo": {
+    "name": "MoveAMotor",
+    "slug": "moveamotor",
+    "version": "0.1.0",
+    "orientation": "default",
+    "icon": "./assets/icon.png",
+    "scheme": "moveamotor",
+    "userInterfaceStyle": "light",
+    "ios": {
+      "supportsTablet": false,
+      "bundleIdentifier": "uk.co.moveamotor.app",
+      "infoPlist": {
+        "NSCameraUsageDescription": "Take vehicle condition and delivery photos for your MoveAMotor booking.",
+        "NSPhotoLibraryUsageDescription": "Choose vehicle and verification photos to upload to MoveAMotor.",
+        "NSLocationWhenInUseUsageDescription": "Record your location when you submit proof of delivery."
+      }
+    },
+    "android": {
+      "package": "uk.co.moveamotor.app",
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/icon.png",
+        "backgroundColor": "#ffffff"
+      },
+      "permissions": [
+        "CAMERA",
+        "ACCESS_COARSE_LOCATION",
+        "ACCESS_FINE_LOCATION"
+      ],
+      "blockedPermissions": [
+        "android.permission.RECORD_AUDIO",
+        "android.permission.READ_MEDIA_VIDEO"
+      ],
+      "predictiveBackGestureEnabled": true
+    },
+    "plugins": [
+      "expo-router",
+      "expo-secure-store",
+      "expo-web-browser",
+      "expo-font",
+      "expo-status-bar"
+    ],
+    "platforms": [
+      "ios",
+      "android"
+    ]
+  }
+}
