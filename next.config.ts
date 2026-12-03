@@ -4,7 +4,7 @@ const storageOrigin=(()=>{try{const url=new URL(process.env.SUPABASE_URL||'');re
 const nextConfig:NextConfig={
   poweredByHeader:false,
   reactStrictMode:true,
-  outputFileTracingIncludes:{'/api/customer/payments/download':['./public/payment-fonts/*.ttf'],'/api/transporter/proceeds/export':['./public/payment-fonts/*.ttf']},
+  outputFileTracingIncludes:{'/**':['./prisma/certs/supabase-root-2021.crt'],'/api/customer/payments/download':['./public/payment-fonts/*.ttf'],'/api/transporter/proceeds/export':['./public/payment-fonts/*.ttf']},
   // Move public entry pages only. Keep existing sessions, signed payment
   // returns, webhook POSTs and recovery URLs working on the original host.
   async redirects(){return ['/', '/get-quotes', '/for-customers', '/for-transporters', '/how-it-works', '/about', '/help', '/contact', '/terms', '/privacy'].map(source=>({

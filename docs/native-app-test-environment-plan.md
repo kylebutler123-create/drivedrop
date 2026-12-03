@@ -1,61 +1,71 @@
-# Proposed MoveAMotor iPhone test environment
+# MoveAMotor iPhone test environment — approved setup
 
-**Prepared 3 December 2026. Not created, deployed or approved.** This plan provides a functional backend for the first internal TestFlight build while leaving production and the existing shared preview unchanged.
+**Approved by the owner on 3 December 2026; setup partly completed.** The separate Free Supabase organization/project and Vercel project now exist. The hosted database baseline and synthetic fixtures are verified through Supabase's SQL editor, and the protected QA deployment is READY. The QA domain is attached to the isolated branch, but its DNS is not configured; runtime credentials and functional app access remain unverified. Production and existing shared-preview data/access settings remain unchanged.
 
-## Decision to approve
+## Approved scope
 
-Create a separate test site at **https://qa.moveamotor.co.uk**, backed by a fresh synthetic-only database in a new **Free Supabase organization** and the existing Vercel hosting account. No new paid plan is included. Stop if the free quota is unavailable or a new charge is required.
+The owner approved a separate test site at **https://qa.moveamotor.co.uk**, backed by a fresh synthetic-only database in a new **Free Supabase organization** and the existing Vercel hosting account. No new paid plan is included. Stop if a new charge is required.
 
 The QA hostname will be reachable by the app and the internet. Account data will require MoveAMotor login; only pre-created tester accounts and fictional records will be used initially. This is a deliberately new public test endpoint, not permission to remove protection from the existing preview, repoint production domains, or place a Vercel bypass secret in an app. Public registration and unsupported side-effect routes must be disabled for this initial QA target before publication. Payments, outbound email and file uploads are initially unavailable.
 
-## Proposed resources and cost boundary
+## Created resources and cost boundary
 
-| Item | Proposal and current evidence |
+| Item | Current evidence |
 | --- | --- |
-| Supabase organization | New organization named **MoveAMotor QA**, explicitly selecting **Free** in the authenticated Dashboard. The only currently visible organization uses the Pro plan. |
-| Database project | New **moveamotor-qa**, London (`eu-west-2`), in the new Free organization only. No production/shared-preview data, credentials, files, scheduled jobs or financial fixtures will be copied. |
-| Vercel | Separate **moveamotor-qa** project in the existing hosting account, using the reviewed native-app source. Use a preview runtime with its own environment configuration and map only the new QA hostname to it. Existing project settings and aliases remain unchanged. No new hosting plan or paid add-on is authorised. |
-| Hostname | `qa.moveamotor.co.uk`, a subdomain of the existing domain. Check that the DNS name is unused before adding its record. No new domain registration or Supabase custom-domain add-on is needed. |
-| Free eligibility | Supabase documents that Pro customers can retain two Free projects in a separate Free organization. No Free organization/project is visible now, but availability is **not guaranteed until the new organization's quota and project quote are checked**. |
+| Supabase organization | **MoveAMotor QA**, ID `ckuslouxqenvgkzjhror`, created on the **Free** plan in the authenticated Dashboard. |
+| Database project | **moveamotor-qa**, ID `yfgalazccebwspcnprig`, London (`eu-west-2`), Nano, PostgreSQL **17.12**. Data API OFF, automatic API grants OFF. Only fresh synthetic fixtures were inserted; no production/shared-preview records, files or credentials were copied. |
+| Vercel | Separate **moveamotor-qa** project `prj_r6hYskvSE7iFNJL5c0F7Xxbl0zVK`; Node 24, preview-only QA configuration, Vercel Authentication `all_except_custom_domains`. Deployment `dpl_81zs1rGyj4QhYL6X32rxWEe4ZxaS` is **READY**, API target `staging` (preview). Source `feature/iphone-qa` at `b5dab5de3f9d24b3628a2f344591bf2c186f5819` has `vercel.json` with no Cron jobs. The approved QA domain is attached to this branch; DNS remains pending. |
+| Hostname | Approved `qa.moveamotor.co.uk`. DNS setup is blocked by the registrar's fresh Porkbun sign-in requirement. The Vercel domain attachment is verified; the DNS record is still pending. No new domain registration or Supabase custom-domain add-on is needed. |
+| Free eligibility | The new organization and Nano project were created through the Dashboard on Free. The connector cannot access the new organization, so no connector project quote is claimed for it. No paid fallback or upgrade is approved. |
 | Free limits | Published Free limits: 500 MB database, 1 GB file storage, 5 GB egress, shared resources, and pausing after one week of inactivity. These are suitable for small synthetic QA; pausing can make the app unavailable until resumed. |
 | Paid alternatives — not approved | The provider quoted a new project in the existing Pro organization at **US$10/month** and a branch at **US$0.01344/hour** (about US$9.68 over 30 days), plus applicable usage. Neither is a silent fallback if Free creation fails. |
 
-The connected Supabase tools support `list_organizations`, `get_organization`, `get_cost` and `create_project`. They expose **no organization-creation or plan-selection operation**. The new Free organization therefore needs the authenticated Dashboard. After it exists, re-read its plan and run `get_cost` for its exact ID; proceed only with a zero-dollar quote and available free quota. `create_project` takes the organization ID, project name and region and inherits the organization's plan. No creation or cost-confirmation operation has been invoked for this plan.
+The connected Supabase tools expose no organization-creation/plan-selection operation and do not currently have permission for the new organization. The provisioning owner used the authenticated Dashboard to create the Free resources and its SQL editor to apply/verify the new baseline and seed. The existing Pro organization was not used for this project. No connector cost-confirmation operation was invoked.
 
 No existing disposable hosted database was verified. The current preview contains historical QA records. The older AutoMove project is paused and has not been verified empty; it will not be restored, reset or repurposed.
 
-## Initialization prerequisites
+## Initialization completed; runtime verification pending
 
-These steps are still to be implemented and verified after approval, before publishing the QA origin:
+The reviewed implementation is in [`scripts/qa-mobile`](../scripts/qa-mobile/README.md). It generates current Prisma DDL plus the four raw-only tables, eight raw columns and additional CHECK constraints, with RLS/revocations and empty-target safeguards. Ten rehearsal checks pass on PostgreSQL 17.5 and 19.0 through PGlite. The exact project-bound private bundle and its four matching passwords were rehearsed locally, then its baseline and seed were applied as complete transactions in the new hosted project's SQL editor.
 
-1. Pin the reviewed application revision. Prepare a QA-only initializer for an empty database, checking the new project ID and absence of existing application data before any DDL. Generate the Prisma portion using the installed Prisma 6 CLI's `migrate diff --from-empty --to-schema-datamodel prisma/schema.prisma --script`. This generates SQL for review; it does not execute it.
-2. Complete the initializer for runtime objects absent from Prisma: `Notification`, `EmailChangeToken`, `MessageAttachment`, `TransporterPayoutDetails`, `TransportJob.vehicleType`, and the existing collection/delivery-report columns on `Booking`. Use reviewed definitions from repository migrations/baseline files. Do not replay the historical hosted migration chain, the production rollout script, scheduler setup, or their fixtures.
-3. Include `MobileLoginRateLimit` exactly once. Prisma generation includes its table/index but not the SQL CHECK constraints or access controls; retain the reviewed limiter migration's hash/count constraints, RLS and revocations without executing a duplicate CREATE TABLE. Establish a named QA baseline migration and record its source revision.
-4. Deny anonymous/authenticated Data API access to application tables, enable RLS, and verify effective privileges. Backend credentials belong only to this new project and only in server-side hosting configuration. No old project's service-role key is used. This initial environment is not a financial-schema or payment-workflow certification; financial mutation routes remain unavailable.
-5. Rehearse the complete initializer and fixtures against an empty disposable local PostgreSQL database, then verify the new hosted schema and actual runtime credentials. A Prisma-only schema is insufficient: native overview uses the raw-SQL Notification table, and several web screens use additional raw columns.
-6. Create at least two fictional customer accounts and two fictional transporter accounts, with random passwords delivered privately to the owner. Use reserved example email addresses, fictional addresses/vehicles, `dailyJobEmails=false`, and no real personal information. Seed labelled jobs, quotes, bookings and notifications covering active, delivered-awaiting-confirmation, unpaid and cancelled cases. Any display-only payment records must be visibly synthetic with provider `TEST` and no real provider identifiers. Do not reuse historical payment fixtures or create external transactions.
+Hosted `verify.sql` returned the following on 3 December:
+
+| Check | Result |
+| --- | --- |
+| Target / baseline | `yfgalazccebwspcnprig` / `qa-mobile-v1`; fixtures seeded true |
+| Application tables / RLS tables | 32 / 33, including the private installation marker |
+| Forbidden client grants / non-fixture users / external payment identifiers | 0 / 0 / 0 |
+| Users / transporter verifications / jobs | 4 / 2 / 7 |
+| Quotes / bookings / display-only TEST payments / tracking events | 6 each |
+| Messages / notifications | 4 each |
+| Sessions / rate-limit rows | 0 / 0 before runtime testing |
+
+There are two fictional customer/transporter pairs, random private passwords, reserved example email addresses and no real identity/bank/document records. Daily job email is disabled on all four accounts. The baseline/seed must **not** be rerun on this initialized project; preserve the private credential file that matches the applied hashes. SQL-editor application records the private QA marker, not a Prisma migration ledger.
+
+The executor's native PostgreSQL TCP connectivity test was unreachable. SQL-editor verification proves schema/fixtures, **not application runtime credentials or connectivity**. Verify the deployed Prisma connection and actual QA HTTP login before claiming the backend functional. No real-device, payment, email or upload test has completed.
 
 ## Initial configuration and scope
 
-| Configuration | Intended value or handling |
+| Configuration | Current value or handling |
 | --- | --- |
-| `POSTGRES_PRISMA_URL` | New QA database connection only; stored as a server-side secret. |
-| `MOBILE_APP_ENABLED` | `true` on the isolated QA target only, after migration/access checks. |
-| Runtime environment | Vercel preview deployment, so environment handling remains non-production. |
-| `NEXT_PUBLIC_APP_URL` | `https://qa.moveamotor.co.uk`. |
+| `POSTGRES_PRISMA_URL` | New QA database URL stored encrypted in the new project's preview environment. Runtime authentication/connectivity not yet verified. |
+| `MOBILE_QA_MODE` / `MOBILE_APP_ENABLED` | Both configured `true` only in the isolated project's preview environment; included in the new preview deployment; HTTP functionality remains unverified. |
+| `MOBILE_QA_DATABASE_PROJECT` | `yfgalazccebwspcnprig`, binding the QA guard to the isolated database. |
+| Runtime environment | Preview-only configuration; Node 24; protected QA deployment READY. |
+| `NEXT_PUBLIC_APP_URL` | Configured `https://qa.moveamotor.co.uk`. |
 | Stripe credentials and webhooks | Absent. Connect/refund/payment creation settings remain disabled. Preview Checkout does not rely on the production-only pause flag, so no Stripe key is copied. |
 | `RESEND_API_KEY` | Absent. Preview code can send email whenever this key exists; a false production email flag alone is insufficient. |
 | `CRON_SECRET`, schedulers, monitoring callbacks | Absent/unconfigured; no existing jobs or callback secrets copied. |
 | Supabase Storage credentials/buckets | Initially absent. Uploads/downloads requiring Storage are disabled with clear QA messaging. A later phase can provision fresh QA-only buckets and credentials. |
 | Registration and account emails | Public sign-up disabled for this fixture-only target; reset/change-email delivery unavailable. Existing tester login and session checks remain available. |
 
-Prepare and test the QA route restrictions and visible test-environment notice before exposure. No QA-only account controls or restrictions are implemented by this document.
+QA route restrictions and a visible test-environment notice are implemented in source and must be verified in the deployed target before exposure. This setup record does not claim those hosted checks have passed. No Stripe, Resend, Storage credentials or Cron configuration were copied into the new Vercel project.
 
 The first functional build covers native login/logout, SecureStore, session coexistence/revocation, account isolation, overview/activity, delivery summaries and supported WebView handoff. It does not claim camera/photo/PDF uploads, email delivery, payment/bank returns or a complete booking lifecycle. Those need additional isolated services and acceptance tests.
 
 ## App configuration and release gates
 
-Add **only** the approved QA hostname to `mobile/src/lib/links.ts`; its current allowlist would reject this subdomain. Configure an explicit TestFlight build profile with **store distribution** and `EXPO_PUBLIC_API_ORIGIN=https://qa.moveamotor.co.uk`. Do not use the ad hoc preview profile or rely on the current default production origin. No secret belongs in an `EXPO_PUBLIC_*` variable.
+The approved QA hostname is now explicitly accepted by `mobile/src/lib/links.ts`. The `testflight-qa` profile in `mobile/eas.json` uses **store distribution**, the preview build environment and `EXPO_PUBLIC_API_ORIGIN=https://qa.moveamotor.co.uk`. Do not use the ad hoc preview profile or rely on the default production origin. No secret belongs in an `EXPO_PUBLIC_*` variable.
 
 Before the first functional TestFlight build, verify:
 
@@ -80,4 +90,4 @@ Prisma's `?schema=mobile_qa` can redirect normal model/unqualified SQL access, b
 - [Supabase branch usage charges](https://supabase.com/docs/guides/platform/manage-your-usage/branching)
 - [PostgreSQL schemas and privileges](https://www.postgresql.org/docs/17/ddl-schemas.html)
 - [Supabase Storage access control](https://supabase.com/docs/guides/storage/security/access-control)
-- Provider metadata and quotes read on 3 December 2026; local Prisma 6 CLI help and current repository source inspected. No paid resource, test endpoint, database, DNS record or build was created during preparation.
+- Provider metadata, published limits and Pro alternatives were read on 3 December 2026. After approval the Free database and separate hosting project were created, hosted schema/fixtures verified and the protected QA preview built successfully. The QA branch domain is attached in Vercel. No paid plan, DNS record, functional HTTP login or iPhone build is claimed at this checkpoint.
