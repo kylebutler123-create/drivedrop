@@ -1,0 +1,12 @@
+.page { max-width: 42rem; margin: 0 auto; padding: 1.5rem 1rem calc(11rem + env(safe-area-inset-bottom)); color: #172b42; }
+.page h1 { margin: 0 0 .5rem; font-size: 1.75rem; }
+.page p { margin: .35rem 0 .9rem; line-height: 1.5; }
+.checks { display: grid; gap: .8rem; margin: 1rem 0; }
+.checks section { padding: 1rem; border: 1px solid #d7e1ea; border-radius: .75rem; background: white; }
+.checks h2 { margin: 0; font-size: 1.15rem; }
+.photoButton, .locationButton { position: relative; display: inline-flex; align-items: center; min-height: 44px; padding: .55rem 1rem; border: 0; border-radius: .55rem; color: white; background: #153a5a; font: inherit; font-weight: 700; cursor: pointer; }
+.photoButton input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
+.photoButton:focus-within, .locationButton:focus-visible { outline: 3px solid #dc6d14; outline-offset: 2px; }
+.locationButton:disabled { opacity: .65; }
+.page .result { margin: .5rem 0 0; font-weight: 600; }
+.page .result:empty { margin: 0; }

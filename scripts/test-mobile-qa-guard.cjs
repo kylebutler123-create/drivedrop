@@ -71,7 +71,7 @@ test('website launch and original mobile artwork/fonts are readable without wide
   for (const asset of assets) assert.ok(fs.existsSync(path.join(root, 'public', asset)),asset);
   const displayPages = ['/app', '/payments', '/transporter/proceeds', '/transporter/verification',
     '/about', '/for-customers', '/for-transporters', '/contact', '/register', '/forgot-password',
-    '/reset-password', '/get-quotes', '/delete-account', '/delete-account/receipt', '/customer/manage-requests', '/transporter/manage-deliveries',
+    '/reset-password', '/get-quotes', '/delete-account', '/delete-account/receipt', '/qa/phone-checks', '/customer/manage-requests', '/transporter/manage-deliveries',
     '/transporter/profile/qa-transporter-a?from=quotes', '/transporter/profile/qa-transporter-b'];
   for (const url of [...displayPages, '/api/availability', '/api/account/payout-details', ...assets]) {
     for (const method of ['GET', 'HEAD']) {
@@ -228,9 +228,13 @@ test('QA pages render a clear persistent fake-data and disabled-action notice', 
   configure();const Notice=loader()('src/app/components/MobileQaNotice.tsx').default;
   const html=require('react-dom/server').renderToStaticMarkup(require('react').createElement(Notice));
   assert.match(html,/role="note"/); assert.match(html,/fake accounts and deliveries only/);
+  assert.doesNotMatch(html,/Phone checks/);
+  const render = userId => require('react-dom/server').renderToStaticMarkup(require('react').createElement(Notice,{userId}));
+  assert.match(render('qa-customer-a'),/href="\/qa\/phone-checks"/);
+  assert.doesNotMatch(render('unrelated'),/Phone checks/);
   assert.match(html,/Payments, email, uploads and marketplace changes are disabled/);
   assert.match(html,/bottom:calc\(74px \+ env\(safe-area-inset-bottom\)\)/);assert.match(html,/pointer-events:none/);
-  assert.match(fs.readFileSync(path.join(root,'src/app/layout.tsx'),'utf8'),/<MobileQaNotice\/>/);
+  assert.match(fs.readFileSync(path.join(root,'src/app/layout.tsx'),'utf8'),/<MobileQaNotice userId=\{user\?\.id\}\/>/);
 });
 
 test('transporter verification remains readable without notification writes in QA', async () => {
