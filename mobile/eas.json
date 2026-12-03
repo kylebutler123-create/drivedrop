@@ -25,5 +25,12 @@
         "buildType": "app-bundle"
       }
     }
+  },
+  "submit": {
+    "production": {
+      "ios": {
+        "ascAppId": "6842228159"
+      }
+    }
   }
 }

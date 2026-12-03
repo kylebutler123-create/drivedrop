@@ -1,5 +1,6 @@
 import {createHash, randomBytes} from 'node:crypto';
 import {prisma} from './prisma';
+import {storeSession} from './session-store';
 import {MOBILE_SESSION_MS, MOBILE_TOKEN_PATTERN, mobileBearer} from './mobile-policy';
 
 export const mobileEnabled = () => process.env.MOBILE_APP_ENABLED === 'true';
@@ -21,12 +22,6 @@ export const mobileRequestSession = (request: Request) => mobileSession(mobileBe
 export async function issueMobileSession(userId: string) {
   const token = `ddm_${randomBytes(32).toString('hex')}`;
   const expiresAt = new Date(Date.now() + MOBILE_SESSION_MS);
-  // Reuse the revocable Session table. Existing website sessions are preserved.
-  await prisma.$transaction(async tx => {
-    await tx.session.deleteMany({where: {userId, expiresAt: {lt: new Date()}}});
-    const existing = await tx.session.findMany({where: {userId}, orderBy: {createdAt: 'desc'}, select: {id: true}});
-    if (existing.length >= 5) await tx.session.deleteMany({where: {id: {in: existing.slice(4).map(item => item.id)}}});
-    await tx.session.create({data: {userId, tokenHash: hashMobileToken(token), expiresAt}});
-  });
+  await storeSession({userId, tokenHash: hashMobileToken(token), expiresAt});
   return {token, expiresAt: expiresAt.toISOString()};
 }

@@ -27,7 +27,7 @@ export default function WebFlow() {
     catch {Alert.alert('Unable to open this link', 'Please try again.');}
     finally {opening.current = false;}
   }
-  return <View style={{flex: 1}}>{error ? <Screen><Notice text={error}/><Action title="Try again" onPress={() => {setError(''); setAttempt(value => value + 1);}}/></Screen> :
+  return <View style={{flex: 1}}>{error ? <Screen><Notice text={error}/><Action title="Try again" onPress={() => {setWindowUrl(null); setError(''); setAttempt(value => value + 1);}}/></Screen> :
     <WebView key={attempt} source={source} incognito sharedCookiesEnabled={false} thirdPartyCookiesEnabled={false}
       originWhitelist={['*']} mixedContentMode="never" allowFileAccess={false} allowUniversalAccessFromFileURLs={false}
       javaScriptCanOpenWindowsAutomatically={false} webviewDebuggingEnabled={false} geolocationEnabled

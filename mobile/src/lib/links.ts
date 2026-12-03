@@ -5,7 +5,7 @@ if (origin.protocol !== 'https:' || origin.username || origin.password || origin
   throw new Error('Use the canonical MoveAMotor HTTPS origin or a reviewed MoveAMotor preview.');
 }
 export const API_ORIGIN = origin.origin;
-export const PUBLIC_ORIGIN = 'https://moveamotor.co.uk';
+export const PUBLIC_ORIGIN = API_ORIGIN;
 export const TOKEN_KEY = `moveamotor.native.session.${origin.hostname}`;
 
 export function webPath(path: unknown): string | null {

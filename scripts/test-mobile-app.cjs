@@ -34,6 +34,7 @@ function harness(overrides = {}) {
       if (name === '@/lib/prisma' || name === './prisma') return {prisma};
       if (name === 'bcryptjs') return {compare: async password => password === 'correct'};
       if (name === '@/lib/rate-limit') return {checkRateLimit: () => ({allowed: true}), rateLimitResponse: () => new Response('', {status: 429})};
+      if (name === '@/lib/mobile-rate-limit') return {checkMobileIpLimit: async () => ({allowed: true, retryAfterSeconds: 1}), checkMobileAccountLimit: async () => ({allowed: true, retryAfterSeconds: 1})};
       if (name.startsWith('@/')) return load('src/' + name.slice(2));
       if (name.startsWith('.')) return load(path.resolve(path.dirname(file), name));
       return require(name);

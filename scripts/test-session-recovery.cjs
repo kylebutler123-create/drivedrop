@@ -16,12 +16,20 @@ const jar={
 };
 const session={
  async findUnique({where}){return sessions.get(where.tokenHash)||null},
- async create({data}){sessions.set(data.tokenHash,{...data,user:{id:data.userId,name:'Example',email:'example@example.test',role:'CUSTOMER'}})},
+ async findMany({where,take}){
+  return [...sessions.values()].filter(row=>row.userId===where.userId).sort((a,b)=>b.createdAt-a.createdAt||b.id.localeCompare(a.id)).slice(0,take).map(({id})=>({id}));
+ },
+ async create({data}){sessions.set(data.tokenHash,{...data,id:data.tokenHash,createdAt:new Date(),user:{id:data.userId,name:'Example',email:'example@example.test',role:'CUSTOMER'}})},
  async deleteMany({where}){
-  for(const [key,row] of sessions)if(where.tokenHash===key||where.OR?.some(item=>item.userId===row.userId||(item.expiresAt&&row.expiresAt<item.expiresAt.lt)))sessions.delete(key);
+  for(const [key,row] of sessions){
+   const matches=(!where.tokenHash||where.tokenHash===key)&&(!where.userId||where.userId===row.userId)&&(!where.expiresAt||row.expiresAt<=where.expiresAt.lte)&&(!where.id||!where.id.notIn.includes(row.id));
+   if(matches)sessions.delete(key);
+  }
  },
 };
-const auth=load('src/lib/auth.ts',{'next/headers':{cookies:async()=>jar},'./prisma':{prisma:{session,$transaction:async fn=>fn({session})}}});
+const prisma={session,$transaction:async fn=>fn({session})};
+const store=load('src/lib/session-store.ts',{'./prisma':{prisma}});
+const auth=load('src/lib/auth.ts',{'next/headers':{cookies:async()=>jar},'./prisma':{prisma},'./session-store':store});
 const me=load('src/app/api/me/route.ts',{'@/lib/auth':auth});
 (async()=>{
  assert.equal(await auth.currentUser(),null);
@@ -30,10 +38,15 @@ const me=load('src/app/api/me/route.ts',{'@/lib/auth':auth});
  assert.equal((await auth.currentUser()).id,'example-user');
  let response=await me.GET();assert.equal(response.status,200);assert.match(response.headers.get('cache-control'),/private, no-store/);
  device='second';await auth.createSession('example-user');
- assert.equal(sessions.size,1,'Second-device sign-in keeps the single-session policy');
+ assert.equal(sessions.size,2,'Second-device sign-in preserves the existing session');
  assert.notEqual(devices.second.get('drivedrop_session'),firstCookie);
  assert.equal((await auth.currentUser()).id,'example-user');
  device='first';assert.equal(devices.first.get('drivedrop_session'),firstCookie);
+ readOnly=true;assert.equal((await auth.currentUser()).id,'example-user');
+ response=await me.GET();assert.equal(response.status,200);assert.match(response.headers.get('cache-control'),/private, no-store/);
+ const revokedHash=require('node:crypto').createHash('sha256').update(firstCookie).digest('hex');
+ await session.deleteMany({where:{tokenHash:revokedHash}});
+ assert.equal(sessions.size,1,'Explicit revocation removes only the first device session');
  readOnly=true;assert.equal(await auth.currentUser(),null);
  response=await me.GET();assert.equal(response.status,401);assert.match(response.headers.get('cache-control'),/private, no-store/);
  readOnly=false;await auth.clearSession();assert.equal(sessions.size,1,'Old-device logout must not remove the newer session');
@@ -43,7 +56,7 @@ const me=load('src/app/api/me/route.ts',{'@/lib/auth':auth});
  response=await me.GET();assert.equal(response.status,401);
  readOnly=false;await auth.createSession('example-user');assert.equal(sessions.size,1,'New sign-in cleans expired records');
  await auth.clearSession();assert.equal(sessions.size,0);assert.equal(await auth.currentUser(),null);
- console.log('PASS: second-device revocation, no-store session responses, safe old-device logout, read-only expired-session rendering, re-sign-in and cleanup.');
+ console.log('PASS: second-device coexistence, revoked-session recovery, no-store session responses, safe old-device logout, read-only expired-session rendering, re-sign-in and cleanup.');
  const routing=load('src/lib/dashboard-login.ts',{});
  const {dashboardAccount,dashboardLoginTarget}=routing;
  const transporterLink='/transporter?view=deliveries#booking-fixture';
