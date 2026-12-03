@@ -35,7 +35,10 @@ Android delegates photo capture to a system camera through the file chooser. The
 - The owner-approved Developer upload key is saved in Expo. Never commit its private file.
 - Internal TestFlight group: **MoveAMotor Owner Testing**, `d390b06d-bf45-40e6-870c-929b4a78d352`; automatic distribution is off. The owner was invited on 3 December.
 - Internal TestFlight build **0.1.0 (2)** uses the mobile website. The owner verified on an iPhone that closing the app from the app switcher and reopening it returns to the same signed-in account. Typing in the conversation search and message composer also kept the same zoom level.
-- Android account device/phone verification remains deferred.
+- The owner also confirmed the photo picker, system camera and one-time location request on a physical iPhone. Both photo paths returned an image to the page. These device checks run from the yellow QA banner without sending photos or coordinates to the server.
+- Apple processed iPhone production build **0.1.0 (3)** and marked it valid. Its signed archive opens the public marketplace. Build 2 remains in the owner testing group for isolated QA.
+- Android internal build **0.1.0 (3)** uses the QA site. Its signed APK has the expected MoveAMotor certificate, declares the system camera intent, and supports approximate and precise foreground location. Direct installation is available on the [Expo build page](https://expo.dev/accounts/moveamotor/projects/moveamotor/builds/757d8578-8793-4a37-a880-8695f6165ef9).
+- Google Play device and phone verification remain deferred.
 
 ## Shared sign-in protection
 
@@ -49,6 +52,6 @@ The public marketplace shipped account deletion, shared sign-in counters and the
 
 ## Verification and release gates
 
-The website and wrapper need separate evidence. Type checking, lint, iOS/Android bundle export and focused navigation/QA regressions validate implementation. Browser checks validate the website at mobile dimensions; they cannot prove physical-iPhone cookie persistence, keyboard/safe areas, gestures, uploads or external returns. The owner confirmed session persistence and keyboard zoom in Messages on build 2. The remaining native-device checks include uploads, location permissions and returning from a test payment.
+Phone checks record whether the device returns a photo or location to the app. End-to-end evidence uploads and returning to the signed-in app after a test payment still need verification. Physical Android testing also remains open.
 
 This is internal testing, not public store release. Complete the outstanding device checks, payment/upload/email workflows, privacy declarations and store review requirements before public release. Detailed earlier backend/signing evidence is retained in `../docs/native-app-foundation.md` and `../docs/native-app-test-environment-plan.md`.
