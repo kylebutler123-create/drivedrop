@@ -19,8 +19,19 @@
         "buildType": "apk"
       }
     },
+    "android-qa": {
+      "extends": "preview",
+      "environment": "preview",
+      "env": {
+        "EXPO_PUBLIC_API_ORIGIN": "https://qa.moveamotor.co.uk"
+      }
+    },
     "production": {
       "autoIncrement": true,
+      "environment": "production",
+      "env": {
+        "EXPO_PUBLIC_API_ORIGIN": "https://moveamotor.co.uk"
+      },
       "android": {
         "buildType": "app-bundle"
       }

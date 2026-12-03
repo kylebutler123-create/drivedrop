@@ -10,7 +10,7 @@ The native layer provides safe-area containment, Android history back, iOS back/
 
 ## Test environment
 
-`testflight-qa` builds use `https://qa.moveamotor.co.uk`, store distribution and existing remote signing credentials. The test website now serves the original mobile fonts/artwork, session-aware `/app`, ordinary display pages and scoped availability reads. Its availability reads skip reconciliation, expiry and notification side effects. Transactional mutations, registration submissions, email, Stripe and uploads remain disabled; the persistent QA notice states this. No production settings or database were changed.
+`testflight-qa` builds use `https://qa.moveamotor.co.uk`, store distribution and existing remote signing credentials. The Android internal APK uses the same QA site through the `android-qa` profile. The `production` profile opens `https://moveamotor.co.uk` on both platforms. The test website serves the original mobile fonts/artwork, session-aware `/app`, ordinary display pages and scoped availability reads. Its availability reads skip reconciliation, expiry and notification side effects. Transactional mutations, registration submissions, email, Stripe and uploads remain disabled; the persistent QA notice states this.
 
 The QA site uses the same website design with fictional data. The supplied customer and transporter fixture passwords are private and must never be committed. A missing or fake vehicle photo in the fixtures is not a replacement card design.
 
@@ -32,21 +32,21 @@ Expo SDK 58 / React Native 0.88 / react-native-webview 14.0.1. iOS requires 16.4
 - Existing signing profile expires `2027-12-03T01:56:01Z`. Reuse the valid remote credentials.
 - The owner-approved Developer upload key is saved in Expo. Never commit its private file.
 - Internal TestFlight group: **MoveAMotor Owner Testing**, `d390b06d-bf45-40e6-870c-929b4a78d352`; automatic distribution is off. The owner was invited on 3 December.
-- Internal TestFlight build **0.1.0 (2)** uses the mobile website. The owner verified on an iPhone that closing the app from the app switcher and reopening it returns to the same signed-in account.
+- Internal TestFlight build **0.1.0 (2)** uses the mobile website. The owner verified on an iPhone that closing the app from the app switcher and reopening it returns to the same signed-in account. Typing in the conversation search and message composer also kept the same zoom level.
 - Android account device/phone verification remains deferred.
 
 ## Shared sign-in protection
 
-The app's website sign-in and the native sign-in endpoint share PostgreSQL account and network request counters. The isolated QA database already has the table. Before deploying this change to a different environment, verify the existing `20261203010000_mobile_login_rate_limits` migration is applied and that the app's server database role can use the table. If the counters are unavailable, sign-in returns a temporary-service error.
+The app's website sign-in and the native sign-in endpoint share PostgreSQL account and network request counters. The isolated QA and public marketplace databases both have the table. Before deploying this change to a different environment, verify the existing `20261203010000_mobile_login_rate_limits` migration is applied and that the app's server database role can use the table. If the counters are unavailable, sign-in returns a temporary-service error.
 
 ## Account deletion rollout
 
 The account screen and `/delete-account` open the same deletion flow. The public page also gives people who have lost access a way to contact support. TestFlight can display these screens while the four shared test accounts remain protected. Exercise destructive tests with disposable accounts in an isolated database.
 
-Before enabling deletion on the public marketplace, apply `20261203051000_account_erasure_storage` to the intended database using its existing migration process. The storage worker needs its server-side storage credentials, visibility of the storage object catalogue, and the deployment's existing `CRON_SECRET`. The release schedule retries pending work daily at 04:20 UTC. Verify file removal and the completion receipt against a disposable account with real test storage before public release.
+The public marketplace shipped account deletion, shared sign-in counters and the keyboard zoom fix in `b752a67a` on 3 December 2026. The production database has both migrations. A disposable account on an isolated, real storage server verified file removal and receipt completion. The storage worker needs its server-side storage credentials, visibility of the storage object catalogue, and the deployment's existing `CRON_SECRET`. The release schedule retries pending work daily at 04:20 UTC.
 
 ## Verification and release gates
 
-The website and wrapper need separate evidence. Type checking, lint, iOS/Android bundle export and focused navigation/QA regressions validate implementation. Browser checks validate the website at mobile dimensions; they cannot prove physical-iPhone cookie persistence, keyboard/safe areas, gestures, uploads or external returns. The owner has confirmed persistence after reopening build 2. The remaining native-device checks include uploads, location permissions and returning from a test payment.
+The website and wrapper need separate evidence. Type checking, lint, iOS/Android bundle export and focused navigation/QA regressions validate implementation. Browser checks validate the website at mobile dimensions; they cannot prove physical-iPhone cookie persistence, keyboard/safe areas, gestures, uploads or external returns. The owner confirmed session persistence and keyboard zoom in Messages on build 2. The remaining native-device checks include uploads, location permissions and returning from a test payment.
 
-This is internal testing, not public store release. Complete the deletion rollout checks above, payment/upload/email workflows, privacy declarations and store review requirements before public release. Detailed earlier backend/signing evidence is retained in `../docs/native-app-foundation.md` and `../docs/native-app-test-environment-plan.md`.
+This is internal testing, not public store release. Complete the outstanding device checks, payment/upload/email workflows, privacy declarations and store review requirements before public release. Detailed earlier backend/signing evidence is retained in `../docs/native-app-foundation.md` and `../docs/native-app-test-environment-plan.md`.
