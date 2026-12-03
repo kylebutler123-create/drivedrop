@@ -35,6 +35,7 @@ function harness(query = async () => [accepted], clock = Date) {
     function localRequire(name) {
       if (name === '@/lib/prisma') return {prisma};
       if (name === 'bcryptjs') return {compare: async () => {calls.push(['password']); return true;}};
+      if (name === '@/lib/auth') return {createSession: async () => {calls.push(['session']); return true;}};
       if (name === '@/lib/mobile-auth') return {
         mobileEnabled: () => process.env.MOBILE_APP_ENABLED === 'true',
         mobileUnavailable: () => Response.json({error: 'Unavailable'}, {status: 503}),
@@ -145,6 +146,28 @@ test('invalid JSON consumes only an IP attempt; accepted login checks both bucke
   assert.deepEqual(h.calls.map(call => call[0]), ['counter', 'counter', 'user', 'password', 'session']);
 });
 
+test('website sign-in applies both shared counters and fails closed when storage is unavailable', async () => {
+  const route = 'src/app/api/auth/login/route.ts';
+  const allowed = harness();
+  const ok = await allowed.load(route).POST(request(' Customer@Example.Invalid '));
+  assert.equal(ok.status, 200);
+  assert.deepEqual(allowed.calls.map(call => call[0]), ['counter', 'counter', 'user', 'password', 'session']);
+
+  for (const counters of [[{count: 31, retryAfterSeconds: 60}], [accepted, {count: 9, retryAfterSeconds: 60}]]) {
+    const blocked = harness(async () => [counters.shift()]);
+    const response = await blocked.load(route).POST(request());
+    assert.equal(response.status, 429);
+    assert.equal(response.headers.get('retry-after'), '60');
+    assert.ok(blocked.calls.every(call => call[0] === 'counter'));
+  }
+
+  const offline = harness(async () => {throw new Error('unavailable');});
+  const response = await offline.load(route).POST(request());
+  assert.equal(response.status, 503);
+  assert.equal(response.headers.get('cache-control'), 'no-store');
+  assert.deepEqual(offline.calls.map(call => call[0]), ['counter']);
+});
+
 let db;
 const integration = {skip: process.env.PGLITE_MODULE ? false : 'Set PGLITE_MODULE to run actual PostgreSQL migration and counter tests'};
 before(async () => {
@@ -179,6 +202,17 @@ test('independent workers share atomic account counters under concurrent calls',
   assert.doesNotMatch(JSON.stringify(rows), /customer@/);
   // A fresh module instance (cold start) cannot reset the shared counter.
   assert.equal((await sqlHarness().limiter().checkMobileAccountLimit(user.email)).allowed, false);
+});
+
+test('ordinary web and native sign-ins consume the same persisted buckets', integration, async () => {
+  await db.exec('TRUNCATE "MobileLoginRateLimit"');
+  process.env.MOBILE_APP_ENABLED = 'true';
+  process.env.VERCEL = '1';
+  const web = sqlHarness().load('src/app/api/auth/login/route.ts');
+  assert.equal((await web.POST(request(' Customer@Example.Invalid '))).status, 200);
+  assert.equal((await sqlHarness().route().POST(request(user.email))).status, 200);
+  const rows = await db.query('SELECT "count" FROM "MobileLoginRateLimit"');
+  assert.deepEqual(rows.rows.map(row => row.count), [2, 2]);
 });
 
 test('database time controls reset and rejected attempts do not extend the window', integration, async () => {

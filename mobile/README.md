@@ -32,11 +32,21 @@ Expo SDK 58 / React Native 0.88 / react-native-webview 14.0.1. iOS requires 16.4
 - Existing signing profile expires `2027-12-03T01:56:01Z`. Reuse the valid remote credentials.
 - The owner-approved Developer upload key is saved in Expo. Never commit its private file.
 - Internal TestFlight group: **MoveAMotor Owner Testing**, `d390b06d-bf45-40e6-870c-929b4a78d352`; automatic distribution is off. The owner was invited on 3 December.
-- Build 1 (`0.1.0 (1)`) is the superseded separate-interface build. The replacement needs a new signed build and internal assignment; record the completed result below.
+- Internal TestFlight build **0.1.0 (2)** uses the mobile website. The owner verified on an iPhone that closing the app from the app switcher and reopening it returns to the same signed-in account.
 - Android account device/phone verification remains deferred.
+
+## Shared sign-in protection
+
+The app's website sign-in and the native sign-in endpoint share PostgreSQL account and network request counters. The isolated QA database already has the table. Before deploying this change to a different environment, verify the existing `20261203010000_mobile_login_rate_limits` migration is applied and that the app's server database role can use the table. If the counters are unavailable, sign-in returns a temporary-service error.
+
+## Account deletion rollout
+
+The account screen and `/delete-account` open the same deletion flow. The public page also gives people who have lost access a way to contact support. TestFlight can display these screens while the four shared test accounts remain protected. Exercise destructive tests with disposable accounts in an isolated database.
+
+Before enabling deletion on the public marketplace, apply `20261203051000_account_erasure_storage` to the intended database using its existing migration process. The storage worker needs its server-side storage credentials, visibility of the storage object catalogue, and the deployment's existing `CRON_SECRET`. The release schedule retries pending work daily at 04:20 UTC. Verify file removal and the completion receipt against a disposable account with real test storage before public release.
 
 ## Verification and release gates
 
-The website and wrapper need separate evidence. Type checking, lint, iOS/Android bundle export and focused navigation/QA regressions validate implementation. Browser checks validate the website at mobile dimensions; they cannot prove physical-iPhone cookie persistence, keyboard/safe areas, gestures, uploads or external returns. Those device checks remain required after installation.
+The website and wrapper need separate evidence. Type checking, lint, iOS/Android bundle export and focused navigation/QA regressions validate implementation. Browser checks validate the website at mobile dimensions; they cannot prove physical-iPhone cookie persistence, keyboard/safe areas, gestures, uploads or external returns. The owner has confirmed persistence after reopening build 2. The remaining native-device checks include uploads, location permissions and returning from a test payment.
 
-This is internal testing, not public store release. Complete the payment/upload/email workflows, account deletion/retention, privacy declarations and store review requirements before public release. Detailed earlier backend/signing evidence is retained in `../docs/native-app-foundation.md` and `../docs/native-app-test-environment-plan.md`.
+This is internal testing, not public store release. Complete the deletion rollout checks above, payment/upload/email workflows, privacy declarations and store review requirements before public release. Detailed earlier backend/signing evidence is retained in `../docs/native-app-foundation.md` and `../docs/native-app-test-environment-plan.md`.

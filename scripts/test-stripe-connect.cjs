@@ -188,6 +188,29 @@ if (require.main === module) (async () => {
   assert.equal(readiness(readyAccount,'user').status,'READY');
   const restricted=clone(readyAccount);restricted.configuration.recipient.capabilities.stripe_balance.payouts.status='restricted';assert.equal(readiness(restricted,'user').payoutsEnabled,false);
   assert.throws(()=>readiness(readyAccount,'another-user')); assert.throws(()=>readiness({...readyAccount,livemode:true},'user')); assert.throws(()=>readiness({...readyAccount,closed:true},'user'));
+  const {archivedStripeParticipantId} = basic('src/lib/archived-participant.ts');
+  const linked = {id: 'link', userId: archivedStripeParticipantId('user'), stripeAccountId: 'acct_test',
+    environment: 'preview', user: {accountStatus: 'DELETED'}};
+  let remoteCreations = 0;
+  const stripeStub = {v2: {core: {accounts: {
+    retrieve: async () => readyAccount,
+    create: async () => {remoteCreations++; throw Error('Unexpected account creation');},
+  }}}};
+  const linkedAccounts = loader({
+    [path.join(root, 'src/lib/prisma.ts')]: {prisma: {stripeConnectAccount: {
+      findUniqueOrThrow: async () => linked, update: async ({data}) => data,
+      upsert: async () => ({id: 'removed', creationStartedAt: null, stripeAccountId: null}),
+      updateMany: async () => ({count: 0}), findFirst: async () => null,
+    }}},
+    [path.join(root, 'src/lib/stripe-connect-provider.ts')]: {
+      ...provider, connectEnabled: () => true, verifiedConnectClient: async () => stripeStub,
+    },
+  })('src/lib/stripe-connect-accounts.ts');
+  assert.equal((await linkedAccounts.syncConnectAccount('link', stripeStub)).status, 'READY');
+  linked.user.accountStatus = 'ACTIVE';
+  await assert.rejects(linkedAccounts.syncConnectAccount('link', stripeStub), /administrator review/);
+  await assert.rejects(linkedAccounts.createOrGetConnectAccount({id:'removed',email:'test@example.invalid',name:'Test'}), /no longer available/);
+  assert.equal(remoteCreations, 0);
   let actor=null, callbacks=[], prepared=0;
   const payoutRoute=loader({
     'next/server':{NextResponse:{json:Response.json},after:fn=>callbacks.push(fn)},

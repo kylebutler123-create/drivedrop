@@ -10,8 +10,8 @@ import CustomerPhotoEditor from './CustomerPhotoEditor';
 import MobileCustomerPhoto,{useMobileViewport} from '../components/MobileCustomerPhoto';
 import TransporterPhoto from '../components/TransporterPhoto';
 
-type Section = 'overview' | 'personal' | 'business' | 'payouts' | 'alerts' | 'security' | 'close';
-const titles: Record<Section, string> = {overview: 'Your account', personal: 'Personal details', business: 'Business & photos', payouts: 'Payout setup', alerts: 'Job email alerts', security: 'Login & security', close: 'Close account'};
+type Section = 'overview' | 'personal' | 'business' | 'payouts' | 'alerts' | 'security';
+const titles: Record<Section, string> = {overview: 'Your account', personal: 'Personal details', business: 'Business & photos', payouts: 'Payout setup', alerts: 'Job email alerts', security: 'Login & security'};
 
 function MenuRow({icon, title, description, onClick, href}: {icon: string; title: string; description: string; onClick?: () => void; href?: string}) {
   const content = <><span className="ddSettingsIcon"><Icon name={icon}/></span><span><strong>{title}</strong><small>{description}</small></span><Icon name="chevronRight"/></>;
@@ -53,7 +53,7 @@ export default function MobileAccountLayout({children, className, name, role, st
           {transporter ? <><MenuRow icon="coins" title="Booked proceeds" description="View earnings & payout breakdown" href="/transporter/proceeds"/><MenuRow icon="card" title="Payout setup" description="Manage your payment details" onClick={() => open('payouts')}/><MenuRow icon="bell" title="Job email alerts" description="Your email preferences" onClick={() => open('alerts')}/></> : <MenuRow icon="card" title="Payments & receipts" description="Your transport payment history" href="/payments"/>}
           <MenuRow icon="lock" title="Login & security" description="Email and password" onClick={() => open('security')}/>
         </div></section>
-        <div className="ddAccountFooter"><a href="/help"><Icon name="help"/>Help &amp; support</a><form action="/api/auth/logout" method="post"><button type="submit"><Icon name="out"/>Sign out</button></form><button className="ddCloseLink" type="button" onClick={() => open('close')}><Icon name="trash"/>Close account</button></div>
+        <div className="ddAccountFooter"><a href="/help"><Icon name="help"/>Help &amp; support</a><form action="/api/auth/logout" method="post"><button type="submit"><Icon name="out"/>Sign out</button></form><Link className="ddCloseLink" href="/delete-account"><Icon name="trash"/>Delete account</Link></div>
       </> : <header className="ddAccountSubheading"><button type="button" onClick={() => open('overview')} aria-label="Back to account"><Icon name="arrow"/></button><h1 ref={heading} tabIndex={-1}>{titles[section]}</h1></header>}
       {section === 'security' && <div className="ddAccountSectionHero ddSecurityHero"><span className="ddSectionAvatar"><AccountIcon name="lock"/></span><div><strong>Manage your sign-in</strong><span>Email and password</span></div></div>}
       {section === 'personal' && <><MobileAccountHero name={name} subtitle={`${transporter ? 'Transporter' : 'Customer'} account`} status={status} avatar={role==='CUSTOMER'?<MobileCustomerPhoto name={name}/>:transporter?<TransporterPhoto initialUrl={transporterPhotoUrl} name={name}/>:undefined}/>{!editing && <>{role==='CUSTOMER'&&mobile&&<CustomerPhotoEditor name={name} mobile/>}<MobilePersonalDetails name={name} role={role} info={info} onEdit={() => setEditing(true)}/></>}</>}

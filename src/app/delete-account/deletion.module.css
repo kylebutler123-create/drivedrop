@@ -1,0 +1,20 @@
+.page {
+  padding: clamp(24px, 5vw, 64px) 16px;
+  color: #10233f;
+}
+.card {
+  max-width: 640px;
+  margin: 0 auto;
+  padding: clamp(20px, 4vw, 36px);
+  background: #fff;
+  border: 1px solid #dce4ed;
+  border-radius: 16px;
+}
+.card h1 { margin: 0 0 16px; font-size: clamp(26px, 4vw, 34px); line-height: 1.15; }
+.card h2 { margin: 24px 0 8px; font-size: 19px; }
+.card p, .card li { line-height: 1.55; }
+.card a:not(:global(.btn)) { color: #174e82; text-decoration: underline; }
+.card form { display: grid; gap: 14px; margin-top: 18px; }
+.card label { display: grid; gap: 6px; font-weight: 600; }
+.card input { min-height: 44px; width: 100%; padding: 10px; border: 1px solid #b6c8d9; border-radius: 8px; }
+.card form button { justify-self: start; }

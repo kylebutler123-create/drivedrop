@@ -34,7 +34,7 @@ const reads = new Set([
 const pages = new Set(['/', '/app', '/login', '/customer', '/transporter', '/account', '/messages', '/notifications',
   '/help', '/how-it-works', '/privacy', '/terms', '/transporter/quotes', '/transporter/reviews', '/transporter/delivered',
   '/payments', '/transporter/proceeds', '/transporter/verification', '/about', '/for-customers', '/for-transporters',
-  '/contact', '/register', '/forgot-password', '/reset-password', '/get-quotes',
+  '/contact', '/register', '/forgot-password', '/reset-password', '/get-quotes', '/delete-account', '/delete-account/receipt',
   '/customer/manage-requests', '/transporter/manage-deliveries',
   '/transporter/profile/qa-transporter-a', '/transporter/profile/qa-transporter-b']);
 const writes = new Set(['POST /api/auth/login', 'POST /api/auth/logout', 'POST /api/mobile/login',

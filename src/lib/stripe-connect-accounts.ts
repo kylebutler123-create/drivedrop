@@ -1,5 +1,6 @@
 import type Stripe from 'stripe';
 import {prisma} from './prisma';
+import {stripeMetadataUserId} from './archived-participant';
 import {paymentEnvironment} from './booking-authorisation-provider';
 import {stripeLivemode} from './payment-runtime';
 import {ConnectError, CONNECT_RETRY_WINDOW_MS, connectEnabled, connectReconciliationEnabled, connectOrigin, safeStripeRedirect, verifiedConnectClient} from './stripe-connect-provider';
@@ -28,12 +29,12 @@ export function accountReadiness(account: Account, userId: string) {
 }
 
 export async function syncConnectAccount(id: string, client?: Stripe) {
-  const row = await prisma.stripeConnectAccount.findUniqueOrThrow({where: {id}});
+  const row = await prisma.stripeConnectAccount.findUniqueOrThrow({where: {id}, include: {user: {select: {accountStatus: true}}}});
   if (row.environment !== paymentEnvironment() || !row.stripeAccountId) throw new ConnectError('Payout account setup is incomplete.');
   const stripe = client || await verifiedConnectClient();
   const account = await stripe.v2.core.accounts.retrieve(row.stripeAccountId, {include: accountIncludes()});
   let readiness;
-  try { readiness = accountReadiness(account, row.userId); }
+  try { readiness = accountReadiness(account, stripeMetadataUserId(row.userId, row.user?.accountStatus)); }
   catch (error) {
     await prisma.stripeConnectAccount.update({where: {id}, data: {status: 'RESTRICTED', transfersEnabled: false, payoutsEnabled: false, lastCheckedAt: new Date()}});
     throw error;
@@ -57,7 +58,19 @@ export async function createOrGetConnectAccount(user: {id: string; email: string
     await prisma.stripeConnectAccount.update({where: {id: row.id}, data: {status: 'REVIEW'}});
     throw new ConnectError('Payout setup needs an administrator to reconcile an earlier attempt. A second account will not be created.', 'ACCOUNT_REVIEW');
   }
-  await prisma.stripeConnectAccount.updateMany({where: {id: row.id, creationStartedAt: null}, data: {creationStartedAt: started}});
+  if (!row.creationStartedAt) {
+    const reserved = await prisma.stripeConnectAccount.updateMany({
+      where: {id: row.id, creationStartedAt: null, user: {accountStatus: 'ACTIVE'}}, data: {creationStartedAt: started},
+    });
+    if (!reserved.count) {
+      // A concurrent setup can own this same idempotency key, but a deleted
+      // account's unstarted local record cannot initiate a remote account.
+      const inFlight = await prisma.stripeConnectAccount.findFirst({where: {
+        id: row.id, creationStartedAt: {not: null}, user: {accountStatus: 'ACTIVE'},
+      }, select: {id: true}});
+      if (!inFlight) throw new ConnectError('Payout setup is no longer available.');
+    }
+  }
   const account = await stripe.v2.core.accounts.create({
     contact_email: row.creationEmail, display_name: row.creationName,
     dashboard: 'express', identity: {country: 'gb'},

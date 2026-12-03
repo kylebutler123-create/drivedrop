@@ -13,15 +13,15 @@ export const mobileUnavailable = () => mobileJson({error: 'MoveAMotor app sign-i
 export async function mobileSession(token: string | null) {
   if (!token || !MOBILE_TOKEN_PATTERN.test(token)) return null;
   const session = await prisma.session.findUnique({where: {tokenHash: hashMobileToken(token)}, include: {user: true}});
-  if (!session || session.expiresAt <= new Date() || session.user.accountStatus !== 'ACTIVE' || !['CUSTOMER', 'TRANSPORTER'].includes(session.user.role)) return null;
+  if (!session || session.expiresAt <= new Date() || session.user?.accountStatus !== 'ACTIVE' || !['CUSTOMER', 'TRANSPORTER'].includes(session.user.role)) return null;
   return session;
 }
 
 export const mobileRequestSession = (request: Request) => mobileSession(mobileBearer(request.headers.get('authorization')));
 
-export async function issueMobileSession(userId: string) {
+export async function issueMobileSession(userId: string, verifiedPasswordHash: string) {
   const token = `ddm_${randomBytes(32).toString('hex')}`;
   const expiresAt = new Date(Date.now() + MOBILE_SESSION_MS);
-  await storeSession({userId, tokenHash: hashMobileToken(token), expiresAt});
+  if (!await storeSession({userId, tokenHash: hashMobileToken(token), expiresAt}, verifiedPasswordHash)) return null;
   return {token, expiresAt: expiresAt.toISOString()};
 }
