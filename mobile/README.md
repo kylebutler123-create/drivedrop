@@ -38,6 +38,7 @@ Android delegates photo capture to a system camera through the file chooser. The
 - The owner also confirmed the photo picker, system camera and one-time location request on a physical iPhone. Both photo paths returned an image to the page. These device checks run from the yellow QA banner without sending photos or coordinates to the server.
 - Apple processed iPhone production build **0.1.0 (3)** and marked it valid. Its signed archive opens the public marketplace. Build 2 remains in the owner testing group for isolated QA.
 - Android internal build **0.1.0 (3)** uses the QA site. Its signed APK has the expected MoveAMotor certificate, declares the system camera intent, and supports approximate and precise foreground location. Direct installation is available on the [Expo build page](https://expo.dev/accounts/moveamotor/projects/moveamotor/builds/757d8578-8793-4a37-a880-8695f6165ef9).
+- The signed Android build 3 installed and cold-started on an Android 13 automated test device. React Native and WebView started. The emulator displayed the app's connection error while it had no Wi-Fi route. Two direct HTTPS checks reached QA after network recovery. The emulator could not show an in-app sign-in screen reliably and had no camera hardware. Sign-in, Messages, photo selection, camera capture and location still need a connected Android handset check.
 - Google Play device and phone verification remain deferred.
 
 ## Shared sign-in protection
