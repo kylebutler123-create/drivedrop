@@ -34,7 +34,9 @@ const reads = new Set([
 const pages = new Set(['/', '/app', '/login', '/customer', '/transporter', '/account', '/messages', '/notifications',
   '/help', '/how-it-works', '/privacy', '/terms', '/transporter/quotes', '/transporter/reviews', '/transporter/delivered',
   '/payments', '/transporter/proceeds', '/transporter/verification', '/about', '/for-customers', '/for-transporters',
-  '/contact', '/register', '/forgot-password', '/reset-password', '/get-quotes']);
+  '/contact', '/register', '/forgot-password', '/reset-password', '/get-quotes',
+  '/customer/manage-requests', '/transporter/manage-deliveries',
+  '/transporter/profile/qa-transporter-a', '/transporter/profile/qa-transporter-b']);
 const writes = new Set(['POST /api/auth/login', 'POST /api/auth/logout', 'POST /api/mobile/login',
   'POST /api/mobile/logout', 'POST /api/mobile/open-web', 'PUT /api/account/password']);
 // The website's approved mobile design uses these original fonts. Keep the

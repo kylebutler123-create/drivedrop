@@ -71,7 +71,8 @@ test('website launch and original mobile artwork/fonts are readable without wide
   for (const asset of assets) assert.ok(fs.existsSync(path.join(root, 'public', asset)),asset);
   const displayPages = ['/app', '/payments', '/transporter/proceeds', '/transporter/verification',
     '/about', '/for-customers', '/for-transporters', '/contact', '/register', '/forgot-password',
-    '/reset-password', '/get-quotes'];
+    '/reset-password', '/get-quotes', '/customer/manage-requests', '/transporter/manage-deliveries',
+    '/transporter/profile/qa-transporter-a?from=quotes', '/transporter/profile/qa-transporter-b'];
   for (const url of [...displayPages, '/api/availability', '/api/account/payout-details', ...assets]) {
     for (const method of ['GET', 'HEAD']) {
       const response = middleware(request(url, method));
@@ -89,7 +90,11 @@ test('website launch and original mobile artwork/fonts are readable without wide
     '/orange-design-preview/assets/../../../api/cron/daily-job-summary',
     '/api/verification-documents/document.webp', '/api/messages/attachments/photo.webp',
     '/api/customer/payments/download?format=pdf', '/api/transporter/proceeds/export?format=pdf',
+    '/transporter/profile/unknown', '/transporter/profile/qa-transporter-a/extra',
   ]) assert.equal(middleware(request(url)).status, 403, url);
+  for(const url of ['/api/jobs/cancel','/api/bookings/status']) {
+    assert.equal(middleware(request(url,'PATCH')).status,403,url);
+  }
 });
 
 test('QA availability reads retain account scoping without any expiry, payment reconciliation or notifications', async () => {
