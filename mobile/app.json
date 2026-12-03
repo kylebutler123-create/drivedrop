@@ -2,6 +2,12 @@
   "expo": {
     "name": "MoveAMotor",
     "slug": "moveamotor",
+    "owner": "moveamotor",
+    "extra": {
+      "eas": {
+        "projectId": "f50fe2e1-7fe3-4c4c-86a8-cb7a85338e3c"
+      }
+    },
     "version": "0.1.0",
     "orientation": "default",
     "icon": "./assets/icon.png",

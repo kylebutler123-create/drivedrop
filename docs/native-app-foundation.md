@@ -5,7 +5,7 @@ The immediate milestone is an internal iPhone TestFlight build. Apple and Google
 ## Existing foundation
 
 - Renamed the native app and all app-facing copy to MoveAMotor. Production links and the default API origin use `https://moveamotor.co.uk`; existing reviewed Vercel preview origins remain supported.
-- Set the iOS/Android identifier to `uk.co.moveamotor.app`, Expo slug and URL scheme to `moveamotor`, and native platforms to iOS/Android. Apple has now registered the bundle identifier; Expo project linkage is still outstanding.
+- Set the iOS/Android identifier to `uk.co.moveamotor.app`, Expo slug and URL scheme to `moveamotor`, and native platforms to iOS/Android. Apple has registered the bundle identifier, and the native configuration is linked to the owner’s Expo project.
 - Reused the marketplace pin icon. Upgraded compatible Expo SDK 58 packages and added the required native `expo-font` dependency for tab icons.
 - Preserved native customer/transporter sign-in, overview, activity, account, delivery summaries and directions. Marketplace forms, messaging, payments and account management reuse controlled web screens.
 - Split the misleading Quotes and messages action into separate working actions. Collection dates use UK time.
@@ -41,19 +41,42 @@ Native bundle exports, native project generation and Expo Doctor above are evide
 - The 12 rate-limit checks include migration and SQL execution against temporary isolated PGlite PostgreSQL. Concurrent application calls share one engine; this does not simulate separate database connections or validate deployed database permissions.
 - Prisma schema validation, website TypeScript and the full Next.js production build pass with an unreachable local placeholder database. An initial build/schema invocation used the wrong placeholder environment-variable name; the corrected `POSTGRES_PRISMA_URL` invocation passed.
 - Mobile TypeScript and Expo ESLint pass. Expo configuration introspection confirms the registered bundle/team and generated encryption flag; EAS submission targets Apple app `6842228159`.
+- Expo project linkage passes mobile TypeScript/ESLint and public configuration evaluation; the authenticated CLI confirms the project ID.
 - No compiled/signed iOS build or real-iPhone QA has completed. App Store Connect TestFlight shows **No Builds**.
 
 ## Release state and next steps
 
-All four `/api/mobile/*` endpoints remain disabled unless `MOBILE_APP_ENABLED=true`. No production deployment, flag change or migration has been performed in this revision. Website authentication and the Prisma schema have changed in source; those changes are not live. No payment handler has been changed by this revision.
+All four `/api/mobile/*` endpoints remain disabled unless `MOBILE_APP_ENABLED=true`. No production deployment, flag change or migration has been performed in this revision. The latest website authentication changes are deployed only in the protected, disabled feature preview described below. The new database table is not deployed. No payment handler has been changed by this revision.
 
-Before enabling mobile login in a reviewed test environment, review/apply the new rate-limit migration and deploy the updated backend. Configure the native build to use that working environment. The default origin remains `https://moveamotor.co.uk`; an unconfigured build cannot use the currently disabled production mobile API.
+Before enabling mobile login in the existing preview, apply only the reviewed limiter SQL through the existing Supabase migration workflow, as described below. Then redeploy the reviewed backend with the branch-scoped mobile flag and verify authorised native access before selecting the build's API origin. The default origin remains `https://moveamotor.co.uk`; an unconfigured build cannot use the currently disabled production mobile API. These hosted changes have not been performed or authorised by the read-only review.
 
-Next, link the owner's Expo project, complete signing, and build with the iOS `production` profile for internal TestFlight. The existing `preview` profile is ad hoc; `development` is simulator-only. Complete export-compliance information and verify the built privacy manifests/Apple processing result. Installing a TestFlight build is a testing milestone, not public release.
+Next, complete Apple signing and build with the iOS `production` profile for internal TestFlight. The existing `preview` profile is ad hoc; `development` is simulator-only. Complete export-compliance information and verify the built privacy manifests/Apple processing result. Installing a TestFlight build is a testing milestone, not public release.
 
 Real-device checks remain outstanding for native secure storage, login coexistence, expiry/revocation, cross-account isolation, WebView POST/cookie handoff, camera/photo/PDF uploads, location approval/denial, receipts, accessibility and external Stripe/bank returns.
 
 Before public store submission, implement actual account/data deletion and the retention process: the existing closure endpoint soft-deletes the user and revokes sessions but retains data. Complete the in-app/public-web deletion paths, privacy disclosures, store assets, reviewer access and policy review. Push notifications, offline evidence, native evidence capture and universal/app links are not included.
+
+## Test backend discovery — read-only, 3 December
+
+Existing non-production infrastructure is available, but there is no immediately usable native TestFlight API origin. No setting, deployment, database row, migration, domain or access policy was changed during this review; no secret values were requested or printed.
+
+| Component | Observed state |
+| --- | --- |
+| Native feature preview | Commit `d662490337c25c2bdde8930d2d8dd233e30df6a0`, deployment `dpl_3q5CvE43iYpGK7ZUXYfnWzMn411V`, READY. Stable branch alias: `https://drivedrop-git-feature-native-app-foundation-future-9f39.vercel.app`. |
+| Preview database/storage | Supabase `yozbuuvebzxitoqrvyer`, ACTIVE_HEALTHY, distinct from Production `srqhjgrhgyyfdaxckjum`. Vercel has separate production and preview DB/storage credential entries; the native branch inherits the general preview entries. This confirms documented configuration and metadata, not a fresh runtime credential-identity check. |
+| Existing preview data | Shared historical QA environment with existing users, bookings and transport jobs. Only the default Supabase branch exists. Preserve these records, including earlier financial audit fixtures; this is not an empty disposable database. |
+| Required schema | A read-only comparison found all current Prisma tables/fields except `MobileLoginRateLimit`. The new limiter migration is absent. This comparison does not certify every constraint, index or database function. |
+| Migration history | The hosted preview uses Supabase migration history and has **no `public._prisma_migrations` table**. Do not run blanket `prisma migrate deploy`, `db push`, reset or old migration scripts against it. |
+| Mobile activation | `MOBILE_APP_ENABLED` is absent from project environment metadata, including native-branch overrides. Native endpoints remain disabled. |
+| Deployment protection | Vercel Authentication is enabled for `all_except_custom_domains`. An unauthenticated GET to the native preview `/api/health` returns HTTP 302 to `https://vercel.com`. The current native fetch client cannot complete that sign-in. |
+| Stripe sandbox | Existing restricted sandbox key, Checkout origin, webhook credentials and Connect settings are scoped to `feature/ui-polish`, not `feature/native-app-foundation`. Their existence does not configure payment testing on the native branch. |
+| Email side effects | A general preview `RESEND_API_KEY` entry exists, and current code enables transactional notifications in preview. `TRANSACTIONAL_EMAILS_ENABLED=false` alone does not disable preview email. Use controlled test recipients and explicitly isolate email before broader QA. |
+
+The exact future database change for this existing preview is to apply **only** the contents of [`prisma/migrations/20261203010000_mobile_login_rate_limits/migration.sql`](../prisma/migrations/20261203010000_mobile_login_rate_limits/migration.sql) as a named Supabase migration, `mobile_login_rate_limits`, targeting `yozbuuvebzxitoqrvyer`. Keep the SQL's RLS and role revocations. Verify table existence, permissions and limiter behaviour before enabling the native branch. This is an unapplied release instruction, not approval to execute it.
+
+No existing custom domain is assigned to a test branch. `moveamotor.co.uk` serves production; `www.moveamotor.co.uk`, `moveamotor.uk` and `www.moveamotor.uk` redirect there. `drivedrop-pink.vercel.app` is also unassigned to a test branch. Do not repoint any of these production domains for QA.
+
+Two concrete paths remain: use the existing native preview after implementing an authorised, native-compatible access method that preserves its protection; or prepare a separate non-production backend/origin with a deliberate access policy and isolated fixtures. A new custom domain on the current project would fall outside its existing Vercel Authentication protection, so it must not be attached as an implicit workaround. No preview exposure is approved. Never embed a Vercel protection-bypass credential in the app or an `EXPO_PUBLIC_*` setting. Initial login/session/overview testing can exclude payments; full Stripe testing needs an explicitly scoped sandbox configuration and verified callbacks/recovery.
 
 ## Observed owner setup — 3 December
 
@@ -61,7 +84,7 @@ Before public store submission, implement actual account/data deletion and the r
 | --- | --- |
 | Apple Developer | Active Individual membership, team `HHGKQJ99T2`; bundle ID `uk.co.moveamotor.app` registered. |
 | App Store Connect | Owner explicitly authorised acceptance of the separate terms, which were accepted. MoveAMotor iOS app record created: Apple ID `6842228159`, SKU `moveamotor-ios`, English (UK). TestFlight: **No Builds**. |
-| Expo | Owner answered no/not sure about an account. Local EAS CLI not logged in; project linkage and signing not completed. |
+| Expo | Organisation `moveamotor`, project `@moveamotor/moveamotor`, ID `f50fe2e1-7fe3-4c4c-86a8-cb7a85338e3c`. EAS CLI authenticated with owner-approved Developer access limited to this organisation; `eas project:info` verifies the configured project. Apple signing and build upload remain outstanding. The authenticated credentials manager confirms no iOS signing credentials are configured. |
 | Google Play | Account created; identity verified. Android-device and phone verification pending; owner deferred this while continuing with iPhone. |
 
 No new enrollment recommendation is implied by these observations. Current build commands and primary documentation links are in `mobile/README.md`.
