@@ -1,5 +1,13 @@
 # MoveAMotor iPhone and Android preparation — 3 December 2026
 
+## Interface correction
+
+The owner rejected the separate native interface in build 1. The active app now renders the existing mobile website in one persistent WebView, using its own login, role pages, cards, menus and bottom navigation. Native welcome/login/dashboard/activity/account/delivery screens and the native session provider were removed. The production website source tree was verified as `c89ce518c00ce56f112247585fa9d8ca97312562`; the website UI has not been redesigned. See `mobile/README.md` for the current architecture and replacement-build checkpoint.
+
+The following records describe the earlier build-1/backend setup; successful build-1 checks do not certify the replacement on an iPhone.
+
+## Earlier build-1 checkpoint
+
 The first signed iOS QA build has completed Apple processing and appears in TestFlight as **0.1.0 (1) — Ready to Test**. It is assigned to **MoveAMotor Owner Testing**, and the owner was invited after explicit approval. The isolated QA backend is online. Invitation acceptance, iPhone installation and device tests remain pending; the app is not publicly released. Google device/phone verification remains pending.
 
 ## Existing foundation

@@ -46,11 +46,82 @@ test('QA serves only approved reads and auth changes; all other methods and entr
     assert.equal(response.headers.get('x-middleware-next'),'1',`${method} ${url}`);
     assert.match(response.headers.get('cache-control'),/no-store/);
   }
-  for (const [url,method] of [['/api/auth/register','POST'],['/api/auth/password-reset','PATCH'],['/api/account/email/confirm?token=x','GET'],['/api/cron/daily-job-summary','GET'],['/api/stripe/webhook','POST'],['/api/account/stripe-connect','GET'],['/api/availability','GET'],['/api/verification-documents/a','GET'],['/api/transporter/verification/documents/direct','POST'],['/api/messages/attachments/a','GET'],['/_next/image?url=https://example.invalid/file','GET'],['/account','POST'],['/customer','POST'],['/_next/static/chunks/app.js','POST'],['/api/mobile/overview','DELETE'],['/api/future-write','POST']]) {
+  for (const [url,method] of [['/api/auth/register','POST'],['/api/auth/password-reset','PATCH'],['/api/account/email/confirm?token=x','GET'],['/api/cron/daily-job-summary','GET'],['/api/stripe/webhook','POST'],['/api/account/stripe-connect','GET'],['/api/availability','PATCH'],['/api/verification-documents/a','GET'],['/api/transporter/verification/documents/direct','POST'],['/api/messages/attachments/a','GET'],['/_next/image?url=https://example.invalid/file','GET'],['/account','POST'],['/customer','POST'],['/_next/static/chunks/app.js','POST'],['/api/mobile/overview','DELETE'],['/api/future-write','POST']]) {
     assert.equal(middleware(request(url,method)).status,403,`${method} ${url}`);
   }
   assert.equal(middleware(request('/api/auth/login','POST',{'next-action':'action-id'})).status,403);
   assert.equal(middleware(request('/api/auth/login','POST',{origin:'https://outside.invalid'})).status,403);
+});
+
+test('website launch and original mobile artwork/fonts are readable without widening write or path access', () => {
+  configure();
+  const {middleware} = loader()('middleware.ts');
+  const assets = [
+    '/mobile-app/transport-hero.webp',
+    '/mobile-public/premium-coast.webp',
+    '/mobile-public/customer.webp',
+    '/mobile-public/about.webp',
+    '/mobile-public/plus-jakarta-sans-latin-400-normal.woff2',
+    '/mobile-public/plus-jakarta-sans-latin-700-normal.woff2',
+    '/mobile-public/plus-jakarta-sans-latin-800-normal.woff2',
+    '/orange-design-preview/assets/drivedrop-sans-regular.woff',
+    '/orange-design-preview/assets/drivedrop-sans-bold.woff',
+    '/orange-design-preview/assets/caveat.ttf',
+  ];
+  for (const asset of assets) assert.ok(fs.existsSync(path.join(root, 'public', asset)),asset);
+  const displayPages = ['/app', '/payments', '/transporter/proceeds', '/transporter/verification',
+    '/about', '/for-customers', '/for-transporters', '/contact', '/register', '/forgot-password',
+    '/reset-password', '/get-quotes'];
+  for (const url of [...displayPages, '/api/availability', '/api/account/payout-details', ...assets]) {
+    for (const method of ['GET', 'HEAD']) {
+      const response = middleware(request(url, method));
+      assert.equal(response.headers.get('x-middleware-next'), '1', `${method} ${url}`);
+      assert.match(response.headers.get('cache-control'), /no-store/);
+    }
+    for (const method of ['POST', 'PUT', 'PATCH', 'DELETE']) assert.equal(middleware(request(url, method)).status, 403, `${method} ${url}`);
+    assert.equal(middleware(request(url, 'POST', {'next-action':'action-id'})).status, 403);
+  }
+  for (const url of [
+    '/mobile-public/index.html', '/mobile-public/script.js', '/mobile-public/nested/photo.webp',
+    '/mobile-public/%2fapi%2fcron%2fdaily-job-summary', '/mobile-public/../api/cron/daily-job-summary',
+    '/mobile-public/%2e%2e/api/cron/daily-job-summary',
+    '/orange-design-preview/', '/orange-design-preview/assets/other.woff',
+    '/orange-design-preview/assets/../../../api/cron/daily-job-summary',
+    '/api/verification-documents/document.webp', '/api/messages/attachments/photo.webp',
+    '/api/customer/payments/download?format=pdf', '/api/transporter/proceeds/export?format=pdf',
+  ]) assert.equal(middleware(request(url)).status, 403, url);
+});
+
+test('QA availability reads retain account scoping without any expiry, payment reconciliation or notifications', async () => {
+  configure();
+  const calls = {pending:0,reads:0,transactions:0,locks:0,expiry:0,reconcile:0,scheduled:0,notifications:0};
+  let role = 'CUSTOMER';
+  const load = loader({
+    'next/server': {...require('next/server'), after: callback => {calls.scheduled++; callback();}},
+    '@/lib/auth': {currentUser:async()=>({id:role==='CUSTOMER'?'qa-customer-a':'qa-transporter-a',role})},
+    '@/lib/prisma': {prisma:{
+      availabilityRequest:{findMany:async args=>{
+        const owner=role==='CUSTOMER'?{customerId:'qa-customer-a'}:{transporterId:'qa-transporter-a'};
+        for(const [key,value] of Object.entries(owner)) assert.equal(args.where[key],value);
+        if(args.select){calls.pending++;return[{id:'qa-request',jobId:'qa-job',status:'PENDING',paymentEnvironment:null}];}
+        calls.reads++;assert.ok(args.include.job);return[];
+      }},
+      user:{findMany:async()=>[]},
+      $transaction:async callback=>{calls.transactions++;await callback({});},
+    }},
+    '@/lib/booking-authorisation': {reconcileRequest:async()=>{calls.reconcile++;return{status:'EXPIRED'};}},
+    '@/lib/availability': {lockJob:async()=>{calls.locks++;},closeExpired:async()=>{calls.expiry++;}},
+    '@/lib/booking-authorisation-provider': {paymentEnvironment:()=> 'test'},
+    '@/lib/availability-notifications': {notifyAvailability:async()=>{calls.notifications++;}},
+    '@/lib/price-visibility': {availabilityForAccount:value=>value},
+  });
+  const route=load('src/app/api/availability/route.ts');
+  assert.equal((await route.GET()).status,200);
+  role='TRANSPORTER';assert.equal((await route.GET()).status,200);
+  assert.deepEqual(calls,{pending:0,reads:2,transactions:0,locks:0,expiry:0,reconcile:0,scheduled:0,notifications:0});
+  delete process.env.MOBILE_QA_MODE;process.env.NEXT_PUBLIC_APP_URL='https://moveamotor.co.uk';
+  assert.equal((await route.GET()).status,200);
+  assert.deepEqual(calls,{pending:1,reads:3,transactions:1,locks:1,expiry:1,reconcile:1,scheduled:1,notifications:1});
 });
 
 test('wrong hosts, forwarded spoofing, missing flags and unsafe database bindings are refused', () => {

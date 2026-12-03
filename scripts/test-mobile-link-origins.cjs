@@ -80,3 +80,33 @@ test('public account links cannot be configured to an unreviewed or credential-b
     'https://qa.moveamotor.co.uk/register',
   ]) assert.throws(() => links(origin), /canonical MoveAMotor HTTPS origin/);
 });
+
+
+test('website screens and ordinary form endpoints stay inside the configured environment', () => {
+  const config = links('https://qa.moveamotor.co.uk');
+  for (const route of ['/app', '/login', '/customer', '/transporter', '/admin', '/api/auth/logout', '/account']) {
+    assert.equal(config.navigationKind(config.API_ORIGIN + route), 'internal');
+  }
+  assert.equal(config.navigationKind('https://moveamotor.co.uk/login'), 'blocked');
+});
+
+test('website directions and contact links open only reviewed external destinations', () => {
+  const config = links();
+  assert.equal(config.navigationKind('https://www.google.com/maps/dir/?api=1&destination=London'), 'external');
+  assert.equal(config.navigationKind('https://maps.apple.com/?daddr=London'), 'external');
+  assert.equal(config.navigationKind('https://www.google.com/maps?q=London'), 'external');
+  assert.equal(config.navigationKind('mailto:support@moveamotor.co.uk'), 'email');
+  assert.equal(config.navigationKind('tel:+441234567890'), 'telephone');
+  for (const url of ['javascript:alert(1)', 'file:///secret', 'intent://anything', 'http://moveamotor.co.uk', 'https://www.google.com/search?q=other', 'https://maps.apple.com.evil.invalid', 'https://checkout.stripe.com:8443/pay', 'mailto:support@moveamotor.co.uk?bcc=other@example.invalid']) {
+    assert.equal(config.navigationKind(url), 'blocked');
+  }
+});
+
+test('embedded maps cannot navigate or launch arbitrary external applications', () => {
+  const config = links();
+  assert.equal(config.embeddedNavigationAllowed('https://www.google.com/maps/embed/v1/directions'), true);
+  assert.equal(config.embeddedNavigationAllowed('https://www.openstreetmap.org/export/embed.html'), true);
+  for (const url of ['https://www.google.com/search', 'https://www.google.com/maps/dir/', 'tel:0123456789', 'https://evil.invalid', 'https://user:secret@www.google.com/maps/embed', 'https://www.google.com:8443/maps/embed']) {
+    assert.equal(config.embeddedNavigationAllowed(url), false);
+  }
+});
