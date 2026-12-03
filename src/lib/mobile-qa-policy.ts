@@ -29,12 +29,21 @@ const reads = new Set([
   '/api/health', '/api/me', '/api/mobile/overview', '/api/my-bookings', '/api/my-jobs', '/api/my-quotes',
   '/api/jobs', '/api/disputes', '/api/notifications', '/api/messages/unread-count', '/api/bookings/messages',
   '/api/support/messages', '/api/transporter/cancelled', '/api/transporter/delivered-count', '/api/transporter/reviews',
-  '/api/transporter/delivered', '/api/transporter/verification',
+  '/api/transporter/delivered', '/api/transporter/verification', '/api/availability', '/api/account/payout-details',
 ]);
-const pages = new Set(['/', '/login', '/customer', '/transporter', '/account', '/messages', '/notifications',
-  '/help', '/how-it-works', '/privacy', '/terms', '/transporter/quotes', '/transporter/reviews', '/transporter/delivered']);
+const pages = new Set(['/', '/app', '/login', '/customer', '/transporter', '/account', '/messages', '/notifications',
+  '/help', '/how-it-works', '/privacy', '/terms', '/transporter/quotes', '/transporter/reviews', '/transporter/delivered',
+  '/payments', '/transporter/proceeds', '/transporter/verification', '/about', '/for-customers', '/for-transporters',
+  '/contact', '/register', '/forgot-password', '/reset-password', '/get-quotes']);
 const writes = new Set(['POST /api/auth/login', 'POST /api/auth/logout', 'POST /api/mobile/login',
   'POST /api/mobile/logout', 'POST /api/mobile/open-web', 'PUT /api/account/password']);
+// The website's approved mobile design uses these original fonts. Keep the
+// preview directory restricted to the exact font files, not arbitrary pages.
+const designFonts = new Set([
+  '/orange-design-preview/assets/drivedrop-sans-regular.woff',
+  '/orange-design-preview/assets/drivedrop-sans-bold.woff',
+  '/orange-design-preview/assets/caveat.ttf',
+]);
 
 export function mobileQaRequestDecision(request: {url: string; method: string; headers: Pick<Headers, 'get'>}): null | {status: number; error: string} {
   const url = new URL(request.url);
@@ -53,7 +62,8 @@ export function mobileQaRequestDecision(request: {url: string; method: string; h
   if (writes.has(`${method} ${path}`)) return null;
   if (method === 'GET' || method === 'HEAD') {
     if (reads.has(path) || pages.has(path)) return null;
-    if (path.startsWith('/_next/static/') || /^\/(?:mobile-app\/)?[a-zA-Z0-9_-]+\.(?:svg|png|jpg|jpeg|webp|ico|woff2)$/.test(path)) return null;
+    if (path.startsWith('/_next/static/') || designFonts.has(path) ||
+      /^\/(?:(?:mobile-app|mobile-public)\/)?[a-zA-Z0-9_-]+\.(?:svg|png|jpg|jpeg|webp|ico|woff2)$/.test(path)) return null;
   }
   return {status: 403, error: MOBILE_QA_NOTICE};
 }

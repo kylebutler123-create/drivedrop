@@ -8,14 +8,19 @@ import {lockJob,closeExpired} from '@/lib/availability';
 import {paymentEnvironment} from '@/lib/booking-authorisation-provider';
 import {notifyAvailability} from '@/lib/availability-notifications';
 import {availabilityForAccount} from '@/lib/price-visibility';
+import {mobileQaEnabled} from '@/lib/mobile-qa-policy';
 export const dynamic='force-dynamic';
 export async function GET(){try{
  const u=await currentUser();if(!u||!['CUSTOMER','TRANSPORTER'].includes(u.role))return NextResponse.json({error:'Login required'},{status:403});
  const owner=u.role==='CUSTOMER'?{customerId:u.id}:{transporterId:u.id};
+ // Test accounts use the same screens, but reading them must never reconcile
+ // payments, expire requests or dispatch notifications.
+ if(!mobileQaEnabled()){
  const pending=await prisma.availabilityRequest.findMany({where:{...owner,OR:[{activeJobId:{not:null}},{paymentState:'RELEASE_PENDING'}]},select:{id:true,jobId:true,status:true,paymentEnvironment:true},take:100});
  for(const row of pending){
   if(row.paymentEnvironment&&row.paymentEnvironment!==paymentEnvironment())continue;
   try{await prisma.$transaction(async tx=>{await lockJob(tx,row.jobId);await closeExpired(tx,row.jobId,new Date());});const next=await reconcileRequest(row.id);if(next.status!==row.status)after(()=>notifyAvailability(row.id));}catch{ /* Keep pending operations visible for retry/reconciliation. */ }
+ }
  }
  const rows=await prisma.availabilityRequest.findMany({where:{...owner,...(u.role==='TRANSPORTER'?{status:{not:'AWAITING_AUTHORISATION'}}:{})},include:{quote:{select:{status:true}},job:{select:{id:true,vehiclePhotoPath:true,vehicleMake:true,vehicleModel:true,collection:true,delivery:true,running:true,status:true,quotes:{where:{status:'PENDING',OR:[{expiresAt:null},{expiresAt:{gt:new Date()}}]},select:{id:true}}}}},orderBy:{createdAt:'desc'},take:100});
  const ids=[...new Set(rows.flatMap(r=>[r.customerId,r.transporterId]))];

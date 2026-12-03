@@ -1,0 +1,70 @@
+{
+  "origin": "https://qa.moveamotor.co.uk",
+  "startedAt": "2026-12-03T03:30:07.024882+00:00",
+  "scope": "bounded native-login attempts for unique nonexistent example.invalid accounts; no fixture accounts or counter resets",
+  "attempts": [
+    {
+      "number": 1,
+      "status": 401,
+      "retryAfterSeconds": null,
+      "passed": true
+    },
+    {
+      "number": 2,
+      "status": 401,
+      "retryAfterSeconds": null,
+      "passed": true
+    },
+    {
+      "number": 3,
+      "status": 401,
+      "retryAfterSeconds": null,
+      "passed": true
+    },
+    {
+      "number": 4,
+      "status": 401,
+      "retryAfterSeconds": null,
+      "passed": true
+    },
+    {
+      "number": 5,
+      "status": 401,
+      "retryAfterSeconds": null,
+      "passed": true
+    },
+    {
+      "number": 6,
+      "status": 401,
+      "retryAfterSeconds": null,
+      "passed": true
+    },
+    {
+      "number": 7,
+      "status": 401,
+      "retryAfterSeconds": null,
+      "passed": true
+    },
+    {
+      "number": 8,
+      "status": 401,
+      "retryAfterSeconds": null,
+      "passed": true
+    },
+    {
+      "number": 9,
+      "status": 429,
+      "retryAfterSeconds": 872,
+      "passed": true
+    }
+  ],
+  "maximumRequests": 10,
+  "independentAccountControl": {
+    "status": 401,
+    "passed": true
+  },
+  "outcome": "passed",
+  "finishedAt": "2026-12-03T03:30:44.237727+00:00",
+  "fixtureCredentialsUsed": false,
+  "databaseResetPerformed": false
+}

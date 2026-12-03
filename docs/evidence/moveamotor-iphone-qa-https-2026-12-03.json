@@ -1,0 +1,288 @@
+{
+  "origin": "https://qa.moveamotor.co.uk",
+  "startedAt": "2026-12-03T03:23:51.121733+00:00",
+  "checks": [
+    {
+      "check": "HTTPS health and database reachability",
+      "passed": true,
+      "status": 200,
+      "version": "aff3aac1d4e2"
+    },
+    {
+      "check": "Anonymous native overview denied",
+      "passed": true,
+      "status": 401
+    },
+    {
+      "check": "Anonymous web account denied",
+      "passed": true,
+      "status": 401
+    },
+    {
+      "check": "Fixture native login qa-customer-a",
+      "passed": true,
+      "status": 200
+    },
+    {
+      "check": "Native overview fixture isolation qa-customer-a",
+      "passed": true,
+      "status": 200,
+      "expectedActiveCount": 2,
+      "actualActiveCount": 2
+    },
+    {
+      "check": "Native response stays private qa-customer-a",
+      "passed": true
+    },
+    {
+      "check": "Fixture native login qa-customer-b",
+      "passed": true,
+      "status": 200
+    },
+    {
+      "check": "Native overview fixture isolation qa-customer-b",
+      "passed": true,
+      "status": 200,
+      "expectedActiveCount": 1,
+      "actualActiveCount": 1
+    },
+    {
+      "check": "Native response stays private qa-customer-b",
+      "passed": true
+    },
+    {
+      "check": "Fixture native login qa-transporter-a",
+      "passed": true,
+      "status": 200
+    },
+    {
+      "check": "Native overview fixture isolation qa-transporter-a",
+      "passed": true,
+      "status": 200,
+      "expectedActiveCount": 1,
+      "actualActiveCount": 1
+    },
+    {
+      "check": "Native response stays private qa-transporter-a",
+      "passed": true
+    },
+    {
+      "check": "Fixture native login qa-transporter-b",
+      "passed": true,
+      "status": 200
+    },
+    {
+      "check": "Native overview fixture isolation qa-transporter-b",
+      "passed": true,
+      "status": 200,
+      "expectedActiveCount": 1,
+      "actualActiveCount": 1
+    },
+    {
+      "check": "Native response stays private qa-transporter-b",
+      "passed": true
+    },
+    {
+      "check": "Website fixture login",
+      "passed": true,
+      "status": 200
+    },
+    {
+      "check": "Website cookie security flags",
+      "passed": true
+    },
+    {
+      "check": "Website login preserves native session",
+      "passed": true,
+      "status": 200
+    },
+    {
+      "check": "Website account matches customer A",
+      "passed": true,
+      "status": 200
+    },
+    {
+      "check": "Website customer open job isolation",
+      "passed": true,
+      "status": 200,
+      "count": 1
+    },
+    {
+      "check": "Website customer booking isolation",
+      "passed": true,
+      "status": 200,
+      "count": 4
+    },
+    {
+      "check": "Own booking messages readable",
+      "passed": true,
+      "status": 200,
+      "count": 2
+    },
+    {
+      "check": "Other fixture pair messages denied",
+      "passed": true,
+      "status": 403
+    },
+    {
+      "check": "Customer cannot read transporter jobs feed",
+      "passed": true,
+      "status": 403
+    },
+    {
+      "check": "Single native web handoff returns same-origin 303",
+      "passed": true,
+      "status": 303
+    },
+    {
+      "check": "Handoff cookie security flags",
+      "passed": true
+    },
+    {
+      "check": "Handoff authenticates the correct transporter",
+      "passed": true,
+      "status": 200
+    },
+    {
+      "check": "Transporter open fixture job readable",
+      "passed": true,
+      "status": 200,
+      "count": 1
+    },
+    {
+      "check": "Transporter active bookings isolated",
+      "passed": true,
+      "status": 200,
+      "count": 1
+    },
+    {
+      "check": "Transporter verification read works without notification mutation",
+      "passed": true,
+      "status": 200
+    },
+    {
+      "check": "QA blocks POST /api/jobs",
+      "passed": true,
+      "status": 403
+    },
+    {
+      "check": "QA blocks POST /api/auth/register",
+      "passed": true,
+      "status": 403
+    },
+    {
+      "check": "QA blocks POST /api/auth/password-reset",
+      "passed": true,
+      "status": 403
+    },
+    {
+      "check": "QA blocks POST /api/contact",
+      "passed": true,
+      "status": 403
+    },
+    {
+      "check": "QA blocks POST /api/bookings/messages",
+      "passed": true,
+      "status": 403
+    },
+    {
+      "check": "QA blocks GET /api/cron/daily-job-summary",
+      "passed": true,
+      "status": 403
+    },
+    {
+      "check": "QA blocks POST /api/stripe/webhook",
+      "passed": true,
+      "status": 403
+    },
+    {
+      "check": "QA blocks POST /api/payments/test-pay",
+      "passed": true,
+      "status": 403
+    },
+    {
+      "check": "QA blocks GET /api/verification-documents/fixture",
+      "passed": true,
+      "status": 403
+    },
+    {
+      "check": "QA blocks POST /api/transporter/verification/documents/direct",
+      "passed": true,
+      "status": 403
+    },
+    {
+      "check": "QA blocks POST /account",
+      "passed": true,
+      "status": 403
+    },
+    {
+      "check": "Rejected password change is handled without mutation",
+      "passed": true,
+      "status": 400
+    },
+    {
+      "check": "Rejected password leaves current web session valid",
+      "passed": true,
+      "status": 200
+    },
+    {
+      "check": "Rejected password leaves native session valid",
+      "passed": true,
+      "status": 200
+    },
+    {
+      "check": "Website logout redirects safely",
+      "passed": true,
+      "status": 303
+    },
+    {
+      "check": "Website logout revokes its session",
+      "passed": true,
+      "status": 401
+    },
+    {
+      "check": "Website logout preserves native session",
+      "passed": true,
+      "status": 200
+    },
+    {
+      "check": "Native logout succeeds",
+      "passed": true,
+      "status": 200
+    },
+    {
+      "check": "Native logout revokes its token",
+      "passed": true,
+      "status": 401
+    },
+    {
+      "check": "Native logout revokes its handed-off cookie",
+      "passed": true,
+      "status": 401
+    },
+    {
+      "check": "Native logout leaves another account valid",
+      "passed": true,
+      "status": 200
+    }
+  ],
+  "scope": "synthetic fixture accounts only; no financial/email/upload operation or schema/seed change",
+  "outcome": "passed",
+  "cleanup": [
+    {
+      "account": "qa-customer-a",
+      "status": 200
+    },
+    {
+      "account": "qa-customer-b",
+      "status": 200
+    },
+    {
+      "account": "qa-transporter-b",
+      "status": 200
+    }
+  ],
+  "finishedAt": "2026-12-03T03:26:59.407162+00:00",
+  "passedCount": 51,
+  "failedCount": 0
+}
