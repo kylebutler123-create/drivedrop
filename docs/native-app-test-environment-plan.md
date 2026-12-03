@@ -1,12 +1,12 @@
 # MoveAMotor iPhone test environment — approved setup
 
-**Approved by the owner on 3 December 2026; setup partly completed.** The separate Free Supabase organization/project and Vercel project now exist. The hosted database baseline and synthetic fixtures are verified through Supabase's SQL editor, and the protected QA deployment is READY. The QA domain is attached to the isolated branch, but its DNS is not configured; runtime credentials and functional app access remain unverified. Production and existing shared-preview data/access settings remain unchanged.
+**Approved by the owner on 3 December 2026; isolated QA site online and signed iOS IPA built.** The separate Free Supabase database has a verified baseline and synthetic fixtures. The QA deployment is READY at **https://qa.moveamotor.co.uk**, with DNS/TLS, database health, Customer A browser login, **51 passing HTTPS smoke checks** and the separate account-limit check. TestFlight upload/Apple processing, outstanding hosted edge cases and iPhone device checks remain pending. Production and existing shared-preview data/access settings remain unchanged.
 
 ## Approved scope
 
 The owner approved a separate test site at **https://qa.moveamotor.co.uk**, backed by a fresh synthetic-only database in a new **Free Supabase organization** and the existing Vercel hosting account. No new paid plan is included. Stop if a new charge is required.
 
-The QA hostname will be reachable by the app and the internet. Account data will require MoveAMotor login; only pre-created tester accounts and fictional records will be used initially. This is a deliberately new public test endpoint, not permission to remove protection from the existing preview, repoint production domains, or place a Vercel bypass secret in an app. Public registration and unsupported side-effect routes must be disabled for this initial QA target before publication. Payments, outbound email and file uploads are initially unavailable.
+The QA hostname is reachable by the app and the internet. Account data requires MoveAMotor login; only pre-created tester accounts and fictional records are used initially. This is a deliberately new public test endpoint, not permission to remove protection from the existing preview, repoint production domains, or place a Vercel bypass secret in an app. Public registration and unsupported side-effect routes are disabled by the QA guard. Payments, outbound email and file uploads are initially unavailable.
 
 ## Created resources and cost boundary
 
@@ -14,8 +14,8 @@ The QA hostname will be reachable by the app and the internet. Account data will
 | --- | --- |
 | Supabase organization | **MoveAMotor QA**, ID `ckuslouxqenvgkzjhror`, created on the **Free** plan in the authenticated Dashboard. |
 | Database project | **moveamotor-qa**, ID `yfgalazccebwspcnprig`, London (`eu-west-2`), Nano, PostgreSQL **17.12**. Data API OFF, automatic API grants OFF. Only fresh synthetic fixtures were inserted; no production/shared-preview records, files or credentials were copied. |
-| Vercel | Separate **moveamotor-qa** project `prj_r6hYskvSE7iFNJL5c0F7Xxbl0zVK`; Node 24, preview-only QA configuration, Vercel Authentication `all_except_custom_domains`. Deployment `dpl_81zs1rGyj4QhYL6X32rxWEe4ZxaS` is **READY**, API target `staging` (preview). Source `feature/iphone-qa` at `b5dab5de3f9d24b3628a2f344591bf2c186f5819` has `vercel.json` with no Cron jobs. The approved QA domain is attached to this branch; DNS remains pending. |
-| Hostname | Approved `qa.moveamotor.co.uk`. DNS setup is blocked by the registrar's fresh Porkbun sign-in requirement. The Vercel domain attachment is verified; the DNS record is still pending. No new domain registration or Supabase custom-domain add-on is needed. |
+| Vercel | Separate **moveamotor-qa** project `prj_r6hYskvSE7iFNJL5c0F7Xxbl0zVK`; Node 24, preview-only QA configuration, Vercel Authentication `all_except_custom_domains`. Deployment `dpl_2qEjt5Kn4xNHNeFkivRvxXZNt3ct` is **READY** and serves the canonical QA domain. Source `feature/iphone-qa`, runtime version `aff3aac1d4e2`, has no Cron jobs. A protection override applies only to the approved QA custom-domain alias; QA `vercel.app` aliases and the historical native preview still return HTTP 302 to Vercel sign-in. |
+| Hostname | `qa.moveamotor.co.uk` is attached to the isolated QA branch. Porkbun `qa` CNAME points to `ea030cc0798fec86.vercel-dns-016.com` with TTL 600; Vercel reports `misconfigured=false`. TLS certificate `cert_yPi0JnngOGYOERP4xD9ubGfV` is issued with automatic renewal. No domain registration or Supabase custom-domain add-on was purchased. |
 | Free eligibility | The new organization and Nano project were created through the Dashboard on Free. The connector cannot access the new organization, so no connector project quote is claimed for it. No paid fallback or upgrade is approved. |
 | Free limits | Published Free limits: 500 MB database, 1 GB file storage, 5 GB egress, shared resources, and pausing after one week of inactivity. These are suitable for small synthetic QA; pausing can make the app unavailable until resumed. |
 | Paid alternatives — not approved | The provider quoted a new project in the existing Pro organization at **US$10/month** and a branch at **US$0.01344/hour** (about US$9.68 over 30 days), plus applicable usage. Neither is a silent fallback if Free creation fails. |
@@ -24,7 +24,7 @@ The connected Supabase tools expose no organization-creation/plan-selection oper
 
 No existing disposable hosted database was verified. The current preview contains historical QA records. The older AutoMove project is paused and has not been verified empty; it will not be restored, reset or repurposed.
 
-## Initialization completed; runtime verification pending
+## Initialization and deployed checks
 
 The reviewed implementation is in [`scripts/qa-mobile`](../scripts/qa-mobile/README.md). It generates current Prisma DDL plus the four raw-only tables, eight raw columns and additional CHECK constraints, with RLS/revocations and empty-target safeguards. Ten rehearsal checks pass on PostgreSQL 17.5 and 19.0 through PGlite. The exact project-bound private bundle and its four matching passwords were rehearsed locally, then its baseline and seed were applied as complete transactions in the new hosted project's SQL editor.
 
@@ -42,16 +42,20 @@ Hosted `verify.sql` returned the following on 3 December:
 
 There are two fictional customer/transporter pairs, random private passwords, reserved example email addresses and no real identity/bank/document records. Daily job email is disabled on all four accounts. The baseline/seed must **not** be rerun on this initialized project; preserve the private credential file that matches the applied hashes. SQL-editor application records the private QA marker, not a Prisma migration ledger.
 
-The executor's native PostgreSQL TCP connectivity test was unreachable. SQL-editor verification proves schema/fixtures, **not application runtime credentials or connectivity**. Verify the deployed Prisma connection and actual QA HTTP login before claiming the backend functional. No real-device, payment, email or upload test has completed.
+The executor's native PostgreSQL TCP probe was unreachable, but subsequent deployed checks verified the Vercel-to-database path: at **03:23:42 on 3 December**, `/api/health` returned HTTP 200 with `ok=true` and version `aff3aac1d4e2`. Customer A signed in through the browser and saw one quote request and two deliveries, limited to `active-a` and `awaiting-a`, with the fictional-data notice visible. The initial health response was 503 because Prisma could not validate the Supabase certificate chain; bundling the public Supabase CA and tracing it into the deployment fixed this while preserving strict TLS validation.
+
+The public login page returns HTTP 200 with no-index/no-store controls. The [sanitized HTTPS smoke report](evidence/moveamotor-iphone-qa-https-2026-12-03.json) records **51 passed, zero failed**, from 03:23:51 to 03:26:59 against `aff3aac1d4e2`: all four fixture native logins; active counts 2/1/1/1; owned reads and cross-pair message denial; secure same-origin POST handoff; website/native session coexistence and targeted logout; blocked mutation, registration, email, payment, storage, cron and page-POST routes; and rejected-password-change session preservation. The runner revoked its tokens and retained the owner's separate browser session. No real-device, successful payment, email delivery or upload test has completed.
+
+The separate [hosted rate-limit report](evidence/moveamotor-iphone-qa-rate-limit-2026-12-03.json) records exactly ten requests using unique nonexistent example accounts: attempts 1–8 returned 401, attempt 9 returned 429 with `Retry-After: 872`, and an independent account immediately returned 401. No fixture account or counter reset was used. This verifies invalid-account rejection and the account limit without locking out the fixture users; it does not test the IP boundary or window reset.
 
 ## Initial configuration and scope
 
 | Configuration | Current value or handling |
 | --- | --- |
-| `POSTGRES_PRISMA_URL` | New QA database URL stored encrypted in the new project's preview environment. Runtime authentication/connectivity not yet verified. |
-| `MOBILE_QA_MODE` / `MOBILE_APP_ENABLED` | Both configured `true` only in the isolated project's preview environment; included in the new preview deployment; HTTP functionality remains unverified. |
+| `POSTGRES_PRISMA_URL` | New QA database URL stored encrypted in the new project's preview environment. Deployed database health and Customer A browser login verified; strict certificate validation uses the bundled public Supabase CA. |
+| `MOBILE_QA_MODE` / `MOBILE_APP_ENABLED` | Both configured `true` only in the isolated project's preview environment; the 51-check native/web HTTPS smoke run passed. Remaining hosted edge cases are listed below. |
 | `MOBILE_QA_DATABASE_PROJECT` | `yfgalazccebwspcnprig`, binding the QA guard to the isolated database. |
-| Runtime environment | Preview-only configuration; Node 24; protected QA deployment READY. |
+| Runtime environment | Preview-only configuration; Node 24; QA deployment READY. Only `qa.moveamotor.co.uk` has the approved public alias override; Vercel aliases remain protected. |
 | `NEXT_PUBLIC_APP_URL` | Configured `https://qa.moveamotor.co.uk`. |
 | Stripe credentials and webhooks | Absent. Connect/refund/payment creation settings remain disabled. Preview Checkout does not rely on the production-only pause flag, so no Stripe key is copied. |
 | `RESEND_API_KEY` | Absent. Preview code can send email whenever this key exists; a false production email flag alone is insufficient. |
@@ -59,7 +63,7 @@ The executor's native PostgreSQL TCP connectivity test was unreachable. SQL-edit
 | Supabase Storage credentials/buckets | Initially absent. Uploads/downloads requiring Storage are disabled with clear QA messaging. A later phase can provision fresh QA-only buckets and credentials. |
 | Registration and account emails | Public sign-up disabled for this fixture-only target; reset/change-email delivery unavailable. Existing tester login and session checks remain available. |
 
-QA route restrictions and a visible test-environment notice are implemented in source and must be verified in the deployed target before exposure. This setup record does not claim those hosted checks have passed. No Stripe, Resend, Storage credentials or Cron configuration were copied into the new Vercel project.
+The deployed QA mutation guard and unsupported side-effect routes returned 403 in the HTTPS smoke run; the signed-in browser showed the test-environment notice. No Stripe, Resend, Storage credentials or Cron configuration were copied into the new Vercel project.
 
 The first functional build covers native login/logout, SecureStore, session coexistence/revocation, account isolation, overview/activity, delivery summaries and supported WebView handoff. It does not claim camera/photo/PDF uploads, email delivery, payment/bank returns or a complete booking lifecycle. Those need additional isolated services and acceptance tests.
 
@@ -67,16 +71,15 @@ The first functional build covers native login/logout, SecureStore, session coex
 
 The approved QA hostname is now explicitly accepted by `mobile/src/lib/links.ts`. The `testflight-qa` profile in `mobile/eas.json` uses **store distribution**, the preview build environment and `EXPO_PUBLIC_API_ORIGIN=https://qa.moveamotor.co.uk`. Do not use the ad hoc preview profile or rely on the default production origin. No secret belongs in an `EXPO_PUBLIC_*` variable.
 
-Before the first functional TestFlight build, verify:
+Deployed prerequisites already verified: QA health/native login without Vercel sign-in, four fixture account overviews, owned reads and cross-pair message denial, secure same-origin POST handoff, website/native coexistence and targeted logout, and unsupported side-effect route denials. The database marker, initial fixture counts and exact QA project binding are recorded above. QA Vercel aliases and the historical preview remain protected. No real card, bank account, document or customer address was used.
 
-- The QA health/API endpoints reach the QA app without a Vercel sign-in redirect; production and old preview aliases/protection are unchanged.
-- Wrong credentials return 401, limits return 429 with Retry-After, and unavailable rate-limit storage fails closed with 503. Actual hosted schema permissions and independent-connection concurrency still need testing.
-- Customer/transporter account data cannot cross accounts; admin native login remains denied; sessions coexist and revoke correctly.
-- WebView POST handoff sets a private app cookie and remains on the QA origin. No token reaches external links.
-- Public registration, unsupported uploads, email, cron and external financial actions are blocked/unavailable; the test notice and limitations are clear.
-- Fixture counts and project identifiers demonstrate that all test writes stay in the new QA project. No real card, bank account, document or customer address is used.
+The remaining checks must not be represented as completed:
 
-A signed IPA can be built earlier solely to validate native compilation, signing and Apple processing, with explicitly unavailable login. It would not be a functional-app milestone. Because the API origin is bundled, building against today's default production origin would likely require another build for QA. Prefer resolving the approved QA origin and backend first; an earlier technical build must be labelled accordingly and must not trigger production API activation.
+- Hosted limiter-storage failure returning 503, the IP-limit boundary, window reset and independent database-connection concurrency. The initial SQL-editor privilege check and local limiter tests are separate evidence from the successful hosted account-limit test.
+- A successful password change retaining its current session and revoking the user's other sessions; the live run tested rejection only. No admin fixture exists; native admin denial is covered locally, not by this hosted smoke run.
+- Real-iPhone SecureStore, expiry/revocation, WebView cookie/navigation behaviour, external-link token safety, accessibility and visible QA limitations. An HTTP handoff test cannot establish device behaviour.
+
+The API origin is bundled, so use the explicit `testflight-qa` profile and keep production API activation separate. The first [QA iOS build](https://expo.dev/accounts/moveamotor/projects/moveamotor/builds/6031a953-d555-4403-a34e-953376d0b344) **FINISHED successfully at 03:32:20.776 UTC**, with a signed IPA artifact and no error. It uses STORE distribution, a physical-device target, version `0.1.0`, build `1`, source `5ebf451`. No TestFlight upload or Apple processing has run. The approved Apple Developer team upload key has been created, but importing the downloaded private file into Expo still needs the owner's local selection. Native compilation/signing is complete; a functional iPhone milestone also needs upload, Apple processing, installation and device checks.
 
 ## Why not an extra schema in the existing preview?
 
@@ -90,4 +93,4 @@ Prisma's `?schema=mobile_qa` can redirect normal model/unqualified SQL access, b
 - [Supabase branch usage charges](https://supabase.com/docs/guides/platform/manage-your-usage/branching)
 - [PostgreSQL schemas and privileges](https://www.postgresql.org/docs/17/ddl-schemas.html)
 - [Supabase Storage access control](https://supabase.com/docs/guides/storage/security/access-control)
-- Provider metadata, published limits and Pro alternatives were read on 3 December 2026. After approval the Free database and separate hosting project were created, hosted schema/fixtures verified and the protected QA preview built successfully. The QA branch domain is attached in Vercel. No paid plan, DNS record, functional HTTP login or iPhone build is claimed at this checkpoint.
+- Provider metadata, published limits and Pro alternatives were read on 3 December 2026. After approval the Free database and separate hosting project were created, hosted schema/fixtures verified, and the isolated QA site deployed with DNS/TLS and a domain-only public-access override. Database health, Customer A browser login, 51 HTTPS smoke checks and the account-limit check are verified. The signed iOS IPA was built successfully. No paid plan, TestFlight upload, Apple processing or real-device test is claimed at this checkpoint.
