@@ -34,7 +34,8 @@
     "ios": "expo run:ios",
     "typecheck": "tsc --noEmit",
     "lint": "expo lint",
-    "check": "npm run typecheck && npm run lint",
+    "test:android-manifest": "node --test scripts/test-android-manifest.cjs",
+    "check": "npm run typecheck && npm run lint && npm run test:android-manifest",
     "export:ios": "expo export --platform ios",
     "export:android": "expo export --platform android"
   },

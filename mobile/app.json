@@ -48,7 +48,8 @@
       "expo-secure-store",
       "expo-web-browser",
       "expo-font",
-      "expo-status-bar"
+      "expo-status-bar",
+      "./plugins/withAndroidCameraQuery"
     ],
     "platforms": [
       "ios",

@@ -1,16 +1,3 @@
-diff --git a/node_modules/react-native-webview/android/src/main/AndroidManifest.xml b/node_modules/react-native-webview/android/src/main/AndroidManifest.xml
---- a/node_modules/react-native-webview/android/src/main/AndroidManifest.xml
-+++ b/node_modules/react-native-webview/android/src/main/AndroidManifest.xml
-@@ -2,6 +2,9 @@
-   package="com.reactnativecommunity.webview">
-
-   <queries>
-+    <intent>
-+      <action android:name="android.media.action.IMAGE_CAPTURE"/>
-+    </intent>
-     <intent>
-       <action android:name="org.chromium.intent.action.PAY"/>
-     </intent>
 diff --git a/node_modules/react-native-webview/android/src/main/java/com/reactnativecommunity/webview/RNCWebChromeClient.java b/node_modules/react-native-webview/android/src/main/java/com/reactnativecommunity/webview/RNCWebChromeClient.java
 --- a/node_modules/react-native-webview/android/src/main/java/com/reactnativecommunity/webview/RNCWebChromeClient.java
 +++ b/node_modules/react-native-webview/android/src/main/java/com/reactnativecommunity/webview/RNCWebChromeClient.java
