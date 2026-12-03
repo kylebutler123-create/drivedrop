@@ -18,3 +18,8 @@ export function dashboardLoginTarget(params: Pick<URLSearchParams, 'get'>) {
       : null,
   };
 }
+
+/** Deletion can be requested by either marketplace role. Only this exact path is accepted. */
+export function returnsToAccountDeletion(params: Pick<URLSearchParams, 'get'>) {
+  return params.get('returnTo') === '/delete-account';
+}

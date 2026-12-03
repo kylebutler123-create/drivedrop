@@ -25,7 +25,14 @@ async function hasValidSignature(file:File){const bytes=new Uint8Array(await fil
 async function validateWithSignature(file:File,types:Record<string,string>,max:number,label:string){const basic=validate(file,types,max,label);if(!basic.ok)return basic;if(!(await hasValidSignature(file)))return{ok:false as const,error:'File contents do not match the selected file type'};return basic}
 async function upload(bucket:string,path:string,file:File){const{url,serviceRoleKey}=config();const response=await fetch(`${url}/storage/v1/object/${bucket}/${path}`,{method:'POST',headers:{apikey:serviceRoleKey,Authorization:`Bearer ${serviceRoleKey}`,'Content-Type':file.type,'x-upsert':'false'},body:await file.arrayBuffer()});if(!response.ok){console.error('Private upload failed',response.status,await response.text().catch(()=>''));throw new Error('Upload failed')}}
 async function download(bucket:string,path:string){const{url,serviceRoleKey}=config();return fetch(`${url}/storage/v1/object/authenticated/${bucket}/${path}`,{headers:{apikey:serviceRoleKey,Authorization:`Bearer ${serviceRoleKey}`},cache:'no-store'})}
-async function remove(bucket:string,path:string){const{url,serviceRoleKey}=config();const response=await fetch(`${url}/storage/v1/object/${bucket}`,{method:'DELETE',headers:{apikey:serviceRoleKey,Authorization:`Bearer ${serviceRoleKey}`,'Content-Type':'application/json'},body:JSON.stringify({prefixes:[path]})});if(!response.ok)console.error('Storage delete failed',response.status,await response.text().catch(()=>''))}
+export async function removeStorageObjects(bucket:string,paths:string[],signal?:AbortSignal){
+  const {url,serviceRoleKey}=config();
+  return fetch(`${url}/storage/v1/object/${bucket}`, {
+    method:'DELETE', headers:{apikey:serviceRoleKey,Authorization:`Bearer ${serviceRoleKey}`,'Content-Type':'application/json'},
+    body:JSON.stringify({prefixes:paths}), signal
+  });
+}
+async function remove(bucket:string,path:string){const response=await removeStorageObjects(bucket,[path]);if(!response.ok)console.error('Storage delete failed',response.status,await response.text().catch(()=>''))}
 
 export function validateVerificationFile(file:File){return validateWithSignature(file,verificationTypes,MAX_VERIFICATION_FILE_SIZE,'PDF, JPG/JPEG and PNG')}
 // Low-volume financial evidence is stored atomically in the private audit table.

@@ -6,7 +6,7 @@ import {PublicButton,PublicIcon,PublicRow,MobilePublicFooter as PublicFooter} fr
 
 const publicPaths=new Set([
  '/', '/how-it-works', '/for-customers', '/for-transporters', '/about',
- '/help', '/contact', '/terms', '/privacy', '/get-quotes',
+ '/help', '/contact', '/terms', '/privacy','/delete-account','/delete-account/receipt', '/get-quotes',
  '/login', '/register', '/forgot-password', '/reset-password',
 ]);
 

@@ -21,7 +21,7 @@ export async function POST(request:Request){
   if(!limit.allowed)return rateLimitResponse(limit.retryAfterSeconds);
   const passwordHash=await bcrypt.hash(data.password,12);
   const user=await prisma.user.create({data:{name:data.name,email:data.email.toLowerCase(),role:data.role,passwordHash,phone:data.role==='CUSTOMER'?data.phone:undefined}});
-  await createSession(user.id);
+  if(!await createSession(user.id, passwordHash))return NextResponse.json({error:'Account changed. Please sign in again.'},{status:409});
   return NextResponse.json({id:user.id,name:user.name,role:user.role},{status:201});
  }catch(error:any){
   const message=error instanceof z.ZodError?error.issues[0]?.message:error?.code==='P2002'?'Email already registered':'Unable to register';

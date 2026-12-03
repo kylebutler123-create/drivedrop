@@ -426,6 +426,15 @@ model Review {
   @@index([customerId])
 }
 
+// Server-only native login counters. Keys contain hashes, never raw identifiers.
+model MobileLoginRateLimit {
+  keyHash   String   @id
+  count     Int
+  expiresAt DateTime @db.Timestamptz(3)
+
+  @@index([expiresAt])
+}
+
 model Session {
   id        String   @id @default(cuid())
   tokenHash String   @unique
