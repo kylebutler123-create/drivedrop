@@ -1,5 +1,6 @@
 import { PrismaClient } from '@prisma/client'
 import {headers} from 'next/headers'
+import {resolve} from 'node:path'
 import {assertMobileQaDatabaseOperation} from './mobile-qa-database'
 import {mobileQaEnabled, MOBILE_QA_ORIGIN} from './mobile-qa-policy'
 
@@ -15,6 +16,13 @@ function databaseUrl(){
  }
  let value=setParam(raw,'connection_limit','3')
  value=setParam(value,'pool_timeout','10')
+ if(mobileQaEnabled()){
+  // Supabase's database CA is not in the serverless system trust store.
+  // Keep verification strict and use the public CA bundled in every function.
+  value=setParam(value,'sslmode','require')
+  value=setParam(value,'sslaccept','strict')
+  value=setParam(value,'sslcert',encodeURIComponent(resolve(process.cwd(),'prisma/certs/supabase-root-2021.crt')))
+ }
  return value
 }
 
