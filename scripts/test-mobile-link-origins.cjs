@@ -64,6 +64,25 @@ test('the TestFlight QA profile selects store distribution and the approved QA o
   assert.equal(links(profile.env.EXPO_PUBLIC_API_ORIGIN).IS_QA_ENVIRONMENT, true);
 });
 
+test('Android device tests produce incrementing internal QA APKs', () => {
+  const {build} = require('../mobile/eas.json');
+  const qa = build['android-qa'];
+  assert.equal(qa.extends, 'preview');
+  assert.equal(build.preview.distribution, 'internal');
+  assert.equal(build.preview.android.buildType, 'apk');
+  assert.equal(qa.autoIncrement, true);
+  assert.equal(qa.environment, 'preview');
+  assert.equal(links(qa.env.EXPO_PUBLIC_API_ORIGIN).IS_QA_ENVIRONMENT, true);
+});
+
+test('Android delegates photo capture and declares both foreground location grants', () => {
+  const {android} = require('../mobile/app.json').expo;
+  assert.ok(android.blockedPermissions.includes('android.permission.CAMERA'));
+  assert.ok(!android.permissions.includes('CAMERA'));
+  assert.ok(android.permissions.includes('ACCESS_COARSE_LOCATION'));
+  assert.ok(android.permissions.includes('ACCESS_FINE_LOCATION'));
+});
+
 test('public account links cannot be configured to an unreviewed or credential-bearing origin', () => {
   for (const origin of [
     'http://moveamotor.co.uk',

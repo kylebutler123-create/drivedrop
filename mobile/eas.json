@@ -20,6 +20,7 @@
       }
     },
     "android-qa": {
+      "autoIncrement": true,
       "extends": "preview",
       "environment": "preview",
       "env": {
