@@ -3,7 +3,7 @@ import {useRef,useState,type FormEvent} from 'react';
 import {useRouter,useSearchParams} from 'next/navigation';
 import Link from 'next/link';
 import {vehicleTypeCategory} from '@/lib/vehicle-types';
-import {dashboardLoginTarget} from '@/lib/dashboard-login';
+import {dashboardLoginTarget,returnsToAccountDeletion} from '@/lib/dashboard-login';
 import {PublicBack,PublicIcon,PublicNote} from './MobilePublicUI';
 
 type Mode='login'|'register'|'forgot'|'reset';
@@ -17,6 +17,8 @@ export default function MobilePublicAuth({mode}:{mode:Mode}){
  const vehicle=vehicleTypeCategory(params.get('vehicleType'));
  const account=transporter?'transporter':'customer';
  const target=mode==='login'?dashboardLoginTarget(params):null;
+ const deleting=mode==='login'&&returnsToAccountDeletion(params);
+ const deletionReturn=deleting?'&returnTo=%2Fdelete-account':'';
  const query=`account=${account}${vehicle?`&vehicleType=${encodeURIComponent(vehicle)}`:''}`;
  const signIn='/login?'+query;
  const [error,setError]=useState(''),[busy,setBusy]=useState(false),[done,setDone]=useState(false);
@@ -39,12 +41,13 @@ export default function MobilePublicAuth({mode}:{mode:Mode}){
    if(!response.ok)throw new Error(typeof result?.error==='string'?result.error:'We couldn’t complete that request. Please try again.');
    if(recovery){setDone(true);requestAnimationFrame(()=>notice.current?.focus());return}
    if(!['CUSTOMER','TRANSPORTER','ADMIN'].includes(result?.role))throw new Error('We couldn’t confirm your sign-in. Please try again.');
+   if(deleting){window.location.replace('/delete-account');return}
    if(target && result.role===target.role){window.location.replace(target.href);return}
    router.push(result.role==='CUSTOMER'?`/customer${vehicle?'?vehicleType='+encodeURIComponent(vehicle):''}`:result.role==='TRANSPORTER'?'/transporter':'/admin');router.refresh();
   }catch(err){setError(err instanceof Error?err.message:'Connection interrupted. Please try again.')}finally{inFlight.current=false;setBusy(false)}
  }
  return <main className="mpOnly mpPage mpAuth" data-auth-mode={mode} aria-label={title}><PublicBack href={recovery?signIn:'/'} label={recovery?'Sign in':'Home'}/><div className="mpAuthHeading"><h1>{title}</h1><p className="mpIntro">{intro}</p></div>
-  {!recovery&&<div className="mpSwitch" aria-label="Choose account type"><Link href={target&&!transporter?`/login?${params}`:`/${mode}?account=customer${vehicle?'&vehicleType='+encodeURIComponent(vehicle):''}`} aria-current={!transporter?'page':undefined}>Customer</Link><Link href={target&&transporter?`/login?${params}`:`/${mode}?account=transporter`} aria-current={transporter?'page':undefined}>Transporter</Link></div>}
+  {!recovery&&<div className="mpSwitch" aria-label="Choose account type"><Link href={target&&!transporter?`/login?${params}`:`/${mode}?account=customer${vehicle?'&vehicleType='+encodeURIComponent(vehicle):''}${deletionReturn}`} aria-current={!transporter?'page':undefined}>Customer</Link><Link href={target&&transporter?`/login?${params}`:`/${mode}?account=transporter${deletionReturn}`} aria-current={transporter?'page':undefined}>Transporter</Link></div>}
   {mode==='login'&&params.get('session')==='expired'&&<div className="mpNotice" role="status">Your session has ended. Please sign in again.</div>}
   {target?.notice&&<div className="mpNotice" role="status">{target.notice} <Link href="/app">Back to my account</Link></div>}
   {mode==='login'&&params.get('accountClosed')==='1'&&<div className="mpNotice" role="status">Your MoveAMotor account has been closed and you have been signed out.</div>}

@@ -19,7 +19,7 @@ const session={
  async findMany({where,take}){
   return [...sessions.values()].filter(row=>row.userId===where.userId).sort((a,b)=>b.createdAt-a.createdAt||b.id.localeCompare(a.id)).slice(0,take).map(({id})=>({id}));
  },
- async create({data}){sessions.set(data.tokenHash,{...data,id:data.tokenHash,createdAt:new Date(),user:{id:data.userId,name:'Example',email:'example@example.test',role:'CUSTOMER'}})},
+ async create({data}){sessions.set(data.tokenHash,{...data,id:data.tokenHash,createdAt:new Date(),user:{id:data.userId,name:'Example',email:'example@example.test',role:'CUSTOMER',accountStatus:'ACTIVE'}})},
  async deleteMany({where}){
   for(const [key,row] of sessions){
    const matches=(!where.tokenHash||where.tokenHash===key)&&(!where.userId||where.userId===row.userId)&&(!where.expiresAt||row.expiresAt<=where.expiresAt.lte)&&(!where.id||!where.id.notIn.includes(row.id));
@@ -27,17 +27,17 @@ const session={
   }
  },
 };
-const prisma={session,$transaction:async fn=>fn({session})};
+const prisma={session,$transaction:async fn=>fn({session,$queryRaw:async (_sql,id,hash)=>hash==='verified-hash'?[{id}]:[]})};
 const store=load('src/lib/session-store.ts',{'./prisma':{prisma}});
 const auth=load('src/lib/auth.ts',{'next/headers':{cookies:async()=>jar},'./prisma':{prisma},'./session-store':store});
 const me=load('src/app/api/me/route.ts',{'@/lib/auth':auth});
 (async()=>{
  assert.equal(await auth.currentUser(),null);
- await auth.createSession('example-user');
+ await auth.createSession('example-user','verified-hash');
  const firstCookie=devices.first.get('drivedrop_session');
  assert.equal((await auth.currentUser()).id,'example-user');
  let response=await me.GET();assert.equal(response.status,200);assert.match(response.headers.get('cache-control'),/private, no-store/);
- device='second';await auth.createSession('example-user');
+ device='second';await auth.createSession('example-user','verified-hash');
  assert.equal(sessions.size,2,'Second-device sign-in preserves the existing session');
  assert.notEqual(devices.second.get('drivedrop_session'),firstCookie);
  assert.equal((await auth.currentUser()).id,'example-user');
@@ -54,7 +54,7 @@ const me=load('src/app/api/me/route.ts',{'@/lib/auth':auth});
  const active=[...sessions.values()][0];active.expiresAt=new Date(Date.now()-1000);
  readOnly=true;assert.equal(await auth.currentUser(),null,'Expired sessions render as signed out without mutating cookies');
  response=await me.GET();assert.equal(response.status,401);
- readOnly=false;await auth.createSession('example-user');assert.equal(sessions.size,1,'New sign-in cleans expired records');
+ readOnly=false;await auth.createSession('example-user','verified-hash');assert.equal(sessions.size,1,'New sign-in cleans expired records');
  await auth.clearSession();assert.equal(sessions.size,0);assert.equal(await auth.currentUser(),null);
  console.log('PASS: second-device coexistence, revoked-session recovery, no-store session responses, safe old-device logout, read-only expired-session rendering, re-sign-in and cleanup.');
  const routing=load('src/lib/dashboard-login.ts',{});
@@ -81,9 +81,10 @@ const me=load('src/app/api/me/route.ts',{'@/lib/auth':auth});
  const created=[];
  const hash=await require('bcryptjs').hash('test-password',4);
  const login=load('src/app/api/auth/login/route.ts',{
-  '@/lib/auth':{createSession:async id=>created.push(id)},
+  '@/lib/auth':{createSession:async (id,passwordHash)=>{assert.equal(passwordHash,hash);created.push(id);return true}},
   '@/lib/prisma':{prisma:{user:{findUnique:async ({where})=>({id:where.email,role:where.email.startsWith('customer')?'CUSTOMER':'TRANSPORTER',accountStatus:'ACTIVE',passwordHash:hash})}}},
-  '@/lib/rate-limit':{checkRateLimit:()=>({allowed:true})}
+  '@/lib/rate-limit':load('src/lib/rate-limit.ts',{}),
+  '@/lib/mobile-rate-limit':{checkMobileIpLimit:async()=>({allowed:true}),checkMobileAccountLimit:async()=>({allowed:true})}
  });
  const attempt=(email,expectedRole,password='test-password')=>login.POST(new Request('https://example.test/api/auth/login',{
   method:'POST',body:JSON.stringify({email,password,expectedRole})

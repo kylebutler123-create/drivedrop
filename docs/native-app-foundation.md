@@ -77,7 +77,7 @@ The first iOS `testflight-qa` EAS job **FINISHED**, its signed IPA was uploaded,
 
 Real-device checks remain outstanding for native secure storage, login coexistence, expiry/revocation, cross-account isolation, WebView POST/cookie handoff, camera/photo/PDF uploads, location approval/denial, receipts, accessibility and external Stripe/bank returns.
 
-Before public store submission, implement actual account/data deletion and the retention process: the existing closure endpoint soft-deletes the user and revokes sessions but retains data. Complete the in-app/public-web deletion paths, privacy disclosures, store assets, reviewer access and policy review. Push notifications, offline evidence, native evidence capture and universal/app links are not included.
+The original build used account deactivation. For the current deletion flow, sign-in changes and production migration prerequisites, see the [mobile release notes](../mobile/README.md#account-deletion-rollout). Store assets, reviewer access, privacy disclosures and policy review remain release work. Push notifications, offline evidence, native evidence capture and universal/app links are not included.
 
 ## Earlier test backend discovery — read-only, 3 December
 

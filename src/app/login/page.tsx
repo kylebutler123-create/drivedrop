@@ -6,7 +6,7 @@ import Link from 'next/link';
 import {useRouter,useSearchParams} from 'next/navigation';
 import {useState} from 'react';
 import {vehicleTypeCategory} from '@/lib/vehicle-types';
-import {dashboardLoginTarget} from '@/lib/dashboard-login';
+import {dashboardLoginTarget,returnsToAccountDeletion} from '@/lib/dashboard-login';
 
 export default function Login(){
   const router=useRouter();
@@ -21,6 +21,8 @@ export default function Login(){
   const [err,setErr]=useState('');
   const [showPassword,setShowPassword]=useState(false);
 
+  const deleting=returnsToAccountDeletion(searchParams);
+  const deletionReturn=deleting?'&returnTo=%2Fdelete-account':'';
   const heading=account==='transporter'?'Transporter login':account==='customer'?'Customer login':'Welcome back';
   const intro=account==='transporter'?'Sign in to manage your transporter profile, verification and delivery work.':account==='customer'?'Sign in to manage your vehicle transport requests and quotes.':'Customers and transporters use the same secure MoveAMotor sign-in.';
   const isTransporter=account==='transporter';
@@ -32,6 +34,7 @@ export default function Login(){
     const res=await fetch('/api/auth/login',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({...fields,expectedRole:target?.role})});
     const d=await res.json();
     if(!res.ok)return setErr(d.error);
+    if(deleting){window.location.replace('/delete-account');return}
     if(target && d.role===target.role){window.location.replace(target.href);return}
     router.push(d.role==='CUSTOMER'?`/customer${requestedVehicleType?`?vehicleType=${encodeURIComponent(requestedVehicleType)}`:''}`:d.role==='TRANSPORTER'?'/transporter':'/admin');router.refresh();
   }
@@ -63,8 +66,8 @@ export default function Login(){
         {accountClosed==='1'&&<div className="formNotice">Your MoveAMotor account has been closed and you have been signed out.</div>}
         {emailNotice&&<div className={`formNotice${emailChange==='confirmed'?'':' errorNotice'}`}>{emailNotice}</div>}
         <div className="accountSwitch" aria-label="Choose account type">
-          <Link className={!isTransporter?'active':''} aria-current={!isTransporter?'page':undefined} href={target&&!isTransporter?`/login?${searchParams}`:`/login?account=customer${vehicleTypeQuery}`}>Customer</Link>
-          <Link className={isTransporter?'active':''} aria-current={isTransporter?'page':undefined} href={target&&isTransporter?`/login?${searchParams}`:'/login?account=transporter'}>Transporter</Link>
+          <Link className={!isTransporter?'active':''} aria-current={!isTransporter?'page':undefined} href={target&&!isTransporter?`/login?${searchParams}`:`/login?account=customer${vehicleTypeQuery}${deletionReturn}`}>Customer</Link>
+          <Link className={isTransporter?'active':''} aria-current={isTransporter?'page':undefined} href={target&&isTransporter?`/login?${searchParams}`:`/login?account=transporter${deletionReturn}`}>Transporter</Link>
         </div>
         <form method="post" onSubmit={submit}>
           <div className="field">

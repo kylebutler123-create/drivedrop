@@ -19,7 +19,12 @@ function harness(overrides = {}) {
     },
     user: {findUnique: async args => {calls.push(['user.findUnique', args]); return user;}},
     booking: {findMany: async args => {calls.push(['booking.findMany', args]); return [];}},
-    $queryRaw: async (...args) => {calls.push(['notifications', args]); return [];},
+    $queryRaw: async (sql, ...values) => {
+      if (sql.join('?').includes('FOR SHARE')) {
+        return values[0] === user.id && values[1] === user.passwordHash ? [{id:user.id}] : [];
+      }
+      calls.push(['notifications', [sql, ...values]]); return [];
+    },
     ...overrides,
   };
   prisma.$transaction = async fn => fn(prisma);

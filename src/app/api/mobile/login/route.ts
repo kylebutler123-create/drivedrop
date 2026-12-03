@@ -19,7 +19,9 @@ export async function POST(request: Request) {
     if (!user || !await bcrypt.compare(parsed.data.password, user.passwordHash)) return mobileJson({error: 'Invalid email or password.'}, 401);
     if (user.accountStatus !== 'ACTIVE') return mobileJson({error: 'This account is not active. Please contact MoveAMotor support.'}, 403);
     if (user.role === 'ADMIN') return mobileJson({error: 'Please use the website to access your administrator account.'}, 403);
-    return mobileJson(await issueMobileSession(user.id));
+    const session = await issueMobileSession(user.id, user.passwordHash);
+    if (!session) return mobileJson({error: 'Invalid email or password.'}, 401);
+    return mobileJson(session);
   } catch {
     return mobileJson({error: 'Unable to sign in right now. Please try again.'}, 503);
   }

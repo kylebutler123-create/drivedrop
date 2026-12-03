@@ -4,10 +4,18 @@ export const MAX_ACCOUNT_SESSIONS = 5;
 const MAX_ATTEMPTS = 3;
 
 /** Website and native logins share the same bounded, revocable session store. */
-export async function storeSession(data: {userId: string; tokenHash: string; expiresAt: Date}) {
+export async function storeSession(data: {userId: string; tokenHash: string; expiresAt: Date}, verifiedPasswordHash: string) {
   for (let attempt = 1; ; attempt++) {
     try {
-      await prisma.$transaction(async tx => {
+      return await prisma.$transaction(async tx => {
+        // Serialize session issuance against account closure, suspension and
+        // password changes. Recheck the credential verified before this transaction.
+        const accounts = await tx.$queryRaw<{id: string}[]>`
+          SELECT "id" FROM "User"
+          WHERE "id" = ${data.userId} AND "accountStatus" = 'ACTIVE' AND "passwordHash" = ${verifiedPasswordHash}
+          FOR SHARE
+        `;
+        if (accounts.length === 0) return false;
         await tx.session.deleteMany({where: {userId: data.userId, expiresAt: {lte: new Date()}}});
         // Retain the four newest sessions and reserve the fifth slot for this login.
         const retained = await tx.session.findMany({
@@ -18,12 +26,14 @@ export async function storeSession(data: {userId: string; tokenHash: string; exp
         });
         await tx.session.deleteMany({where: {userId: data.userId, id: {notIn: retained.map(session => session.id)}}});
         await tx.session.create({data});
+        return true;
       }, {isolationLevel: 'Serializable'});
-      return;
     } catch (error) {
-      // Prisma 6 reports serialization conflicts and deadlocks as P2034.
-      // Retry the whole transaction; other failures must not issue a credential.
-      if (attempt >= MAX_ATTEMPTS || !error || typeof error !== 'object' || !('code' in error) || error.code !== 'P2034') throw error;
+      // Raw row-lock conflicts can carry PostgreSQL's SQLSTATE inside P2010.
+      const failure = error as {code?: string; meta?: {code?: string}} | null;
+      const conflict = failure?.code === 'P2034' || (failure?.code === 'P2010' &&
+        (failure.meta?.code === '40001' || failure.meta?.code === '40P01'));
+      if (!conflict || attempt >= MAX_ATTEMPTS) throw error;
     }
   }
 }

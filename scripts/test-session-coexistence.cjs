@@ -34,6 +34,11 @@ function harness(initial = [], options = {}) {
   const reset = {id: 'reset-a', userId: user.id, expiresAt: future(), usedAt: null};
   function client(records) {
     return {
+      $queryRaw: async (sql, id, passwordHash) => {
+        assert.match(sql.join('?'), /FROM "User"[\s\S]*FOR SHARE/);
+        const account = users.get(id);
+        return account?.accountStatus === 'ACTIVE' && account.passwordHash === passwordHash ? [{id}] : [];
+      },
       session: {
         findMany: async ({where, orderBy, take}) => {
           const result = records.filter(row => matches(row, where));
@@ -61,8 +66,20 @@ function harness(initial = [], options = {}) {
         },
       },
       user: {
-        findUnique: async ({where}) => users.get(where.id) || user,
-        update: async ({where, data}) => {Object.assign(users.get(where.id), data); return users.get(where.id);},
+        findUnique: async ({where}) => {
+          const account = users.get(where.id);
+          return account ? {...account} : null;
+        },
+        update: async ({where, data}) => {
+          const {sessions, ...accountWhere} = where;
+          const account = users.get(where.id);
+          const liveSession = !sessions || records.some(row => row.userId === where.id &&
+            row.tokenHash === sessions.some.tokenHash && row.expiresAt > sessions.some.expiresAt.gt);
+          if (!account || !matches(account, accountWhere) || !liveSession) {
+            throw Object.assign(new Error('No matching account'), {code:'P2025'});
+          }
+          Object.assign(account, data); return account;
+        },
       },
       passwordResetToken: {
         findUnique: async () => ({...reset, user: users.get(reset.userId)}),
@@ -77,6 +94,7 @@ function harness(initial = [], options = {}) {
   prisma.$transaction = async (operation, settings) => {
     if (Array.isArray(operation)) return Promise.all(operation);
     attempts++; transactionOptions.push(settings);
+    options.beforeTransaction?.({users, rows});
     const snapshot = rows.map(row => ({...row}));
     const result = await operation(client(snapshot));
     if (options.failure) throw options.failure;
@@ -101,6 +119,8 @@ function harness(initial = [], options = {}) {
       if (name === 'next/headers') return {cookies: async () => jar};
       if (name === 'bcryptjs') return {compare: async password => password === 'correct', hash: async () => 'changed-password-hash'};
       if (name === '@/lib/rate-limit') return {checkRateLimit: () => ({allowed: true})};
+      // The cached CLOSE form must be refused before erasure or file cleanup is called.
+      if (name === '@/lib/account-deletion' || name === '@/lib/account-erasure-storage') return {};
       if (name === '@/lib/email') return {sendTransactionalEmailSafely: async () => undefined};
       if (name.startsWith('@/')) return load('src/' + name.slice(2));
       if (name.startsWith('.')) return load(path.resolve(path.dirname(file), name));
@@ -117,10 +137,10 @@ test('website and native logins preserve each other and store only hashed creden
   const h = harness();
   const auth = h.load('src/lib/auth.ts');
   const mobile = h.load('src/lib/mobile-auth.ts');
-  await auth.createSession(user.id);
+  await auth.createSession(user.id, user.passwordHash);
   const firstWebsiteToken = h.cookies.get('drivedrop_session');
-  const native = await mobile.issueMobileSession(user.id);
-  await auth.createSession(user.id);
+  const native = await mobile.issueMobileSession(user.id, user.passwordHash);
+  await auth.createSession(user.id, user.passwordHash);
   assert.equal(h.rows.length, 3);
   assert.ok(h.rows.some(row => row.tokenHash === hash(firstWebsiteToken)));
   assert.equal((await auth.currentUser()).id, user.id);
@@ -136,12 +156,12 @@ test('five-session cap evicts oldest sessions only for the signing-in account, a
   const expired = seeded('expired', user.id, 0, new Date(0));
   const existing = Array.from({length: 5}, (_,i) => seeded(`old-${i}`, user.id, (i + 1) * 1000));
   const h = harness([...existing, expired, other]);
-  const native = await h.load('src/lib/mobile-auth.ts').issueMobileSession(user.id);
+  const native = await h.load('src/lib/mobile-auth.ts').issueMobileSession(user.id, user.passwordHash);
   assert.equal(h.rows.filter(row => row.userId === user.id).length, 5);
   assert.equal(h.rows.some(row => row.id === 'old-4'), false);
   assert.equal(h.rows.some(row => row.id === expired.id), false);
   assert.deepEqual(h.rows.find(row => row.id === other.id), other);
-  await h.load('src/lib/auth.ts').createSession(user.id);
+  await h.load('src/lib/auth.ts').createSession(user.id, user.passwordHash);
   assert.equal(h.rows.filter(row => row.userId === user.id).length, 5);
   assert.equal(h.rows.some(row => row.id === 'old-3'), false);
   assert.ok(await h.load('src/lib/mobile-auth.ts').mobileSession(native.token));
@@ -151,18 +171,18 @@ test('five-session cap evicts oldest sessions only for the signing-in account, a
 test('serialization conflicts retry atomically and never duplicate sessions or leave partial eviction', async () => {
   const initial = Array.from({length: 5}, (_,i) => seeded(`old-${i}`, user.id, (i + 1) * 1000));
   const h = harness(initial, {conflicts: 2});
-  await h.load('src/lib/auth.ts').createSession(user.id);
+  await h.load('src/lib/auth.ts').createSession(user.id, user.passwordHash);
   assert.equal(h.attempts(), 3);
   assert.equal(h.rows.length, 5);
   assert.equal(h.rows.filter(row => row.id.startsWith('new-')).length, 1);
   assert.equal(h.cookieWrites.length, 1);
   const exhausted = harness(initial, {conflicts: 3});
-  await assert.rejects(exhausted.load('src/lib/auth.ts').createSession(user.id), {code: 'P2034'});
+  await assert.rejects(exhausted.load('src/lib/auth.ts').createSession(user.id, user.passwordHash), {code: 'P2034'});
   assert.equal(exhausted.attempts(), 3);
   assert.deepEqual(exhausted.rows, initial);
   assert.equal(exhausted.cookieWrites.length, 0);
   const failed = harness(initial, {failure: Object.assign(new Error('Database unavailable'), {code: 'P1001'})});
-  await assert.rejects(failed.load('src/lib/mobile-auth.ts').issueMobileSession(user.id), {code: 'P1001'});
+  await assert.rejects(failed.load('src/lib/mobile-auth.ts').issueMobileSession(user.id, user.passwordHash), {code: 'P1001'});
   assert.equal(failed.attempts(), 1);
   assert.deepEqual(failed.rows, initial);
 });
@@ -172,9 +192,9 @@ test('expired and revoked sessions fail authentication; each logout preserves ot
   const h = harness();
   const auth = h.load('src/lib/auth.ts');
   const mobile = h.load('src/lib/mobile-auth.ts');
-  await auth.createSession(user.id);
-  const firstNative = await mobile.issueMobileSession(user.id);
-  const secondNative = await mobile.issueMobileSession(user.id);
+  await auth.createSession(user.id, user.passwordHash);
+  const firstNative = await mobile.issueMobileSession(user.id, user.passwordHash);
+  const secondNative = await mobile.issueMobileSession(user.id, user.passwordHash);
   await auth.clearSession();
   assert.equal(await auth.currentUser(), null);
   assert.ok(await mobile.mobileSession(firstNative.token));
@@ -187,11 +207,33 @@ test('expired and revoked sessions fail authentication; each logout preserves ot
   assert.equal(await auth.currentUser(), null);
 });
 
+test('session issuance rechecks the credential and active identity on both login paths', async () => {
+  const h = harness();
+  const auth = h.load('src/lib/auth.ts');
+  const mobile = h.load('src/lib/mobile-auth.ts');
+  await auth.createSession(user.id, user.passwordHash);
+  const native = await mobile.issueMobileSession(user.id, user.passwordHash);
+  const existing = h.rows.map(row => ({...row}));
+  h.users.get(user.id).passwordHash = 'changed';
+  assert.equal(await auth.createSession(user.id, user.passwordHash), false);
+  assert.equal(await mobile.issueMobileSession(user.id, user.passwordHash), null);
+  for (const status of ['SUSPENDED', 'DELETED', 'missing']) {
+    if (status === 'missing') h.users.delete(user.id);
+    else h.users.get(user.id).accountStatus = status;
+    assert.equal(await auth.createSession(user.id, 'changed'), false);
+    assert.equal(await mobile.issueMobileSession(user.id, 'changed'), null);
+    assert.equal(await auth.currentUser(), null);
+    assert.equal(await mobile.mobileSession(native.token), null);
+  }
+  assert.equal(h.cookieWrites.length, 1);
+  assert.deepEqual(h.rows, existing);
+});
+
 test('password reset still revokes every website and native session for that user only', async () => {
   const other = seeded('other-account', 'customer-b');
   const h = harness([other]);
-  await h.load('src/lib/auth.ts').createSession(user.id);
-  const native = await h.load('src/lib/mobile-auth.ts').issueMobileSession(user.id);
+  await h.load('src/lib/auth.ts').createSession(user.id, user.passwordHash);
+  const native = await h.load('src/lib/mobile-auth.ts').issueMobileSession(user.id, user.passwordHash);
   const response = await h.load('src/app/api/auth/password-reset/route.ts').PATCH(new Request('https://moveamotor.co.uk/api/auth/password-reset', {method: 'PATCH', body: JSON.stringify({token: 'reset-token-'.repeat(4), password: 'new-correct-password'})}));
   assert.equal(response.status, 200);
   assert.deepEqual(h.rows, [other]);
@@ -199,17 +241,15 @@ test('password reset still revokes every website and native session for that use
   assert.equal(await h.load('src/lib/mobile-auth.ts').mobileSession(native.token), null);
 });
 
-test('account closure still revokes every website and native session for that user only', async () => {
-  const other = seeded('other-account', 'customer-b');
-  const h = harness([other]);
-  await h.load('src/lib/auth.ts').createSession(user.id);
-  const native = await h.load('src/lib/mobile-auth.ts').issueMobileSession(user.id);
+test('cached deactivation confirmation cannot erase an account or revoke existing sessions', async () => {
+  const h = harness();
+  await h.load('src/lib/auth.ts').createSession(user.id, user.passwordHash);
+  const native = await h.load('src/lib/mobile-auth.ts').issueMobileSession(user.id, user.passwordHash);
   const response = await h.load('src/app/api/account/close/route.ts').POST(new Request('https://moveamotor.co.uk/api/account/close', {method: 'POST', body: JSON.stringify({password: 'correct', confirmation: 'CLOSE'})}));
-  assert.equal(response.status, 200);
-  assert.equal(h.users.get(user.id).accountStatus, 'DELETED');
-  assert.deepEqual(h.rows, [other]);
-  assert.equal(await h.load('src/lib/auth.ts').currentUser(), null);
-  assert.equal(await h.load('src/lib/mobile-auth.ts').mobileSession(native.token), null);
+  assert.equal(response.status, 400);
+  assert.equal(h.users.get(user.id).accountStatus, 'ACTIVE');
+  assert.ok(await h.load('src/lib/auth.ts').currentUser());
+  assert.ok(await h.load('src/lib/mobile-auth.ts').mobileSession(native.token));
 });
 
 for (const currentKind of ['website', 'native web flow']) {
@@ -218,12 +258,12 @@ for (const currentKind of ['website', 'native web flow']) {
     const h = harness([other]);
     const auth = h.load('src/lib/auth.ts');
     const mobile = h.load('src/lib/mobile-auth.ts');
-    await auth.createSession(user.id);
+    await auth.createSession(user.id, user.passwordHash);
     const oldWebsite = h.cookies.get('drivedrop_session');
-    await auth.createSession(user.id);
+    await auth.createSession(user.id, user.passwordHash);
     const currentWebsite = h.cookies.get('drivedrop_session');
-    const firstNative = await mobile.issueMobileSession(user.id);
-    const secondNative = await mobile.issueMobileSession(user.id);
+    const firstNative = await mobile.issueMobileSession(user.id, user.passwordHash);
+    const secondNative = await mobile.issueMobileSession(user.id, user.passwordHash);
     const currentToken = currentKind === 'website' ? currentWebsite : secondNative.token;
     h.cookies.set('drivedrop_session', currentToken);
     const beforeAttempts = h.attempts();
@@ -245,10 +285,28 @@ for (const currentKind of ['website', 'native web flow']) {
   });
 }
 
+test('a signed-in password change cannot write after its session or verified password changes', async () => {
+  for (const changed of ['session', 'password']) {
+    let changePending = false;
+    const h = harness([], {beforeTransaction: ({users, rows}) => {
+      if (!changePending) return;
+      if (changed === 'session') rows.splice(0);
+      else users.get(user.id).passwordHash = 'newer-password-hash';
+    }});
+    await h.load('src/lib/auth.ts').createSession(user.id, user.passwordHash);
+    changePending = true;
+    const response = await h.load('src/app/api/account/password/route.ts').PUT(new Request('https://example.test/api/account/password', {
+      method: 'PUT', body: JSON.stringify({currentPassword:'correct', newPassword:'changed-password', confirmPassword:'changed-password'}),
+    }));
+    assert.equal(response.status, 409);
+    assert.equal(h.users.get(user.id).passwordHash, changed === 'session' ? user.passwordHash : 'newer-password-hash');
+  }
+});
+
 test('rejected password changes leave the password and all sessions intact', async () => {
   const h = harness([seeded('other-account', 'customer-b')]);
-  await h.load('src/lib/auth.ts').createSession(user.id);
-  await h.load('src/lib/mobile-auth.ts').issueMobileSession(user.id);
+  await h.load('src/lib/auth.ts').createSession(user.id, user.passwordHash);
+  await h.load('src/lib/mobile-auth.ts').issueMobileSession(user.id, user.passwordHash);
   const before = h.rows.map(row => ({...row}));
   const beforeAttempts = h.attempts();
   const route = h.load('src/app/api/account/password/route.ts');
