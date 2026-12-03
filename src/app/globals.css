@@ -380,3 +380,16 @@
     margin:17px 0 12px;
   }
 }
+
+/* Keep touch keyboards from triggering iPhone focus zoom. Layered important
+   rules take precedence over the page-specific important font shorthands. */
+@layer touchFormFields {
+  @media (pointer: coarse) {
+    :where(
+      input:not([type="hidden"], [type="button"], [type="submit"], [type="reset"], [type="image"], [type="file"], [type="range"], [type="color"], [type="checkbox"], [type="radio"]),
+      textarea, select, [contenteditable=""], [contenteditable="true"], [contenteditable="plaintext-only"]
+    ) {
+      font-size: max(16px, 1rem, var(--touch-field-size, 1em)) !important;
+    }
+  }
+}
