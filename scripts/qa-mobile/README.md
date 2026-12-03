@@ -1,8 +1,12 @@
 # Isolated mobile QA database
 
+**Hosted initialization completed on 3 December 2026. Do not rerun the baseline or seed on this project.** The provisioning owner applied both complete transactions through the new Supabase project's authenticated SQL editor and ran `verify.sql`. PostgreSQL **17.12** reported the matching project marker, fixtures seeded, **32 application tables / 33 RLS tables**, zero forbidden client grants, zero non-fixture users, zero external payment identifiers, and the exact fixture counts below. Session and rate-limit counts were both zero at this checkpoint.
+
+This verifies hosted schema and fixtures through the SQL editor, **not deployed application credentials or functional app access**. The executor's native PostgreSQL TCP probe was unreachable; no runtime-credential verification is claimed. The separate Vercel preview deployment is READY and its QA branch domain is attached. DNS setup awaits a fresh Porkbun sign-in.
+
 These files initialize **only a newly created, empty QA Supabase project**. They never deploy code, enable a hosted flag, or connect to a database themselves. They must not be applied to production, historical preview or AutoMove. The preparation script rejects all three known project references; the SQL also refuses an existing application schema, Auth users, Storage objects/buckets or earlier QA installation.
 
-Approved target reported by the provisioning owner: `yfgalazccebwspcnprig`, organization `ckuslouxqenvgkzjhror` (MoveAMotor QA, Free), London. Re-confirm that exact project is healthy and selected in the SQL editor before applying anything. The declared project marker cannot independently prove which hosted SQL editor is selected. Existing Data API OFF / automatic API grants OFF settings should remain off.
+Initialized target: `yfgalazccebwspcnprig`, organization `ckuslouxqenvgkzjhror` (MoveAMotor QA, Free), London/Nano. Data API and automatic API grants are OFF. The connector lacks access to this new organization, so provisioning used the authenticated Dashboard and SQL editor. The declared project marker cannot independently prove which hosted SQL editor or runtime connection is selected; keep checking exact target identity for future work.
 
 ## Source and generation
 
@@ -23,7 +27,7 @@ PGlite 0.3.14 / PostgreSQL 17.5 is installed outside the repository for the Post
 
 ## Prepare the private one-time bundle
 
-After the target identity is independently confirmed:
+The following command produced the already-applied private bundle. It is retained for reproducibility, not an instruction to regenerate credentials or reinitialize this project:
 
 ```sh
 node scripts/qa-mobile/prepare.cjs \
@@ -38,19 +42,21 @@ The output directory must not already exist and must be outside this repository.
 | `baseline.sql` | One complete project-bound baseline transaction. The repository template still contains a sentinel and intentionally refuses direct execution. |
 | `seed.sql` | One complete transaction containing fictional fixture rows and bcrypt cost-12 password hashes. No plaintext passwords. |
 | `credentials.json` | Four independently generated random 32-character passwords and test account identifiers, retained privately for the owner. Never commit, paste into SQL, print in logs or include in ordinary test evidence. |
-| `manifest.json` | Target identity, prepared/not-applied status, SQL hashes and expected counts. |
+| `manifest.json` | Target identity, SQL hashes, expected counts and application status. The retained target bundle now records SQL-editor application and verification; the generator initializes future bundles as prepared/not-applied. |
 
 The bundle generator makes no database call. Keep the password file secure until the owner has received the test credentials; do not regenerate/rotate without coordinating already-applied hashes.
 
-## Apply and verify
+## Application procedure and remaining verification
 
-1. Confirm the new project ID in the authenticated Dashboard and that its status is healthy. Keep `MOBILE_APP_ENABLED` off until initialization and actual runtime access checks pass. Never paste these scripts into the existing production/shared-preview SQL editor.
+Steps 1–4 below are complete for the target above; step 5 remains outstanding. They document the one-time procedure and must not be replayed over the initialized database.
+
+1. Confirm the new project ID in the authenticated Dashboard and that its status is healthy. Never paste these scripts into the existing production/shared-preview SQL editor. The isolated Vercel target now has its mobile flag configured on the new preview deployment; this is not proof of working runtime access.
 2. Run the **complete private `baseline.sql`** in the new project's SQL editor as one paste/transaction, or apply that exact content as a named Supabase migration if the connector gains access. Do not split or replay historical Prisma migrations. The private marker records `qa-mobile-v1` and the current source schema hash; SQL-editor application does not create a Prisma migration ledger.
 3. Run the **complete private `seed.sql`** once, in the same new project. It requires the matching baseline marker, empty application tables and no prior seed. A mismatched target, existing rows, incorrect final counts or a repeat rolls back.
 4. Run `scripts/qa-mobile/verify.sql`. It is read-only and returns metadata/counts only. Expect the new project ref, baseline `qa-mobile-v1`, seeded true, 32 application tables, 33 RLS tables, zero forbidden client grants, zero non-fixture users and zero external payment identifiers.
 5. Verify an actual deployed Prisma connection belongs to this new project and that login, shared rate limiting, session creation/revocation, overview and WebView reads work with the QA guards. Local rehearsal does not certify hosted roles, Vercel connectivity, multi-connection serializable concurrency or real-device behavior.
 
-Initial expected fixture counts:
+Initial fixture counts, confirmed through hosted `verify.sql` on 3 December:
 
 | Table | Rows |
 | --- | ---: |
@@ -75,4 +81,4 @@ Customer A has an active delivery, a delivered booking awaiting confirmation, an
 
 The ten rehearsal tests execute the generated baseline and seed in real PostgreSQL compiled to PGlite, with Supabase Auth/Storage schemas and client roles represented by minimal empty stubs. They verify unsafe-target/dirty-schema refusal, transactional repeat protection, table/default/RLS/access checks, all four bcrypt credentials, fixture ownership/visibility, raw web-read compatibility, limiter and other CHECK constraints, foreign keys, unique email, hashed session insertion/revocation and the operator verification query.
 
-No current hosted project was changed during this preparation. No reset/down migration is supplied. Failed transactions roll back; successful initializations must not be rerun over later QA activity.
+Local preparation changed no hosted project. Subsequently, only the newly approved QA project received the baseline and synthetic seed through the SQL editor. Production and historical preview were untouched. No reset/down migration is supplied. Failed transactions roll back; successful initializations must not be rerun over later QA activity.
