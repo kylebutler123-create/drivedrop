@@ -1,6 +1,6 @@
 # MoveAMotor iPhone and Android preparation — 3 December 2026
 
-The immediate milestone is an internal iPhone TestFlight build. Apple and Google developer accounts now exist; Apple setup has reached an App Store Connect app record, while Google device/phone verification remains pending. The app is not signed, uploaded or published.
+The immediate milestone is an internal iPhone TestFlight build. Apple setup has reached an App Store Connect app record and validated iOS signing credentials stored in Expo, while Google device/phone verification remains pending. No IPA has been built or uploaded; the app is not published.
 
 ## Existing foundation
 
@@ -21,6 +21,7 @@ The immediate milestone is an internal iPhone TestFlight build. Apple and Google
 - Retrying a failed private WebView clears the redirected window URL and repeats the authenticated POST handoff.
 - Public registration, password-reset and information links now follow the validated API origin, preventing preview builds from sending users into production account flows.
 - iOS configuration now records the registered Apple team and App Store Connect submission target. Expo's generated Info.plist sets `ITSAppUsesNonExemptEncryption=false` for the current system HTTPS/Keychain usage. Reassess this if cryptography changes.
+- Apple Distribution signing certificate and App Store provisioning profile were created manually and imported into the linked Expo project. EAS CLI reported **All credentials are ready to build**; Expo shows both credentials as **Valid**. This is signing readiness, not a completed native build.
 
 ## Validation evidence from the previous revision — 2 December
 
@@ -42,6 +43,7 @@ Native bundle exports, native project generation and Expo Doctor above are evide
 - Prisma schema validation, website TypeScript and the full Next.js production build pass with an unreachable local placeholder database. An initial build/schema invocation used the wrong placeholder environment-variable name; the corrected `POSTGRES_PRISMA_URL` invocation passed.
 - Mobile TypeScript and Expo ESLint pass. Expo configuration introspection confirms the registered bundle/team and generated encryption flag; EAS submission targets Apple app `6842228159`.
 - Expo project linkage passes mobile TypeScript/ESLint and public configuration evaluation; the authenticated CLI confirms the project ID.
+- Dependency maintenance changed only the mobile lockfile to resolve `cross-spawn` 7.1.2, `ws` 7.5.14 and `terser` 5.51.4. A clean install, mobile TypeScript/ESLint, Expo Doctor **20/20** and iOS JavaScript bundle export all pass after the update. The audit reports **0 critical, 0 high and 8 moderate** findings, all related to `minimatch` 10.x advisories in build/lint dependencies; no forced upgrade was applied. This export is not a compiled native binary or device QA.
 - No compiled/signed iOS build or real-iPhone QA has completed. App Store Connect TestFlight shows **No Builds**.
 
 ## Release state and next steps
@@ -50,7 +52,7 @@ All four `/api/mobile/*` endpoints remain disabled unless `MOBILE_APP_ENABLED=tr
 
 Before enabling mobile login in the existing preview, apply only the reviewed limiter SQL through the existing Supabase migration workflow, as described below. Then redeploy the reviewed backend with the branch-scoped mobile flag and verify authorised native access before selecting the build's API origin. The default origin remains `https://moveamotor.co.uk`; an unconfigured build cannot use the currently disabled production mobile API. These hosted changes have not been performed or authorised by the read-only review.
 
-Next, complete Apple signing and build with the iOS `production` profile for internal TestFlight. The existing `preview` profile is ad hoc; `development` is simulator-only. Complete export-compliance information and verify the built privacy manifests/Apple processing result. Installing a TestFlight build is a testing milestone, not public release.
+Once the test backend is ready, build with the iOS `production` profile using the existing remote signing credentials. The existing `preview` profile is ad hoc; `development` is simulator-only. Upload requires a separate App Store Connect authentication method; no API key has been created for EAS Submit. Complete export-compliance information and verify the built privacy manifests/Apple processing result. Installing a TestFlight build is a testing milestone, not public release.
 
 Real-device checks remain outstanding for native secure storage, login coexistence, expiry/revocation, cross-account isolation, WebView POST/cookie handoff, camera/photo/PDF uploads, location approval/denial, receipts, accessibility and external Stripe/bank returns.
 
@@ -82,9 +84,17 @@ Two concrete paths remain: use the existing native preview after implementing an
 
 | Service | Observed state |
 | --- | --- |
-| Apple Developer | Active Individual membership, team `HHGKQJ99T2`; bundle ID `uk.co.moveamotor.app` registered. |
+| Apple Developer | Active Individual membership, team `HHGKQJ99T2`; bundle ID `uk.co.moveamotor.app` registered. Apple Distribution certificate and App Store profile `MoveAMotor App Store 2026` created manually on 3 December. The profile expires `2027-12-03T01:56:01Z`. |
 | App Store Connect | Owner explicitly authorised acceptance of the separate terms, which were accepted. MoveAMotor iOS app record created: Apple ID `6842228159`, SKU `moveamotor-ios`, English (UK). TestFlight: **No Builds**. |
-| Expo | Organisation `moveamotor`, project `@moveamotor/moveamotor`, ID `f50fe2e1-7fe3-4c4c-86a8-cb7a85338e3c`. EAS CLI authenticated with owner-approved Developer access limited to this organisation; `eas project:info` verifies the configured project. Apple signing and build upload remain outstanding. The authenticated credentials manager confirms no iOS signing credentials are configured. |
+| Expo | Organisation `moveamotor`, project `@moveamotor/moveamotor`, ID `f50fe2e1-7fe3-4c4c-86a8-cb7a85338e3c`. Project linkage verified. EAS CLI 27.11.0 imported the iOS signing credentials and reported **All credentials are ready to build**. Expo shows the distribution certificate and provisioning profile as **Valid**. No build or upload has run. |
 | Google Play | Account created; identity verified. Android-device and phone verification pending; owner deferred this while continuing with iPhone. |
 
 No new enrollment recommendation is implied by these observations. Current build commands and primary documentation links are in `mobile/README.md`.
+
+## Completed signing workflow and maintenance
+
+A temporary Codespace generated the CSR used in the Apple Developer portal. The resulting distribution certificate was packaged locally as a P12, then imported with the App Store profile through EAS CLI 27.11.0's `credentials.json` workflow. This succeeded without Apple login through EAS. Reuse the remote credentials for future builds; check bundle/team, entitlements and validity before renewal. The profile expiry is 3 December 2027. Push notification credentials are not required by this revision.
+
+All temporary private-key, P12, password and local `credentials.json` files were removed from the Codespace, and EAS was logged out there. Shutdown is confirmed: the Codespace page displays **Codespace is stopped** and a **Restart codespace** button.
+
+Signing readiness does not include an IPA, TestFlight upload or EAS Submit authorisation. A separate App Store Connect authentication method is still needed for upload; no broad API key was created. The backend release gates and real-device limitations above remain in force.
