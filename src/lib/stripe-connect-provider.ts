@@ -1,4 +1,5 @@
 import Stripe from 'stripe';
+import {mobileQaEnabled, MOBILE_QA_ORIGIN} from './mobile-qa-policy';
 import {checkoutOrigin, paymentEnvironment} from './booking-authorisation-provider';
 import {assertProductionPaymentConfiguration, expectedStripePlatform, productionPaymentsEnabled, STRIPE_SANDBOX_ACCOUNT} from './payment-runtime';
 
@@ -13,6 +14,7 @@ export function connectEnabled() {
 }
 
 export function connectReconciliationEnabled() {
+  if(mobileQaEnabled() || process.env.NEXT_PUBLIC_APP_URL===MOBILE_QA_ORIGIN)return false;
   return paymentEnvironment() === 'production' ? productionPaymentsEnabled() : process.env.STRIPE_CONNECT_ENABLED === 'true';
 }
 

@@ -1,9 +1,11 @@
 import {createHmac,timingSafeEqual} from 'node:crypto';
 import {AvailabilityError} from './availability-error';
+import {assertMobileQaServiceDisabled} from './mobile-qa-policy';
 import {assertProductionPaymentConfiguration,expectedStripePlatform,paymentEnvironment,productionAppOrigin,stripeLivemode} from './payment-runtime';
 export {paymentEnvironment} from './payment-runtime';
 
 export function authorisationProvider(){
+ assertMobileQaServiceDisabled('Payments');
  const key=process.env.STRIPE_SECRET_KEY;
  if(paymentEnvironment()==='production'){
   assertProductionPaymentConfiguration();
@@ -36,6 +38,7 @@ export function checkoutOrigin(){
  const url=new URL(value);if(url.protocol!=='https:'&&!['localhost','127.0.0.1'].includes(url.hostname))throw new Error('Invalid checkout origin');return url.origin;
 }
 export function verifyStripeEvent(raw:string,signature:string|null){
+ assertMobileQaServiceDisabled('Payments');
  const secret=process.env.STRIPE_WEBHOOK_SECRET;if(!secret||!signature)throw new Error('Webhook signature required');
  const parts=signature.split(',').map(p=>p.split('='));const timestamp=parts.find(p=>p[0]==='t')?.[1];
  if(!timestamp||!/^\d+$/.test(timestamp)||Math.abs(Date.now()/1000-Number(timestamp))>300)throw new Error('Webhook timestamp invalid');

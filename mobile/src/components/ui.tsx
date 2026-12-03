@@ -1,11 +1,18 @@
 import React from 'react';
 import {Pressable, ScrollView, StyleSheet, Text, View, RefreshControl} from 'react-native';
+import {IS_QA_ENVIRONMENT} from '../lib/links';
 export const colors = {navy: '#071c43', orange: '#ff7114', background: '#f4f6fa', text: '#24334a', muted: '#64748b', border: '#dce3ed'};
 export function Action({title, onPress, secondary = false, disabled = false}: {title: string; onPress: () => void; secondary?: boolean; disabled?: boolean}) {
   return <Pressable accessibilityRole="button" disabled={disabled} onPress={onPress} style={({pressed}) => [styles.action, secondary && styles.secondary, (pressed || disabled) && {opacity: 0.55}]}><Text style={[styles.actionText, secondary && {color: colors.navy}]}>{title}</Text></Pressable>;
 }
 export function Screen({children, refreshing, onRefresh}: {children: React.ReactNode; refreshing?: boolean; onRefresh?: () => void}) {
-  return <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.screen} refreshControl={onRefresh ? <RefreshControl refreshing={!!refreshing} onRefresh={onRefresh}/> : undefined}>{children}</ScrollView>;
+  return <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.screen} refreshControl={onRefresh ? <RefreshControl refreshing={!!refreshing} onRefresh={onRefresh}/> : undefined}>
+    {IS_QA_ENVIRONMENT && <Text style={styles.eyebrow}>TEST ENVIRONMENT · FICTIONAL DATA</Text>}
+    {children}
+  </ScrollView>;
+}
+export function TestEnvironmentNotice() {
+  return IS_QA_ENVIRONMENT ? <View style={styles.notice}><Text style={styles.body}>Use only the test account supplied to you and fictional details. New transport requests, payments, emails and file uploads are unavailable in this test build.</Text></View> : null;
 }
 export function Card({children}: {children: React.ReactNode}) {return <View style={styles.card}>{children}</View>;}
 export function Notice({text}: {text: string}) {return text ? <View style={styles.notice}><Text accessibilityRole="alert" style={styles.body}>{text}</Text></View> : null;}

@@ -1,7 +1,8 @@
 const configuredOrigin = process.env.EXPO_PUBLIC_API_ORIGIN || 'https://moveamotor.co.uk';
 const origin = new URL(configuredOrigin);
+export const IS_QA_ENVIRONMENT = origin.origin === 'https://qa.moveamotor.co.uk';
 if (origin.protocol !== 'https:' || origin.username || origin.password || origin.pathname !== '/' || origin.search || origin.hash
-    || !(origin.hostname === 'moveamotor.co.uk' || /^drivedrop-[a-z0-9-]+-future-9f39\.vercel\.app$/.test(origin.hostname))) {
+    || !(origin.hostname === 'moveamotor.co.uk' || IS_QA_ENVIRONMENT || /^drivedrop-[a-z0-9-]+-future-9f39\.vercel\.app$/.test(origin.hostname))) {
   throw new Error('Use the canonical MoveAMotor HTTPS origin or a reviewed MoveAMotor preview.');
 }
 export const API_ORIGIN = origin.origin;

@@ -1,0 +1,165 @@
+// Isolated QA-boundary regressions; no live database or network access.
+const {test, afterEach} = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const swc = require('next/dist/build/swc');
+const {NextRequest} = require('next/server');
+const root = path.resolve(__dirname, '..');
+const env = {...process.env};
+const host = 'qa.moveamotor.co.uk';
+const origin = `https://${host}`;
+const project = 'abcdefghijklmnopqrst';
+function configure() {
+  process.env.MOBILE_QA_MODE = 'true';
+  process.env.NEXT_PUBLIC_APP_URL = origin;
+  process.env.MOBILE_QA_DATABASE_PROJECT = project;
+  process.env.POSTGRES_PRISMA_URL = `postgresql://postgres:placeholder@db.${project}.supabase.co:5432/postgres`;
+}
+afterEach(() => {for (const key of Object.keys(process.env)) if (!(key in env)) delete process.env[key]; Object.assign(process.env, env);});
+function loader(stubs = {}) {
+  const cache = new Map();
+  function load(file) {
+    file = path.resolve(root, file);
+    if (!path.extname(file)) file += '.ts';
+    if (cache.has(file)) return cache.get(file).exports;
+    const module = {exports:{}}; cache.set(file, module);
+    const {code} = swc.transformSync(fs.readFileSync(file, 'utf8'), {filename:file, jsc:{parser:{syntax:'typescript',tsx:file.endsWith('.tsx')},transform:{react:{runtime:'automatic'}},target:'es2022'},module:{type:'commonjs'}});
+    const localRequire = id => {
+      if (id in stubs) return stubs[id];
+      if (id.startsWith('@/')) return load('src/' + id.slice(2));
+      if (id.startsWith('.')) return load(path.resolve(path.dirname(file), id));
+      return require(id);
+    };
+    new Function('require','module','exports',code)(localRequire,module,module.exports);
+    return module.exports;
+  }
+  return load;
+}
+const request = (pathname, method='GET', headers={}) => new NextRequest(origin + pathname, {method,headers:{host,...headers}});
+
+test('QA serves only approved reads and auth changes; all other methods and entry points fail closed', () => {
+  configure();
+  const {middleware} = loader()('middleware.ts');
+  for (const [url,method] of [['/api/mobile/overview','GET'],['/api/my-bookings?scope=messages','GET'],['/account','GET'],['/customer?bookingId=fixture','GET'],['/api/auth/login','POST'],['/api/mobile/login','POST'],['/api/mobile/logout','POST'],['/api/mobile/open-web','POST'],['/api/account/password','PUT'],['/_next/static/chunks/app.js','GET']]) {
+    const response = middleware(request(url,method));
+    assert.equal(response.headers.get('x-middleware-next'),'1',`${method} ${url}`);
+    assert.match(response.headers.get('cache-control'),/no-store/);
+  }
+  for (const [url,method] of [['/api/auth/register','POST'],['/api/auth/password-reset','PATCH'],['/api/account/email/confirm?token=x','GET'],['/api/cron/daily-job-summary','GET'],['/api/stripe/webhook','POST'],['/api/account/stripe-connect','GET'],['/api/availability','GET'],['/api/verification-documents/a','GET'],['/api/transporter/verification/documents/direct','POST'],['/api/messages/attachments/a','GET'],['/_next/image?url=https://example.invalid/file','GET'],['/account','POST'],['/customer','POST'],['/_next/static/chunks/app.js','POST'],['/api/mobile/overview','DELETE'],['/api/future-write','POST']]) {
+    assert.equal(middleware(request(url,method)).status,403,`${method} ${url}`);
+  }
+  assert.equal(middleware(request('/api/auth/login','POST',{'next-action':'action-id'})).status,403);
+  assert.equal(middleware(request('/api/auth/login','POST',{origin:'https://outside.invalid'})).status,403);
+});
+
+test('wrong hosts, forwarded spoofing, missing flags and unsafe database bindings are refused', () => {
+  configure();
+  const {middleware} = loader()('middleware.ts');
+  for (const url of ['https://moveamotor.co.uk/api/mobile/login','https://preview.vercel.app/api/mobile/overview','http://qa.moveamotor.co.uk/account']) {
+    assert.equal(middleware(new NextRequest(url,{headers:{host:new URL(url).host}})).status,503);
+  }
+  assert.equal(middleware(request('/account','GET',{'x-forwarded-host':'moveamotor.co.uk'})).status,503);
+  assert.equal(middleware(request('/account','GET',{'x-forwarded-proto':'http'})).status,503);
+  for (const ref of ['srqhjgrhgyyfdaxckjum','yozbuuvebzxitoqrvyer','gviakvzdhchwqbrqcpks']) {
+    process.env.MOBILE_QA_DATABASE_PROJECT=ref;
+    process.env.POSTGRES_PRISMA_URL=`postgresql://postgres:placeholder@db.${ref}.supabase.co/postgres`;
+    assert.equal(middleware(request('/api/mobile/overview')).status,503);
+  }
+  configure(); process.env.POSTGRES_PRISMA_URL='postgresql://postgres:placeholder@db.otherproject.supabase.co/postgres';
+  assert.equal(middleware(request('/account')).status,503);
+  configure(); process.env.MOBILE_QA_MODE='false';
+  assert.equal(middleware(request('/account')).status,503);
+});
+
+test('flag off preserves ordinary middleware behavior and removes the QA notice', () => {
+  delete process.env.MOBILE_QA_MODE;
+  process.env.NEXT_PUBLIC_APP_URL='https://moveamotor.co.uk';
+  const load=loader(); const {middleware}=load('middleware.ts');
+  for (const path of ['/api/auth/register','/api/stripe/webhook','/customer']) {
+    assert.equal(middleware(new NextRequest('https://moveamotor.co.uk'+path,{method:'POST',headers:{host:'moveamotor.co.uk'}})).headers.get('x-middleware-next'),'1');
+  }
+  assert.equal(middleware(new NextRequest('https://moveamotor.co.uk/_next/image?url=x')).headers.get('Content-Security-Policy'),null);
+  const Notice=load('src/app/components/MobileQaNotice.tsx').default;
+  assert.equal(Notice(),null);
+  const db=load('src/lib/mobile-qa-database.ts');
+  assert.doesNotThrow(()=>db.assertMobileQaDatabaseOperation('User','deleteMany',{},new Headers()));
+});
+
+test('server database guard prevents middleware bypass and permits only fixture sessions/password updates', () => {
+  configure();
+  const {assertMobileQaDatabaseOperation:guard}=loader()('src/lib/mobile-qa-database.ts');
+  const headers=new Headers({host});
+  const allowed=[['User','findUnique',{where:{id:'qa-customer-a'}}],['Session','create',{data:{userId:'qa-customer-a',tokenHash:'a'.repeat(64),expiresAt:new Date()}}],['Session','deleteMany',{where:{tokenHash:'a'.repeat(64)}}],['Session','deleteMany',{where:{userId:'qa-customer-a'}}],['User','update',{where:{id:'qa-customer-a'},data:{passwordHash:'$2b$12$'+'a'.repeat(53)}}],[undefined,'$queryRawUnsafe',['SELECT "id" FROM "Booking" WHERE "customerId"=$1','qa-customer-a']]];
+  for(const args of allowed) assert.doesNotThrow(()=>guard(...args,headers));
+  const denied=[['User','create',{data:{email:'real@example.com'}}],['User','update',{where:{id:'qa-customer-a'},data:{email:'real@example.com'}}],['User','update',{where:{id:'production-user'},data:{passwordHash:'$2b$12$'+'a'.repeat(53)}}],['Session','create',{data:{userId:'production-user',tokenHash:'a'.repeat(64),expiresAt:new Date()}}],['Session','deleteMany',{}],['Booking','update',{where:{id:'fixture'},data:{status:'DELIVERED'}}],['Notification','create',{}],[undefined,'$executeRawUnsafe',['CREATE TABLE unexpected(id text)']],[undefined,'$queryRawUnsafe',['WITH changed AS (DELETE FROM "User" RETURNING *) SELECT * FROM changed']],[undefined,'$queryRawUnsafe',['SELECT 1; DELETE FROM "User"']],[undefined,'$queryRawUnsafe',["SELECT pg_notify('channel','data')"]]];
+  for(const args of denied) assert.throws(()=>guard(...args,headers),/disabled/);
+  for(const sql of ["SELECT set_config('role','other',false)",'SELECT public.custom_mutation()', 'SELECT "custom_mutation"()', 'SELECT pg_catalog.lo_import($1)']) {
+    assert.throws(()=>guard(undefined,'$queryRawUnsafe',[sql],headers),/disabled/);
+  }
+  assert.throws(()=>guard('User','findMany',{},new Headers({host:'moveamotor.co.uk'})),/approved test host/);
+  assert.throws(()=>guard('User','findMany',{},new Headers()),/approved test host/);
+});
+
+test('the actual parameterized login rate limiter is the only permitted raw write', async () => {
+  configure(); const headers=new Headers({host}); const guard=loader()('src/lib/mobile-qa-database.ts').assertMobileQaDatabaseOperation;
+  let calls=0;
+  const load=loader({'@/lib/prisma':{prisma:{$queryRaw:async(...args)=>{guard(undefined,'$queryRaw',args,headers);calls++;return[{count:1,retryAfterSeconds:900}];}}}});
+  const rate=load('src/lib/mobile-rate-limit.ts');
+  assert.equal((await rate.checkMobileIpLimit(request('/api/mobile/login','POST'))).allowed,true);
+  assert.equal((await rate.checkMobileAccountLimit('customer.a@example.invalid')).allowed,true);
+  assert.equal(calls,2);
+});
+
+test('Prisma integration executes the server guard before forwarding a query', async () => {
+  configure(); let extension; let forwarded=0;
+  const previous=globalThis.prisma; delete globalThis.prisma;
+  class PrismaClient { $extends(value){extension=value;return this;} }
+  try {
+    loader({'@prisma/client':{PrismaClient},'next/headers':{headers:async()=>new Headers({host})}})('src/lib/prisma.ts');
+    await assert.rejects(extension.query.$allOperations({model:'Booking',operation:'update',args:{},query:async()=>{forwarded++;}}),/disabled/);
+    assert.equal(forwarded,0);
+    await extension.query.$allOperations({model:'Booking',operation:'findMany',args:{},query:async()=>{forwarded++;return[];}});
+    assert.equal(forwarded,1);
+  } finally {if(previous)globalThis.prisma=previous;else delete globalThis.prisma;}
+});
+
+test('email, payments, storage downloads/uploads/signing and public storage URLs remain disabled despite credentials', async () => {
+  configure(); Object.assign(process.env,{VERCEL_ENV:'preview',RESEND_API_KEY:'placeholder',TRANSACTIONAL_EMAILS_ENABLED:'true',STRIPE_SECRET_KEY:'rk_test_placeholder',STRIPE_CONNECT_ENABLED:'true',SUPABASE_URL:'https://storage.invalid',SUPABASE_SERVICE_ROLE_KEY:'placeholder'});
+  const original=globalThis.fetch; let calls=0;globalThis.fetch=async()=>{calls++;throw Error('Network must remain unused');};
+  try {
+    const load=loader(); const email=load('src/lib/email.ts');
+    assert.equal(email.transactionalNotificationsEnabled(),false);
+    assert.equal((await email.sendTransactionalEmail({to:'customer.a@example.invalid',subject:'test',heading:'test',body:'test'})).sent,false);
+    assert.equal((await load('src/lib/contact-enquiry.ts').sendContactEnquiry({})).sent,false);
+    assert.throws(()=>load('src/lib/booking-authorisation-provider.ts').authorisationProvider(),/disabled/);
+    assert.throws(()=>load('src/lib/stripe-connect-provider.ts').connectClient(),/not enabled/);
+    const storage=load('src/lib/supabase-storage.ts');
+    assert.equal(storage.profileImageUrl('fixture/photo.jpg'),null);
+    for(const fn of ['createVerificationUploadUrl','createVerificationDownloadUrl','downloadVerificationFile','downloadEvidenceFile','downloadMessageImage','downloadVehiclePhoto']) await assert.rejects(storage[fn]('fixture/path'),/disabled/);
+    await assert.rejects(storage.uploadProfileImage('fixture/path',new File(['fake'],'file.png',{type:'image/png'})),/disabled/);
+    assert.throws(()=>load('src/lib/customer-photo-storage.ts').customerPhotoConfig('qa-customer-a'),/disabled/);
+    assert.equal(calls,0);
+  } finally {globalThis.fetch=original;}
+});
+
+test('QA pages render a clear persistent fake-data and disabled-action notice', () => {
+  configure();const Notice=loader()('src/app/components/MobileQaNotice.tsx').default;
+  const html=require('react-dom/server').renderToStaticMarkup(require('react').createElement(Notice));
+  assert.match(html,/role="note"/); assert.match(html,/fake accounts and deliveries only/);
+  assert.match(html,/Payments, email, uploads and marketplace changes are disabled/);
+  assert.match(html,/bottom:calc\(74px \+ env\(safe-area-inset-bottom\)\)/);assert.match(html,/pointer-events:none/);
+  assert.match(fs.readFileSync(path.join(root,'src/app/layout.tsx'),'utf8'),/<MobileQaNotice\/>/);
+});
+
+test('transporter verification remains readable without notification writes in QA', async () => {
+  configure();let notifications=0;
+  const verification={id:'fixture-verification',transporterId:'qa-transporter-a',status:'APPROVED',documents:[]};
+  const load=loader({'@/lib/prisma':{prisma:{transporterVerification:{findUnique:async()=>verification}}},
+    '@/lib/auth':{currentUser:async()=>({id:'qa-transporter-a',role:'TRANSPORTER'})},
+    '@/lib/notifications':{},'@/lib/insurance-expiry-notifications':{insuranceStatusForVerification:()=>({state:'MISSING'}),ensureTransporterInsuranceNotification:async()=>{notifications++;}}});
+  const route=load('src/app/api/transporter/verification/route.ts');
+  const response=await route.GET();assert.equal(response.status,200);assert.equal((await response.json()).id,verification.id);assert.equal(notifications,0);
+  delete process.env.MOBILE_QA_MODE;process.env.NEXT_PUBLIC_APP_URL='https://moveamotor.co.uk';
+  assert.equal((await route.GET()).status,200);assert.equal(notifications,1);
+});

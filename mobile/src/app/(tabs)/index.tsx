@@ -2,7 +2,8 @@ import {useCallback} from 'react';
 import {router, useFocusEffect} from 'expo-router';
 import {ActivityIndicator, Text, View} from 'react-native';
 import {useSession} from '../../lib/session';
-import {Action, Card, Notice, Screen, styles} from '../../components/ui';
+import {IS_QA_ENVIRONMENT} from '../../lib/links';
+import {Action, Card, Notice, Screen, TestEnvironmentNotice, styles} from '../../components/ui';
 const label = (value: string) => value.toLowerCase().replaceAll('_', ' ');
 export default function Home() {
   const {data, refreshing, error, refresh} = useSession();
@@ -12,8 +13,9 @@ export default function Home() {
     <Notice text={error}/>
     {!data ? <><ActivityIndicator/><Action title="Try again" onPress={() => void refresh()}/></> : <>
       <View style={styles.hero}><Text style={[styles.eyebrow, {color: '#ffae77'}]}>YOUR MOVEAMOTOR</Text><Text style={[styles.heading, {color: 'white'}]}>Hello, {data.user.name.split(' ')[0]}</Text><Text style={[styles.body, {color: '#dce6f5'}]}>Your transport, all in one place.</Text></View>
+      <TestEnvironmentNotice/>
       {data.user.workRestricted && <Notice text="Your account is restricted from new work. You can still manage existing deliveries."/>}
-      <Action title={data.user.role === 'CUSTOMER' ? 'Request vehicle transport' : 'Find available jobs'} onPress={() => open(data.user.role === 'CUSTOMER' ? '/get-quotes' : '/transporter')}/>
+      {(!IS_QA_ENVIRONMENT || data.user.role !== 'CUSTOMER') && <Action title={data.user.role === 'CUSTOMER' ? 'Request vehicle transport' : 'Find available jobs'} onPress={() => open(data.user.role === 'CUSTOMER' ? '/get-quotes' : '/transporter')}/>}
       <Action title="Your quotes" secondary onPress={() => open(data.user.role === 'CUSTOMER' ? '/customer?view=quotes' : '/transporter?view=quotes')}/>
       <Action title="Messages" secondary onPress={() => open('/messages')}/>
       <Text style={styles.title}>Active deliveries</Text>

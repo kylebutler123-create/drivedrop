@@ -1,4 +1,5 @@
 import {paymentEnvironment,productionAppOrigin} from './payment-runtime';
+import {mobileQaEnabled, MOBILE_QA_ORIGIN} from './mobile-qa-policy';
 export type SendEmailInput={to:string;subject:string;heading:string;body:string;ctaLabel?:string;ctaPath?:string;preheader?:string;preferencesPath?:string};
 
 const EMAIL_FROM='MoveAMotor <account@contact.moveamotor.co.uk>';
@@ -13,6 +14,7 @@ function appOrigin(){
 }
 
 export function transactionalNotificationsEnabled(){
+  if(mobileQaEnabled() || process.env.NEXT_PUBLIC_APP_URL===MOBILE_QA_ORIGIN)return false;
   if(paymentEnvironment()==='production'){
     if(process.env.TRANSACTIONAL_EMAILS_ENABLED!=='true'||process.env.TRANSACTIONAL_EMAILS_SENDER_VERIFIED!=='true'||!process.env.RESEND_API_KEY)return false;
     try{productionAppOrigin();return true;}catch{return false;}

@@ -1,6 +1,7 @@
 import { randomUUID } from 'crypto';
 import { StorageClient } from '@supabase/storage-js';
 import { MAX_VERIFICATION_UPLOAD_SIZE } from './verification-file-policy';
+import {assertMobileQaServiceDisabled, mobileQaEnabled, MOBILE_QA_ORIGIN} from './mobile-qa-policy';
 
 export const VERIFICATION_BUCKET = 'transporter-verification';
 export const EVIDENCE_BUCKET = 'delivery-evidence';
@@ -18,7 +19,7 @@ const evidenceTypes: Record<string, string> = {'image/jpeg':'jpg','image/png':'p
 const profileTypes: Record<string, string> = {'image/jpeg':'jpg','image/png':'png','image/webp':'webp'};
 const messageTypes: Record<string, string> = {'image/jpeg':'jpg','image/png':'png','image/webp':'webp'};
 
-function config(){const url=process.env.SUPABASE_URL;const serviceRoleKey=process.env.SUPABASE_SERVICE_ROLE_KEY;if(!url||!serviceRoleKey)throw new Error('Supabase storage environment is not configured');return{url:url.replace(/\/$/,''),serviceRoleKey}}
+function config(){assertMobileQaServiceDisabled('Storage');const url=process.env.SUPABASE_URL;const serviceRoleKey=process.env.SUPABASE_SERVICE_ROLE_KEY;if(!url||!serviceRoleKey)throw new Error('Supabase storage environment is not configured');return{url:url.replace(/\/$/,''),serviceRoleKey}}
 function validate(file:File,types:Record<string,string>,max:number,label:string){const extension=types[file.type];if(!extension)return{ok:false as const,error:`Only ${label} files are allowed`};if(file.size<=0)return{ok:false as const,error:'The selected file is empty'};if(file.size>max)return{ok:false as const,error:`File must be ${Math.round(max/1024/1024)} MB or smaller`};return{ok:true as const,extension}}
 function startsWith(bytes:Uint8Array,signature:number[]){return signature.every((value,index)=>bytes[index]===value)}
 async function hasValidSignature(file:File){const bytes=new Uint8Array(await file.slice(0,16).arrayBuffer());switch(file.type){case'application/pdf':return startsWith(bytes,[0x25,0x50,0x44,0x46,0x2d]);case'image/jpeg':return startsWith(bytes,[0xff,0xd8,0xff]);case'image/png':return startsWith(bytes,[0x89,0x50,0x4e,0x47,0x0d,0x0a,0x1a,0x0a]);case'image/webp':return startsWith(bytes,[0x52,0x49,0x46,0x46])&&bytes[8]===0x57&&bytes[9]===0x45&&bytes[10]===0x42&&bytes[11]===0x50;default:return false}}
@@ -91,4 +92,4 @@ export type ProfileImageKind='logo'|'transporter'|'truck';
 export function createProfileStoragePath(userId:string,kind:ProfileImageKind,extension:string){return `${userId}/${kind}/${randomUUID()}.${extension}`}
 export async function uploadProfileImage(path:string,file:File){return upload(PROFILE_BUCKET,path,file)}
 export async function removeProfileImage(path:string){return remove(PROFILE_BUCKET,path)}
-export function profileImageUrl(path:string|null|undefined){if(!path)return null;const {url}=config();return `${url}/storage/v1/object/public/${PROFILE_BUCKET}/${path}`}
+export function profileImageUrl(path:string|null|undefined){if(!path||mobileQaEnabled()||process.env.NEXT_PUBLIC_APP_URL===MOBILE_QA_ORIGIN)return null;const {url}=config();return `${url}/storage/v1/object/public/${PROFILE_BUCKET}/${path}`}

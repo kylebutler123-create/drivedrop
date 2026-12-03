@@ -24,6 +24,14 @@
       "android": {
         "buildType": "app-bundle"
       }
+    },
+    "testflight-qa": {
+      "extends": "production",
+      "distribution": "store",
+      "environment": "preview",
+      "env": {
+        "EXPO_PUBLIC_API_ORIGIN": "https://qa.moveamotor.co.uk"
+      }
     }
   },
   "submit": {
@@ -31,6 +39,9 @@
       "ios": {
         "ascAppId": "6842228159"
       }
+    },
+    "testflight-qa": {
+      "extends": "production"
     }
   }
 }
