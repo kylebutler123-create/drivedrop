@@ -4,6 +4,7 @@ import {MobileDeliveryFacts, MobileDeliveryPayment, MobileDeliveryDisclosure, Mo
 
 import {MobileCustomerHome,MobileDeliverySummary} from '@/app/components/MobileTransportDesign';
 import VehiclePhotoField from '@/app/components/VehiclePhotoField';
+import {customerBookingView} from '@/lib/customer-payments';
 import {vehiclePhotoUrl} from '@/lib/vehicle-photo';
 import ReviewWindowNotice,{useReviewClock} from '../components/ReviewWindowNotice';
 import {customerCanDispute} from '@/lib/payout-policy';
@@ -202,6 +203,20 @@ async function load(){
   setView(next);
  }else if(requestedView==='completed'){setView('COMPLETED')}else if(requestedView==='cancelled'){setView('CANCELLED')}
 },[]);
+// A confirmation email can be reopened after the booking moves to history.
+useEffect(()=>{
+ const url=new URL(window.location.href);
+ const bookingId=url.searchParams.get('bookingId');
+ if(!bookingId || url.hash!==`#payment-booking-${encodeURIComponent(bookingId)}`)return;
+ const booking=bookings.find(row=>row.id===bookingId);
+ if(!booking)return;
+ const next=customerBookingView(booking.status,Boolean(booking.customerConfirmedAt));
+ if(url.searchParams.get('view')===next)return;
+ url.searchParams.set('view',next);
+ window.history.replaceState(window.history.state,'',url.pathname+url.search+url.hash);
+ deepLinkView.current=null;
+ setView(next==='cancelled'?'CANCELLED':next==='completed'?'COMPLETED':'BOOKINGS');
+},[bookings,mobileQuery]);
 useEffect(()=>{
  const transport=document.getElementById('request-transport-type') as HTMLSelectElement|null;
  const vehicle=document.getElementById('request-vehicle-type') as HTMLSelectElement|null;

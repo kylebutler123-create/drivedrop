@@ -233,11 +233,19 @@ export default function CustomerCardExpander(){
  useEffect(()=>{
   if(pathname!=='/customer')return;
   let frame:number|null=null;
-  let paymentLinkOpened=false;
+  let openedCard:HTMLElement|null=null;
   const scan=()=>{frame=null;document.querySelectorAll<HTMLElement>('main.dashboardShell .bookingCard, main.dashboardShell .quoteRequestCard').forEach(enhance);
-   if(!paymentLinkOpened&&window.location.hash.startsWith('#payment-booking-')){
-    const card=document.getElementById(window.location.hash.slice(1));
-    if(card){paymentLinkOpened=true;const toggle=card.querySelector<HTMLButtonElement>(':scope > .customerCardToggle');if(toggle?.getAttribute('aria-expanded')==='false')toggle.click();card.scrollIntoView({block:'center'});toggle?.focus({preventScroll:true})}
+   let id='';
+   try{id=decodeURIComponent(window.location.hash.slice(1))}catch{/* Invalid bookmark. */}
+   const card=id.startsWith('payment-booking-')?document.getElementById(id):null;
+   if(card!==openedCard){
+    openedCard=card;
+    if(card){
+     const toggle=card.querySelector<HTMLButtonElement>(':scope > .customerCardToggle');
+     if(toggle?.getAttribute('aria-expanded')==='false')toggle.click();
+     card.scrollIntoView({block:'center'});
+     toggle?.focus({preventScroll:true});
+    }
    }
   };
   const schedule=()=>{if(frame===null)frame=requestAnimationFrame(scan)};
@@ -246,7 +254,8 @@ export default function CustomerCardExpander(){
    for(const record of records){if(record.type==='attributes'&&record.target instanceof HTMLElement){syncDeliveryProgress(record.target);syncCompletedSummary(record.target);syncCompletedActivity(record.target);syncCancelledSummary(record.target);syncDesignSummary(record.target);syncQuoteSummary(record.target)}else schedule()}
   });
   observer.observe(document.body,{childList:true,characterData:true,subtree:true,attributes:true,attributeFilter:['data-delivery-progress','data-completed-summary','data-design-summary','data-vehicle-photo']});
-  return()=>{observer.disconnect();if(frame!==null)cancelAnimationFrame(frame)};
+  window.addEventListener('hashchange',schedule);
+  return()=>{window.removeEventListener('hashchange',schedule);observer.disconnect();if(frame!==null)cancelAnimationFrame(frame)};
  },[pathname]);
  return null;
 }

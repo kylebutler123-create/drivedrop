@@ -16,8 +16,16 @@ export function filterPayments(rows:CustomerPayment[],filters:{q?:string;status?
 export function paymentTotals(rows:CustomerPayment[]) {
   return rows.reduce((total,row)=>({paid:total.paid+row.paidPence,refunded:total.refunded+row.refundedPence,net:total.net+row.paidPence-row.refundedPence}),{paid:0,refunded:0,net:0});
 }
+export function customerBookingView(status:string,confirmed:boolean) {
+  return status==='CANCELLED'?'cancelled':confirmed?'completed':'bookings';
+}
+export function bookingConfirmationHref(bookingId:string|null) {
+  if (!bookingId) return '/customer?view=bookings';
+  const id=encodeURIComponent(bookingId);
+  return `/customer?view=bookings&bookingId=${id}#payment-booking-${id}`;
+}
 export function bookingPaymentHref(row:CustomerPayment) {
-  const view=row.bookingStatus==='CANCELLED'?'cancelled':row.confirmed?'completed':'bookings';
+  const view=customerBookingView(row.bookingStatus,row.confirmed);
   return `/customer?view=${view}#payment-booking-${encodeURIComponent(row.bookingId)}`;
 }
 // Quoting protects CSV structure; prefix formula-like values for spreadsheet safety.

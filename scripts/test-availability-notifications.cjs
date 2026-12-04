@@ -13,9 +13,14 @@ function load(file, mocks) {
 }
 
 (async () => {
+  const payments = load('src/lib/customer-payments.ts', {});
+  const link = new URL(payments.bookingConfirmationHref('job & 7'), 'https://example.test');
+  assert.equal(link.searchParams.get('bookingId'), 'job & 7');
+  assert.equal(decodeURIComponent(link.hash), '#payment-booking-job & 7');
+  assert.equal(payments.bookingConfirmationHref(null), '/customer?view=bookings', 'legacy rows without a booking ID');
   const rows = new Map(), emails = [], inserts = [];
   let failedUser = null, emailFailure = false;
-  const request = {id: 'request-one', status: 'BOOKED', customerId: 'customer', transporterId: 'transporter',
+  const request = {id: 'request-one', status: 'BOOKED', bookingId: 'owned-booking', customerId: 'customer', transporterId: 'transporter',
     collectionDate: new Date('2026-10-25T12:00:00Z'), respondBy: new Date('2026-10-24T12:00:00Z'),
     job: {vehicleMake: 'QA', vehicleModel: 'Van', collection: 'London', delivery: 'Bristol'}};
   const prisma = {
@@ -39,7 +44,7 @@ function load(file, mocks) {
   function processInstance() {
     const notifications = load('src/lib/notifications.ts', {'@/lib/prisma': {prisma}});
     return load('src/lib/availability-notifications.ts', {
-      './prisma': {prisma}, './notifications': notifications,
+      './prisma': {prisma}, './notifications': notifications, './customer-payments': payments,
       './email': {sendTransactionalEmailSafely: async input => {
         emails.push(input); return emailFailure ? {sent: false, reason: 'error'} : {sent: true};
       }},
@@ -50,7 +55,7 @@ function load(file, mocks) {
   assert.equal(rows.size, 2, 'one booking notice per recipient under concurrency');
   assert.equal(emails.length, 2, 'one email attempt per recipient under concurrency');
   assert.deepEqual(emails.map(e => e.to).sort(), ['customer@example.test', 'transporter@example.test']);
-  assert.equal(emails.find(e => e.to === 'customer@example.test').ctaPath, '/customer?view=bookings', 'captured booking email opens customer bookings');
+  assert.equal(emails.find(e => e.to === 'customer@example.test').ctaPath, '/customer?view=bookings&bookingId=owned-booking#payment-booking-owned-booking', 'captured booking email opens the exact customer booking');
   assert.equal(emails.find(e => e.to === 'transporter@example.test').ctaPath, '/transporter?view=deliveries', 'transporter confirmation keeps its delivery link');
   assert.ok(inserts.every(i => i.sql.includes('ON CONFLICT ("id") DO NOTHING')));
   const originalRows = [...rows];
