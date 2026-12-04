@@ -1,7 +1,14 @@
+import {qaEvidence, qaEvidenceConfigured} from './mobile-qa-evidence';
+
 /** Server-controlled QA boundary. No client header or query can enable it. */
 export const MOBILE_QA_ORIGIN = 'https://qa.moveamotor.co.uk';
 export const MOBILE_QA_HOST = 'qa.moveamotor.co.uk';
 export const MOBILE_QA_NOTICE = 'Test environment — fake accounts and deliveries only. Payments, email, uploads and marketplace changes are disabled.';
+export function mobileQaNotice() {
+  return qaEvidenceConfigured()
+    ? 'Test environment — fake accounts and deliveries only. The booking photo check saves one test image. Payments, email and marketplace changes are disabled.'
+    : MOBILE_QA_NOTICE;
+}
 export const mobileQaEnabled = () => process.env.MOBILE_QA_MODE === 'true';
 
 const excludedProjects = new Set(['srqhjgrhgyyfdaxckjum', 'yozbuuvebzxitoqrvyer', 'gviakvzdhchwqbrqcpks']);
@@ -35,7 +42,7 @@ const pages = new Set(['/', '/app', '/login', '/customer', '/transporter', '/acc
   '/help', '/how-it-works', '/privacy', '/terms', '/transporter/quotes', '/transporter/reviews', '/transporter/delivered',
   '/payments', '/transporter/proceeds', '/transporter/verification', '/about', '/for-customers', '/for-transporters',
   '/contact', '/register', '/forgot-password', '/reset-password', '/get-quotes', '/delete-account', '/delete-account/receipt',
-  '/qa/phone-checks', '/customer/manage-requests', '/transporter/manage-deliveries',
+  '/qa/phone-checks', '/payment-return.html', '/customer/manage-requests', '/transporter/manage-deliveries',
   '/transporter/profile/qa-transporter-a', '/transporter/profile/qa-transporter-b']);
 const writes = new Set(['POST /api/auth/login', 'POST /api/auth/logout', 'POST /api/mobile/login',
   'POST /api/mobile/logout', 'POST /api/mobile/open-web', 'PUT /api/account/password']);
@@ -60,14 +67,16 @@ export function mobileQaRequestDecision(request: {url: string; method: string; h
   const path = url.pathname;
   const method = request.method.toUpperCase();
   // Never allow action POSTs, even on a permitted API URL or static filename.
-  if (request.headers.get('next-action') !== null) return {status: 403, error: MOBILE_QA_NOTICE};
+  if (request.headers.get('next-action') !== null) return {status: 403, error: mobileQaNotice()};
+  if (qaEvidenceConfigured() && ((method === 'POST' && path === '/api/bookings/evidence') ||
+    (['GET', 'HEAD'].includes(method) && path === `/api/evidence/${qaEvidence.id}`))) return null;
   if (writes.has(`${method} ${path}`)) return null;
   if (method === 'GET' || method === 'HEAD') {
     if (reads.has(path) || pages.has(path)) return null;
     if (path.startsWith('/_next/static/') || designFonts.has(path) ||
       /^\/(?:(?:mobile-app|mobile-public)\/)?[a-zA-Z0-9_-]+\.(?:svg|png|jpg|jpeg|webp|ico|woff2)$/.test(path)) return null;
   }
-  return {status: 403, error: MOBILE_QA_NOTICE};
+  return {status: 403, error: mobileQaNotice()};
 }
 
 export function assertMobileQaServiceDisabled(service: string) {

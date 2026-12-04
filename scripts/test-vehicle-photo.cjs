@@ -1,5 +1,9 @@
 const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),Module=require('node:module'),swc=require('next/dist/build/swc');
-function load(relative,stubs={}){const file=path.resolve(relative),m=new Module(file,module);m.filename=file;m.paths=module.paths;const original=m.require.bind(m);m.require=id=>id in stubs?stubs[id]:original(id);m._compile(swc.transformSync(fs.readFileSync(file,'utf8'),{filename:file,jsc:{parser:{syntax:'typescript',tsx:true},target:'es2020'},module:{type:'commonjs'}}).code,file);return m.exports;}
+function load(relative,stubs={}){const file=path.resolve(relative),m=new Module(file,module);m.filename=file;m.paths=module.paths;const original=m.require.bind(m);m.require=id=>{
+ if(id in stubs)return stubs[id];
+ if(id.startsWith('.'))return load(path.resolve(path.dirname(file),id+'.ts'),stubs);
+ return original(id);
+};m._compile(swc.transformSync(fs.readFileSync(file,'utf8'),{filename:file,jsc:{parser:{syntax:'typescript',tsx:true},target:'es2020'},module:{type:'commonjs'}}).code,file);return m.exports;}
 async function run(){
  const storage=load('src/lib/supabase-storage.ts',{'./verification-file-policy':load('src/lib/verification-file-policy.ts')});
  const {decodeVehiclePhoto}=load('src/lib/vehicle-photo-input.ts',{'./supabase-storage':storage});

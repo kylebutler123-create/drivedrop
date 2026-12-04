@@ -33,7 +33,7 @@ const basePrisma = globalForPrisma.prisma ?? new PrismaClient({
 globalForPrisma.prisma = basePrisma
 
 // Independent of middleware: page renders, API handlers and future Server
-// Actions cannot mutate fixture data beyond sessions and password changes.
+// Actions must satisfy the same operation-specific fixture write guards.
 const guardedPrisma = basePrisma.$extends({query: {$allOperations: async ({model, operation, args, query}) => {
  if(mobileQaEnabled() || process.env.NEXT_PUBLIC_APP_URL===MOBILE_QA_ORIGIN){
   assertMobileQaDatabaseOperation(model,operation,args,await headers())

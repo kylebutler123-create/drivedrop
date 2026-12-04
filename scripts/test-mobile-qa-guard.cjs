@@ -248,3 +248,90 @@ test('transporter verification remains readable without notification writes in Q
   delete process.env.MOBILE_QA_MODE;process.env.NEXT_PUBLIC_APP_URL='https://moveamotor.co.uk';
   assert.equal((await route.GET()).status,200);assert.equal(notifications,1);
 });
+
+function configureBookingPhoto() {
+  configure();
+  const {qaEvidence} = loader()('src/lib/mobile-qa-evidence.ts');
+  const project = qaEvidence.project;
+  Object.assign(process.env, {
+    MOBILE_QA_DATABASE_PROJECT:project,
+    POSTGRES_PRISMA_URL:`postgresql://postgres:placeholder@db.${project}.supabase.co:5432/postgres`,
+    MOBILE_QA_EVIDENCE_STORAGE_URL:`https://${project}.supabase.co`,
+    MOBILE_QA_EVIDENCE_STORAGE_KEY:'sb_secret_placeholder',
+  });
+  return qaEvidence;
+}
+
+test('only the configured phone-check object and booking upload reach the QA handlers', () => {
+  const fixture = configureBookingPhoto();
+  const {middleware} = loader()('middleware.ts');
+  const write = '/api/bookings/evidence';
+  const read = `/api/evidence/${fixture.id}`;
+  const allowed = (route,method) => middleware(request(route,method)).headers.get('x-middleware-next') === '1';
+  assert.ok(allowed(write,'POST'));
+  assert.ok(allowed(read,'GET'));
+  assert.ok(allowed('/payment-return.html','GET'));
+  assert.ok(allowed('/payment-return.html','HEAD'));
+  for (const [route,method] of [[read,'POST'],[write,'DELETE'],['/api/evidence/other','GET'],
+    ['/api/bookings/collection','POST'],['/api/bookings/delivery','POST'],['/payment-return.html','POST']]) {
+    assert.equal(allowed(route,method),false);
+  }
+  assert.equal(middleware(request(write,'POST',{'next-action':'id'})).status,403);
+  assert.equal(middleware(request(write,'POST',{origin:'https://outside.invalid'})).status,403);
+  process.env.MOBILE_QA_EVIDENCE_STORAGE_URL = 'https://other.invalid';
+  assert.equal(allowed(write,'POST'),false);
+  assert.equal(allowed(read,'GET'),false);
+  configureBookingPhoto();
+  delete process.env.MOBILE_QA_EVIDENCE_STORAGE_KEY;
+  assert.equal(allowed(write,'POST'),false);
+});
+
+test('QA evidence metadata permits only replacement of the same owned collection slot', () => {
+  const slot = configureBookingPhoto();
+  const {mobileQaQueryAllowed} = loader()('src/lib/mobile-qa-database.ts');
+  const create = {id:slot.id,bookingId:slot.bookingId,uploaderId:slot.uploaderId,type:slot.type,imageUrl:slot.path,note:'First device'};
+  const args = {where:{id:slot.id},create,update:{note:create.note}};
+  const allow = (operation,args) => Boolean(mobileQaQueryAllowed('Evidence',operation,args));
+  assert.ok(allow('upsert',args));
+  for (const change of [{bookingId:'qa-booking-active-b'},{id:'another'},{uploaderId:'qa-transporter-b'},
+    {imageUrl:'other'},{type:'DELIVERY'},{createdAt:new Date()},{note:'__POC_SIGNATURE__'}]) {
+    assert.equal(allow('upsert',{...args,create:{...create,...change}}),false);
+  }
+  for (const operation of ['delete','create','update','updateMany']) assert.equal(allow(operation,args),false);
+  assert.equal(allow('upsert',{...args,update:{note:create.note,imageUrl:'other'}}),false);
+  assert.equal(allow('upsert',{...args,where:{id:'elsewhere'}}),false);
+  assert.equal(allow('upsert',{...args,include:{booking:true}}),false);
+});
+
+test('QA upload checks bucket privacy first and only contacts the dedicated storage origin', async () => {
+  const slot = configureBookingPhoto();
+  const storage = loader()('src/lib/supabase-storage.ts');
+  const originalFetch = globalThis.fetch;
+  const requests = [];
+  let publicBucket = true;
+  globalThis.fetch = async (url,opts) => {
+    requests.push({url,opts});
+    if (url.endsWith('/bucket/delivery-evidence')) return Response.json({id:'delivery-evidence',public:publicBucket});
+    return new Response(null,{status:200});
+  };
+  try {
+    const file = new File(['fixture'],'test.png',{type:'image/png'});
+    await assert.rejects(storage.uploadEvidenceFile(slot.path,file),/Private QA evidence bucket/);
+    assert.equal(requests.length,1);
+    publicBucket = false;
+    await storage.uploadEvidenceFile(slot.path,file);
+    const upload = requests[2];
+    assert.equal(upload.url,`${process.env.MOBILE_QA_EVIDENCE_STORAGE_URL}/storage/v1/object/delivery-evidence/${slot.path}`);
+    assert.equal(upload.opts.headers['x-upsert'],'true');
+    assert.equal(upload.opts.headers.apikey,'sb_secret_placeholder');
+    assert.equal(upload.opts.headers.Authorization,undefined);
+    await storage.downloadEvidenceFile(slot.path);
+    assert.ok(requests.at(-1).url.endsWith(`/object/authenticated/delivery-evidence/${slot.path}`));
+    const calls = requests.length;
+    await assert.rejects(storage.uploadEvidenceFile('other',file),/disabled/);
+    await assert.rejects(storage.downloadEvidenceFile('other'),/disabled/);
+    await assert.rejects(storage.uploadMessageImage(slot.path,file),/disabled/);
+    await assert.rejects(storage.removeStorageObjects('delivery-evidence',[slot.path]),/disabled/);
+    assert.equal(requests.length,calls);
+  } finally {globalThis.fetch=originalFetch;}
+});

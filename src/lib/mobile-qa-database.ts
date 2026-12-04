@@ -1,6 +1,8 @@
 import {createHash} from 'node:crypto';
 import {mobileQaConfigurationValid, mobileQaEnabled, mobileQaFixtureIds, mobileQaHostAllowed, MOBILE_QA_ORIGIN} from './mobile-qa-policy';
 
+import {qaEvidenceUpsertAllowed} from './mobile-qa-evidence';
+
 const readOperations = new Set(['findUnique', 'findUniqueOrThrow', 'findFirst', 'findFirstOrThrow', 'findMany', 'count', 'aggregate', 'groupBy']);
 // Fingerprint the existing parameterized login-counter statement, not its values.
 // Other raw writes, including schema-repair fallbacks, remain forbidden in QA.
@@ -18,6 +20,7 @@ function rawSql(args: unknown): string {
 
 export function mobileQaQueryAllowed(model: string | undefined, operation: string, args: any) {
   if (model && readOperations.has(operation)) return true;
+  if (model === 'Evidence' && operation === 'upsert') return qaEvidenceUpsertAllowed(args);
   if (model === 'Session') {
     if (operation === 'create') return mobileQaFixtureIds.has(args?.data?.userId) &&
       /^[a-f0-9]{64}$/.test(args?.data?.tokenHash || '') && args?.data?.expiresAt instanceof Date &&

@@ -1,7 +1,9 @@
 import { randomUUID } from 'crypto';
 import { StorageClient } from '@supabase/storage-js';
 import { MAX_VERIFICATION_UPLOAD_SIZE } from './verification-file-policy';
-import {assertMobileQaServiceDisabled, mobileQaEnabled, MOBILE_QA_ORIGIN} from './mobile-qa-policy';
+import {assertMobileQaServiceDisabled, mobileQaConfigurationValid, mobileQaEnabled, MOBILE_QA_ORIGIN} from './mobile-qa-policy';
+
+import {qaEvidence, qaEvidenceConfigured} from './mobile-qa-evidence';
 
 export const VERIFICATION_BUCKET = 'transporter-verification';
 export const EVIDENCE_BUCKET = 'delivery-evidence';
@@ -24,8 +26,24 @@ function validate(file:File,types:Record<string,string>,max:number,label:string)
 function startsWith(bytes:Uint8Array,signature:number[]){return signature.every((value,index)=>bytes[index]===value)}
 async function hasValidSignature(file:File){const bytes=new Uint8Array(await file.slice(0,16).arrayBuffer());switch(file.type){case'application/pdf':return startsWith(bytes,[0x25,0x50,0x44,0x46,0x2d]);case'image/jpeg':return startsWith(bytes,[0xff,0xd8,0xff]);case'image/png':return startsWith(bytes,[0x89,0x50,0x4e,0x47,0x0d,0x0a,0x1a,0x0a]);case'image/webp':return startsWith(bytes,[0x52,0x49,0x46,0x46])&&bytes[8]===0x57&&bytes[9]===0x45&&bytes[10]===0x42&&bytes[11]===0x50;default:return false}}
 async function validateWithSignature(file:File,types:Record<string,string>,max:number,label:string){const basic=validate(file,types,max,label);if(!basic.ok)return basic;if(!(await hasValidSignature(file)))return{ok:false as const,error:'File contents do not match the selected file type'};return basic}
-async function upload(bucket:string,path:string,file:File){const{url,serviceRoleKey}=config();const response=await fetch(`${url}/storage/v1/object/${bucket}/${path}`,{method:'POST',headers:{apikey:serviceRoleKey,Authorization:`Bearer ${serviceRoleKey}`,'Content-Type':file.type,'x-upsert':'false'},body:await file.arrayBuffer()});if(!response.ok){console.error('Private upload failed',response.status,await response.text().catch(()=>''));throw new Error('Upload failed')}}
-async function download(bucket:string,path:string){const{url,serviceRoleKey}=config();return fetch(`${url}/storage/v1/object/authenticated/${bucket}/${path}`,{headers:{apikey:serviceRoleKey,Authorization:`Bearer ${serviceRoleKey}`},cache:'no-store'})}
+type StorageConfig = ReturnType<typeof config>;
+function storageHeaders({serviceRoleKey}: StorageConfig): Record<string,string> {
+  return serviceRoleKey.startsWith('sb_secret_') ? {apikey:serviceRoleKey}
+    : {apikey:serviceRoleKey, Authorization:`Bearer ${serviceRoleKey}`};
+}
+async function upload(bucket:string,path:string,file:File,storage=config(),replace=false){
+  const headers = {...storageHeaders(storage), 'Content-Type':file.type, 'x-upsert':String(replace)};
+  const response = await fetch(`${storage.url}/storage/v1/object/${bucket}/${path}`,{
+    method:'POST', headers:replace ? {...headers,'cache-control':'max-age=0'} : headers,
+    body:await file.arrayBuffer(), redirect:'error', signal:replace ? AbortSignal.timeout(8000) : undefined,
+  });
+  if(!response.ok){console.error('Private upload failed',response.status);throw new Error('Upload failed')}
+}
+async function download(bucket:string,path:string,storage=config()){
+  return fetch(`${storage.url}/storage/v1/object/authenticated/${bucket}/${path}`,{
+    headers:storageHeaders(storage),cache:'no-store',redirect:'error',
+  });
+}
 export async function removeStorageObjects(bucket:string,paths:string[],signal?:AbortSignal){
   const {url,serviceRoleKey}=config();
   return fetch(`${url}/storage/v1/object/${bucket}`, {
@@ -81,8 +99,26 @@ export async function validateStoredVerificationFile(path:string,expectedType:st
 
 export function validateEvidenceFile(file:File){return validateWithSignature(file,evidenceTypes,MAX_EVIDENCE_FILE_SIZE,'JPG/JPEG, PNG and WebP image')}
 export function createEvidenceStoragePath(bookingId:string,userId:string,extension:string){return `${bookingId}/${userId}/${randomUUID()}.${extension}`}
-export async function uploadEvidenceFile(path:string,file:File){return upload(EVIDENCE_BUCKET,path,file)}
-export async function downloadEvidenceFile(path:string){return download(EVIDENCE_BUCKET,path)}
+function qaEvidenceStorage(path: string) {
+  if (!mobileQaEnabled() && process.env.NEXT_PUBLIC_APP_URL !== MOBILE_QA_ORIGIN) return undefined;
+  if (path !== qaEvidence.path || !mobileQaConfigurationValid() || !qaEvidenceConfigured()) {
+    throw new Error('Storage is disabled in the test environment.');
+  }
+  return {url:process.env.MOBILE_QA_EVIDENCE_STORAGE_URL!,serviceRoleKey:process.env.MOBILE_QA_EVIDENCE_STORAGE_KEY!};
+}
+export async function uploadEvidenceFile(path:string,file:File){
+  const storage = qaEvidenceStorage(path);
+  if (storage) {
+    if (file.size > qaEvidence.maxBytes) throw new Error('Test photo is too large.');
+    const response = await fetch(`${storage.url}/storage/v1/bucket/${EVIDENCE_BUCKET}`,{
+      headers:storageHeaders(storage),cache:'no-store',redirect:'error',signal:AbortSignal.timeout(4000),
+    });
+    const bucket = response.ok && await response.json();
+    if (!bucket || bucket.id !== EVIDENCE_BUCKET || bucket.public !== false) throw new Error('Private QA evidence bucket unavailable.');
+  }
+  return upload(EVIDENCE_BUCKET,path,file,storage,Boolean(storage));
+}
+export async function downloadEvidenceFile(path:string){return download(EVIDENCE_BUCKET,path,qaEvidenceStorage(path))}
 
 export function validateMessageImage(file:File){return validateWithSignature(file,messageTypes,MAX_MESSAGE_FILE_SIZE,'JPG/JPEG, PNG and WebP image')}
 export function createMessageStoragePath(bookingId:string,userId:string,extension:string){return `${bookingId}/${userId}/${randomUUID()}.${extension}`}
