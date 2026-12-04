@@ -40,6 +40,9 @@ export async function POST(request:Request) {
       // A failed provider request rolls back metadata. A retry reuses the same key.
       evidence = await prisma.$transaction(async tx => {
         const row = await tx.evidence.upsert({where:{id:qaEvidence.id},create:{id:qaEvidence.id,...data},update:{note:data.note}});
+        if (row.bookingId !== bookingId || row.uploaderId !== user.id || row.type !== type || row.imageUrl !== path) {
+          throw new Error('The existing photo slot belongs to a different fixture.');
+        }
         await uploadEvidenceFile(path,file);
         return row;
       },{timeout:20000});

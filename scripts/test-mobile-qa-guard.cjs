@@ -335,3 +335,25 @@ test('QA upload checks bucket privacy first and only contacts the dedicated stor
     assert.equal(requests.length,calls);
   } finally {globalThis.fetch=originalFetch;}
 });
+
+test('a pre-existing photo ID on another booking never reaches storage', async () => {
+  const slot = configureBookingPhoto();
+  let uploads=0;
+  const route = loader({
+    '@/lib/auth':{currentUser:async()=>({id:slot.uploaderId,role:'TRANSPORTER'})},
+    '@/lib/prisma':{prisma:{booking:{findFirst:async()=>({id:slot.bookingId})},
+      $transaction:fn=>fn({evidence:{upsert:async({create})=>({...create,bookingId:'qa-booking-active-b'})}})}},
+    '@/lib/supabase-storage':{validateEvidenceFile:async()=>({ok:true,extension:'png'}),uploadEvidenceFile:async()=>{uploads++;}},
+  })('src/app/api/bookings/evidence/route.ts');
+  const form = new FormData();
+  form.set('bookingId',slot.bookingId);
+  form.set('type',slot.type);
+  form.set('file',new File(['photo'],'check.png',{type:'image/png'}));
+  const originalError=console.error;
+  try {
+    console.error=()=>{};
+    const result = await route.POST(new Request(origin+'/api/bookings/evidence',{method:'POST',headers:{host},body:form}));
+    assert.equal(result.status,500);
+    assert.equal(uploads,0);
+  } finally {console.error=originalError;}
+});
