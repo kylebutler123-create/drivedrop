@@ -1,10 +1,14 @@
 import {qaEvidence, qaEvidenceConfigured} from './mobile-qa-evidence';
+import {mobileQaCheckoutConfigured} from './mobile-qa-checkout';
 
 /** Server-controlled QA boundary. No client header or query can enable it. */
 export const MOBILE_QA_ORIGIN = 'https://qa.moveamotor.co.uk';
 export const MOBILE_QA_HOST = 'qa.moveamotor.co.uk';
 export const MOBILE_QA_NOTICE = 'Test environment — fake accounts and deliveries only. Payments, email, uploads and marketplace changes are disabled.';
 export function mobileQaNotice() {
+  if (mobileQaCheckoutConfigured()) return 'Test environment — fake accounts and deliveries only. Use a Stripe test card for the £1.10 checkout.' +
+    (qaEvidenceConfigured() ? ' The booking photo check saves one test image.' : '');
+
   return qaEvidenceConfigured()
     ? 'Test environment — fake accounts and deliveries only. The booking photo check saves one test image. Payments, email and marketplace changes are disabled.'
     : MOBILE_QA_NOTICE;
@@ -46,6 +50,9 @@ const pages = new Set(['/', '/app', '/login', '/customer', '/transporter', '/acc
   '/transporter/profile/qa-transporter-a', '/transporter/profile/qa-transporter-b']);
 const writes = new Set(['POST /api/auth/login', 'POST /api/auth/logout', 'POST /api/mobile/login',
   'POST /api/mobile/logout', 'POST /api/mobile/open-web', 'PUT /api/account/password']);
+// These handlers also enforce the signed-in customer and synthetic quote/request.
+const checkoutRoutes = new Set(['POST /api/bookings', 'GET /api/availability/authorise',
+  'HEAD /api/availability/authorise', 'POST /api/availability/authorise']);
 // The website's approved mobile design uses these original fonts. Keep the
 // preview directory restricted to the exact font files, not arbitrary pages.
 const designFonts = new Set([
@@ -71,6 +78,7 @@ export function mobileQaRequestDecision(request: {url: string; method: string; h
   if (qaEvidenceConfigured() && ((method === 'POST' && path === '/api/bookings/evidence') ||
     (['GET', 'HEAD'].includes(method) && path === `/api/evidence/${qaEvidence.id}`))) return null;
   if (writes.has(`${method} ${path}`)) return null;
+  if (checkoutRoutes.has(`${method} ${path}`) && mobileQaCheckoutConfigured()) return null;
   if (method === 'GET' || method === 'HEAD') {
     if (reads.has(path) || pages.has(path)) return null;
     if (path.startsWith('/_next/static/') || designFonts.has(path) ||

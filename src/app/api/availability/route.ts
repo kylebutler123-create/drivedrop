@@ -8,14 +8,17 @@ import {lockJob,closeExpired} from '@/lib/availability';
 import {paymentEnvironment} from '@/lib/booking-authorisation-provider';
 import {notifyAvailability} from '@/lib/availability-notifications';
 import {availabilityForAccount} from '@/lib/price-visibility';
+import {mobileQaCheckoutConfigured,mobileQaCheckoutCustomer,mobileQaCheckoutFixtures} from '@/lib/mobile-qa-checkout';
 import {mobileQaEnabled} from '@/lib/mobile-qa-policy';
 export const dynamic='force-dynamic';
 export async function GET(){try{
  const u=await currentUser();if(!u||!['CUSTOMER','TRANSPORTER'].includes(u.role))return NextResponse.json({error:'Login required'},{status:403});
  const owner=u.role==='CUSTOMER'?{customerId:u.id}:{transporterId:u.id};
- // Test accounts use the same screens, but reading them must never reconcile
- // payments, expire requests or dispatch notifications.
- if(!mobileQaEnabled()){
+ // Only the designated test customer can reconcile the two disposable requests.
+ if(mobileQaEnabled() && mobileQaCheckoutConfigured() && u.role==='CUSTOMER' && u.id===mobileQaCheckoutCustomer){
+  const pending=await prisma.availabilityRequest.findMany({where:{customerId:u.id,id:{in:mobileQaCheckoutFixtures.map(f=>f.requestId)},status:'AWAITING_AUTHORISATION',checkoutSessionId:{not:null}},select:{id:true}});
+  for(const row of pending)await reconcileRequest(row.id);
+ }else if(!mobileQaEnabled()){
  const pending=await prisma.availabilityRequest.findMany({where:{...owner,OR:[{activeJobId:{not:null}},{paymentState:'RELEASE_PENDING'}]},select:{id:true,jobId:true,status:true,paymentEnvironment:true},take:100});
  for(const row of pending){
   if(row.paymentEnvironment&&row.paymentEnvironment!==paymentEnvironment())continue;

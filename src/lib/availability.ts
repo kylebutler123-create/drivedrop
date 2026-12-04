@@ -1,3 +1,4 @@
+import {checkoutFixtureForCustomer} from './mobile-qa-checkout';
 import {AvailabilityError} from './availability-error';
 import {Prisma} from '@prisma/client';
 import {prisma} from './prisma';
@@ -44,14 +45,16 @@ export async function assertNoReservation(tx:Tx,jobId:string,now=new Date()){
 }
 export async function selectQuote(actor:BookingActor,quoteId:string,window?:{collectionFrom?:string;collectionUntil?:string}){
  if(actor.role!=='CUSTOMER'||actor.accountStatus==='SUSPENDED'||actor.accountStatus==='DELETED')throw new AvailabilityError('Customer login required');
+ const fixture=checkoutFixtureForCustomer(actor,quoteId,'quote');
  const result=await prisma.$transaction(async tx=>{
   const initial=await tx.quote.findUniqueOrThrow({where:{id:quoteId},select:{jobId:true,job:{select:{customerId:true}}}});
-  if(initial.job.customerId!==actor.id)throw new AvailabilityError('Quote not found');
+  if(initial.job.customerId!==actor.id || fixture && initial.jobId!==fixture.jobId)throw new AvailabilityError('Quote not found');
   await lockJob(tx,initial.jobId);const now=new Date();
   const expired=await closeExpired(tx,initial.jobId,now);
   // Commit the withdrawal even if the customer is retrying this offer at its deadline.
   if(expired.withdrawnQuoteIds.includes(quoteId))return null;
   const q=await eligibleQuote(tx,quoteId,now);
+  if(fixture && (q.transporterId!==fixture.transporterId || q.pricePence!==100 || calculateCustomerPrice(q.pricePence).customerTotalPence!==110))throw new AvailabilityError('The test quote does not match its fixture.');
   const current=await tx.availabilityRequest.findFirst({where:{activeJobId:q.jobId}});
   if(current){if(current.quoteId===q.id)return {request:current,created:false};throw new AvailabilityError('You already have a confirmation request for this job. Withdraw it before choosing another quote.');}
   const prior=await tx.booking.findUnique({where:{jobId:q.jobId}});
@@ -61,9 +64,9 @@ export async function selectQuote(actor:BookingActor,quoteId:string,window?:{col
   const agreedWindow=q.dateNegotiationStatus==='ACCEPTED'&&q.proposedCollectionFrom&&q.proposedCollectionUntil;
   const from=window?.collectionFrom||(agreedWindow?q.proposedCollectionFrom:windowChanged?null:q.job.collectionFrom),until=window?.collectionUntil||(agreedWindow?q.proposedCollectionUntil:windowChanged?null:q.job.collectionUntil);
   validateCollectionWindow(date,from,until,now);
-  assertNewCheckoutAllowed();
-  const provider=authorisationProvider();
-  const request=await tx.availabilityRequest.create({data:{status:'AWAITING_AUTHORISATION',paymentProvider:provider,paymentEnvironment:paymentEnvironment(),paymentState:'PENDING',authorisedAmountPence:calculateCustomerPrice(q.pricePence).customerTotalPence,jobId:q.jobId,quoteId:q.id,customerId:actor.id,transporterId:q.transporterId,activeJobId:q.jobId,pricePence:q.pricePence,collectionDate:date,collectionFrom:from,collectionUntil:until,respondBy:confirmationDeadline(date,until,now,q.expiresAt)}});
+  assertNewCheckoutAllowed(fixture);
+  const provider=authorisationProvider(fixture);
+  const request=await tx.availabilityRequest.create({data:{...(fixture?{id:fixture.requestId}:{}),status:'AWAITING_AUTHORISATION',paymentProvider:provider,paymentEnvironment:paymentEnvironment(),paymentState:'PENDING',authorisedAmountPence:calculateCustomerPrice(q.pricePence).customerTotalPence,jobId:q.jobId,quoteId:q.id,customerId:actor.id,transporterId:q.transporterId,activeJobId:q.jobId,pricePence:q.pricePence,collectionDate:date,collectionFrom:from,collectionUntil:until,respondBy:confirmationDeadline(date,until,now,q.expiresAt)}});
   return {request,created:true};
  });
  if(!result)throw new AvailabilityError('The transporter didn’t confirm in time. Please review your remaining quotes.');

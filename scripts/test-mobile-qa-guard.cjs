@@ -38,6 +38,39 @@ function loader(stubs = {}) {
 }
 const request = (pathname, method='GET', headers={}) => new NextRequest(origin + pathname, {method,headers:{host,...headers}});
 
+test('only the isolated phone project can start or resume the two sandbox checkouts', () => {
+  configure();
+  const {middleware} = loader()('middleware.ts');
+  const project = 'yfgalazccebwspcnprig';
+  Object.assign(process.env, {
+    MOBILE_QA_DATABASE_PROJECT: project,
+    POSTGRES_PRISMA_URL: `postgresql://postgres:placeholder@db.${project}.supabase.co:5432/postgres`,
+    VERCEL_ENV: 'preview', VERCEL_PROJECT_ID: 'prj_r6hYskvSE7iFNJL5c0F7Xxbl0zVK',
+    MOBILE_QA_STRIPE_KEY: 'rk_test_offlineFixture',
+  });
+  const route = (url='/api/bookings', method='POST', headers={}) => middleware(request(url,method,headers));
+  for (const [url, method] of [['/api/bookings','POST'], ['/api/availability/authorise','GET'],
+    ['/api/availability/authorise','HEAD'], ['/api/availability/authorise','POST']]) {
+    assert.equal(route(url,method).headers.get('x-middleware-next'),'1',`${method} ${url}`);
+    assert.equal(route(url,method,{'next-action':'action-id'}).status,403);
+  }
+  for (const [url, method] of [['/api/bookings','GET'], ['/api/bookings/status','PATCH'],
+    ['/api/availability','PATCH'], ['/api/availability/authorise','PUT'], ['/api/stripe/webhook','POST']]) {
+    assert.equal(route(url,method).status,403,`${method} ${url}`);
+  }
+  assert.equal(route('/api/bookings','POST',{origin:'https://outside.invalid'}).status,403);
+  assert.equal(route('/api/bookings','POST',{'x-forwarded-host':'moveamotor.co.uk'}).status,503);
+  for (const [key, value] of [['VERCEL_ENV','production'], ['VERCEL_PROJECT_ID','other-preview'],
+    ['MOBILE_QA_STRIPE_KEY',''], ['MOBILE_QA_STRIPE_KEY','rk_live_offlineFixture']]) {
+    const previous = process.env[key];
+    process.env[key] = value;
+    assert.equal(route().status,403,key);
+    process.env[key] = previous;
+  }
+  configure();
+  assert.equal(route().status,403,'other valid QA project');
+});
+
 test('QA serves only approved reads and auth changes; all other methods and entry points fail closed', () => {
   configure();
   const {middleware} = loader()('middleware.ts');

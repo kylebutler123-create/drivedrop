@@ -1,4 +1,5 @@
 import {createHash} from 'node:crypto';
+import {mobileQaCheckoutConfigured, mobileQaCheckoutFixture, mobileQaCheckoutRow} from './mobile-qa-checkout';
 import {mobileQaConfigurationValid, mobileQaEnabled, mobileQaFixtureIds, mobileQaHostAllowed, MOBILE_QA_ORIGIN} from './mobile-qa-policy';
 
 import {qaEvidenceUpsertAllowed} from './mobile-qa-evidence';
@@ -18,9 +19,39 @@ function rawSql(args: unknown): string {
   return '';
 }
 
+function hasFields(value: any, fields: string[]) {
+  return value !== null && typeof value === 'object' && !Array.isArray(value) &&
+    Object.keys(value).length === fields.length && fields.every(field => Object.hasOwn(value, field));
+}
+
+const validDate = (value: unknown): value is Date => value instanceof Date && Number.isFinite(value.getTime());
+const validTime = (value: unknown) => value === null || typeof value === 'string' && /^(?:[01]\d|2[0-3]):[0-5]\d$/.test(value);
+
+function checkoutRequestWriteAllowed(operation: string, args: any) {
+  if (!mobileQaCheckoutConfigured()) return false;
+  const data = args?.data;
+  if (operation === 'create') {
+    if (!hasFields(args, ['data']) || !hasFields(data, ['id', 'jobId', 'quoteId', 'customerId', 'transporterId',
+      'activeJobId', 'pricePence', 'authorisedAmountPence', 'status', 'paymentState', 'paymentProvider',
+      'paymentEnvironment', 'collectionDate', 'collectionFrom', 'collectionUntil', 'respondBy'])) return false;
+    return mobileQaCheckoutRow(data) && data.status === 'AWAITING_AUTHORISATION' && data.paymentState === 'PENDING' &&
+      validDate(data.collectionDate) && validDate(data.respondBy) && validTime(data.collectionFrom) && validTime(data.collectionUntil);
+  }
+  if (operation !== 'update' || !hasFields(args, ['where', 'data']) || !hasFields(args.where, ['id']) ||
+      !mobileQaCheckoutFixture(args.where.id, 'request')) return false;
+  if (hasFields(data, ['checkoutSessionId'])) {
+    return typeof data.checkoutSessionId === 'string' && /^cs_test_[A-Za-z0-9]+$/.test(data.checkoutSessionId);
+  }
+  return hasFields(data, ['status', 'paymentState', 'paymentIntentId', 'authorisationExpiresAt', 'respondBy']) &&
+    data.status === 'AWAITING_TRANSPORTER' && data.paymentState === 'AUTHORISED' &&
+    typeof data.paymentIntentId === 'string' && /^pi_[A-Za-z0-9]+$/.test(data.paymentIntentId) &&
+    validDate(data.authorisationExpiresAt) && validDate(data.respondBy) && data.respondBy < data.authorisationExpiresAt;
+}
+
 export function mobileQaQueryAllowed(model: string | undefined, operation: string, args: any) {
   if (model && readOperations.has(operation)) return true;
   if (model === 'Evidence' && operation === 'upsert') return qaEvidenceUpsertAllowed(args);
+  if (model === 'AvailabilityRequest') return checkoutRequestWriteAllowed(operation, args);
   if (model === 'Session') {
     if (operation === 'create') return mobileQaFixtureIds.has(args?.data?.userId) &&
       /^[a-f0-9]{64}$/.test(args?.data?.tokenHash || '') && args?.data?.expiresAt instanceof Date &&
@@ -31,6 +62,11 @@ export function mobileQaQueryAllowed(model: string | undefined, operation: strin
   if (model === 'User' && operation === 'update') return mobileQaFixtureIds.has(args?.where?.id) &&
     Object.keys(args?.data || {}).length === 1 && /^\$2[aby]\$\d\d\$[./A-Za-z0-9]{53}$/.test(args?.data?.passwordHash || '');
   if (!model && ['$queryRaw', '$queryRawUnsafe'].includes(operation)) {
+    // Prisma passes a tagged template as Sql with the two literal fragments and the separate bound value.
+    if (operation === '$queryRaw' && args?.strings?.length === 2 &&
+        args.strings[0] === 'SELECT "id" FROM "TransportJob" WHERE "id"=' && args.strings[1] === ' FOR UPDATE' &&
+        Array.isArray(args.values) && args.values.length === 1 && mobileQaCheckoutConfigured() &&
+        mobileQaCheckoutFixture(args.values[0], 'job')) return true;
     const sql = rawSql(args).replace(/\s+/g, ' ').trim();
     if (operation === '$queryRaw' && createHash('sha256').update(sql).digest('hex') === loginCounterSql) return true;
     // Restrict server-owned raw reads too: no multi-statements, write CTEs or

@@ -24,8 +24,11 @@ SELECT jsonb_build_object(
     'Session', (SELECT count(*) FROM public."Session"),
     'MobileLoginRateLimit', (SELECT count(*) FROM public."MobileLoginRateLimit")
   ),
-  'non_fixture_users', (SELECT count(*) FROM public."User" WHERE id NOT IN ('qa-customer-a','qa-customer-b','qa-transporter-a','qa-transporter-b')
-    OR "dailyJobEmails" OR email NOT IN ('customer.a@example.invalid','customer.b@example.invalid','transporter.a@example.invalid','transporter.b@example.invalid')),
+  'non_fixture_users', (SELECT count(*) FROM public."User" WHERE "dailyJobEmails" OR NOT (
+    (id, email) IN (('qa-customer-a','customer.a@example.invalid'), ('qa-customer-b','customer.b@example.invalid'),
+      ('qa-transporter-a','transporter.a@example.invalid'), ('qa-transporter-b','transporter.b@example.invalid'))
+    OR (id = 'qa-phone-checkout-transporter' AND email = 'phone-checkout-transporter@example.invalid'
+      AND role = 'TRANSPORTER' AND "passwordHash" = '!'))),
   'external_payment_identifiers', (SELECT count(*) FROM public."BookingPayment" WHERE provider<>'TEST' OR "providerReference" IS NOT NULL),
   'customer_a_active', (SELECT count(*) FROM public."Booking" WHERE "customerId"='qa-customer-a' AND "customerConfirmedAt" IS NULL AND status NOT IN ('PENDING_PAYMENT','CANCELLED')),
   'transporter_a_active', (SELECT count(*) FROM public."Booking" WHERE "transporterId"='qa-transporter-a' AND status NOT IN ('PENDING_PAYMENT','DELIVERED','CANCELLED'))

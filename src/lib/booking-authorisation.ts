@@ -1,3 +1,5 @@
+import {checkoutFixtureForCustomer,mobileQaCheckoutRow} from './mobile-qa-checkout';
+import {mobileQaEnabled} from './mobile-qa-policy';
 import {prisma} from './prisma';
 import {AvailabilityError} from './availability-error';
 import {lockJob,closeExpired,eligibleQuote,withdrawAvailabilityQuote,createCapturedBooking,type BookingActor} from './availability';
@@ -13,7 +15,9 @@ async function locked<T>(id:string,fn:(tx:any,r:Row)=>Promise<T>){const initial=
 
 // Only the customer can start/resume checkout. Stripe, never a browser return URL, proves authorisation.
 export async function authoriseRequest(actor:BookingActor,id:string){
+ const fixture=checkoutFixtureForCustomer(actor,id,'request');
  let r=await locked(id,async(tx,r)=>{
+  if(fixture&&!mobileQaCheckoutRow(r))throw new AvailabilityError('The test request does not match its fixture.');
   if(actor.role!=='CUSTOMER'||actor.id!==r.customerId||(actor.accountStatus&&actor.accountStatus!=='ACTIVE'))throw new AvailabilityError('Confirmation request not found');
   checkEnvironment(r);
   await closeExpired(tx,r.jobId,new Date());r=await tx.availabilityRequest.findUniqueOrThrow({where:{id}});
@@ -34,10 +38,10 @@ export async function authoriseRequest(actor:BookingActor,id:string){
   return {request:r};
  }
  let session:any;
- if(r.checkoutSessionId)session=await stripeRequest(`checkout/sessions/${encodeURIComponent(r.checkoutSessionId)}`);
+ if(r.checkoutSessionId)session=await stripeRequest(`checkout/sessions/${encodeURIComponent(r.checkoutSessionId)}`,undefined,undefined,r);
  else {
-  assertNewCheckoutAllowed();
-  const origin=checkoutOrigin();
+  assertNewCheckoutAllowed(fixture);
+  const origin=checkoutOrigin(fixture);
   session=await stripeRequest('checkout/sessions',{
    mode:'payment','payment_method_types[0]':'card',
    'payment_intent_data[capture_method]':'manual',
@@ -48,7 +52,7 @@ export async function authoriseRequest(actor:BookingActor,id:string){
    'line_items[0][price_data][product_data][name]':'MoveAMotor vehicle transport — subject to transporter confirmation','line_items[0][quantity]':'1',
    'custom_text[submit][message]':'Authorise payment now. Your card will only be charged when the transporter confirms. If declined or expired, the hold is cancelled.',
    success_url:`${origin}/payment-return.html?authorisation=returned`,cancel_url:`${origin}/payment-return.html?authorisation=cancelled`,
-  },`availability-checkout-${r.id}`);
+  },`availability-checkout-${r.id}`,r);
   await locked(id,async(tx,current)=>{if(current.checkoutSessionId&&current.checkoutSessionId!==session.id)throw new Error('Checkout session mismatch');await tx.availabilityRequest.update({where:{id},data:{checkoutSessionId:session.id}});});
  }
  await reconcileRequest(id);
@@ -57,6 +61,11 @@ export async function authoriseRequest(actor:BookingActor,id:string){
 }
 
 async function intentFor(r:Row){
+ if(mobileQaEnabled()){
+  if(!r.checkoutSessionId)return null;
+  const session=await stripeRequest(`checkout/sessions/${encodeURIComponent(r.checkoutSessionId)}?expand[]=payment_intent.latest_charge`,undefined,undefined,r);
+  return session.payment_intent;
+ }
  if(r.paymentIntentId)return stripeRequest(`payment_intents/${encodeURIComponent(r.paymentIntentId)}?expand[]=latest_charge`);
  if(!r.checkoutSessionId)return null;
  const session=await stripeRequest(`checkout/sessions/${encodeURIComponent(r.checkoutSessionId)}`);
@@ -70,6 +79,10 @@ function assertIntent(r:Row,pi:any){
 // Safe to retry from webhook, account refresh and scheduled recovery; never trusts event ordering.
 export async function reconcileRequest(id:string){
  let r=await getRequest(id);checkEnvironment(r);
+ if(mobileQaEnabled()){
+  if(!mobileQaCheckoutRow(r))throw new AvailabilityError('The test request does not match its fixture.');
+  if(r.status==='AWAITING_TRANSPORTER'||requestExpired(r))return r;
+ }
  if(!r.paymentProvider||r.status==='BOOKED'||r.paymentState==='RELEASED')return r;
  if(r.paymentProvider==='TEST'){
   assertTestFinanceAllowed();

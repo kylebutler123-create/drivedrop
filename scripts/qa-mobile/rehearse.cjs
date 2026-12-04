@@ -180,3 +180,31 @@ test('operator verification returns only the expected metadata and synthetic cou
   assert.equal(report.transporter_a_active, 1);
   assert.doesNotMatch(JSON.stringify(report), /password|\$2[aby]\$/i);
 });
+
+test('phone checkout seed targets the enrolled QA DB, adds two eligible quotes and leaves existing deliveries alone', async () => {
+  const seed = fs.readFileSync(path.join(__dirname, 'seed-phone-checkout.sql'), 'utf8');
+  const original = async table => (await db.query(`SELECT * FROM public."${table}" WHERE id NOT LIKE 'qa-phone-checkout-%' ORDER BY id`)).rows;
+  const tables = ['User', 'TransporterVerification', 'VerificationDocument', 'TransportJob', 'Quote',
+    'Booking', 'BookingPayment', 'AvailabilityRequest', 'FinanceEvent', 'Notification'];
+  const before = await Promise.all(tables.map(original));
+  await assert.rejects(() => exec(seed), /seeded phone QA installation/);
+  await db.query("UPDATE qa_mobile_control.installation SET project_ref=$1", ['yfgalazccebwspcnprig']);
+  await exec(seed);
+  const snapshot = async () => (await db.query(`SELECT j.id, j."collectionDate", q.id AS quote, q."pricePence", q."expiresAt"
+    FROM public."Quote" q JOIN public."TransportJob" j ON q."jobId" = j.id
+    JOIN public."TransporterVerification" v ON q."transporterId" = v."transporterId"
+    JOIN public."VerificationDocument" d ON v.id=d."verificationId"
+    WHERE j."customerId"='qa-customer-a' AND j.status='QUOTED' AND q.status='PENDING' AND q."pricePence"=100
+      AND v.status='APPROVED' AND d.status='APPROVED' AND d.type='INSURANCE'
+      AND d."expiresAt">now() AND j."collectionDate">now() AND q."expiresAt">now() ORDER BY j.id`)).rows;
+  const first = await snapshot();
+  assert.deepEqual(first.map(q => q.quote), ['qa-phone-checkout-quote-android', 'qa-phone-checkout-quote-ios']);
+  assert.ok(first.every(q => q.id === q.quote.replace('-quote-', '-job-')));
+  assert.equal((await db.query(fs.readFileSync(path.join(__dirname,'verify.sql'),'utf8'))).rows[0].qa_mobile_verification.non_fixture_users, 0);
+  await exec(seed);
+  assert.deepEqual(await snapshot(), first);
+  assert.deepEqual(await Promise.all(tables.map(original)), before);
+  await db.query("UPDATE public.\"Quote\" SET \"pricePence\"=101 WHERE id='qa-phone-checkout-quote-ios'");
+  await assert.rejects(() => exec(seed), /Conflicting phone checkout quote/);
+  assert.equal((await db.query("SELECT \"pricePence\" FROM public.\"Quote\" WHERE id='qa-phone-checkout-quote-ios'")).rows[0].pricePence,101);
+});
