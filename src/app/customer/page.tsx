@@ -213,7 +213,7 @@ useEffect(()=>{
  const next=customerBookingView(booking.status,Boolean(booking.customerConfirmedAt));
  if(url.searchParams.get('view')===next)return;
  url.searchParams.set('view',next);
- window.history.replaceState(window.history.state,'',url.pathname+url.search+url.hash);
+ window.history.replaceState(null,'',url.pathname+url.search+url.hash);
  deepLinkView.current=null;
  setView(next==='cancelled'?'CANCELLED':next==='completed'?'COMPLETED':'BOOKINGS');
 },[bookings,mobileQuery]);
