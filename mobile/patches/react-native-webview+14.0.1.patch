@@ -1,0 +1,102 @@
+diff --git a/node_modules/react-native-webview/android/src/main/java/com/reactnativecommunity/webview/RNCWebChromeClient.java b/node_modules/react-native-webview/android/src/main/java/com/reactnativecommunity/webview/RNCWebChromeClient.java
+--- a/node_modules/react-native-webview/android/src/main/java/com/reactnativecommunity/webview/RNCWebChromeClient.java
++++ b/node_modules/react-native-webview/android/src/main/java/com/reactnativecommunity/webview/RNCWebChromeClient.java
+@@ -2,6 +2,7 @@
+
+ import android.Manifest;
+ import android.app.Activity;
++import android.content.Context;
+ import android.content.pm.PackageManager;
+ import android.net.Uri;
+ import android.os.Message;
+@@ -30,7 +31,7 @@
+ import com.reactnativecommunity.webview.events.TopOpenWindowEvent;
+
+ import java.util.ArrayList;
+-import java.util.Collections;
++import java.util.Arrays;
+ import java.util.List;
+
+ public class RNCWebChromeClient extends WebChromeClient implements LifecycleEventListener {
+@@ -70,6 +71,7 @@
+
+     // true if native permissions dialog is shown, false otherwise
+     protected boolean permissionsRequestShown = false;
++    private boolean requestingGeolocation = false;
+     // Pending Android permissions for the next request
+     protected List<String> pendingPermissions = new ArrayList<>();
+
+@@ -190,11 +192,16 @@
+     }
+
+
++    private boolean hasForegroundLocationPermission() {
++        Context context = mWebView.getThemedReactContext();
++        return ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED
++                || ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED;
++    }
++
+     @Override
+     public void onGeolocationPermissionsShowPrompt(String origin, GeolocationPermissions.Callback callback) {
+
+-        if (ContextCompat.checkSelfPermission(this.mWebView.getThemedReactContext(), Manifest.permission.ACCESS_FINE_LOCATION)
+-                != PackageManager.PERMISSION_GRANTED) {
++        if (!hasForegroundLocationPermission()) {
+
+             /*
+              * Keep the trace of callback and origin for the async permission request
+@@ -202,7 +209,7 @@
+             geolocationPermissionCallback = callback;
+             geolocationPermissionOrigin = origin;
+
+-            requestPermissions(Collections.singletonList(Manifest.permission.ACCESS_FINE_LOCATION));
++            requestPermissions(Arrays.asList(Manifest.permission.ACCESS_COARSE_LOCATION, Manifest.permission.ACCESS_FINE_LOCATION));
+
+         } else {
+             callback.invoke(origin, true, false);
+@@ -234,6 +241,7 @@
+
+         PermissionAwareActivity activity = getPermissionAwareActivity();
+         permissionsRequestShown = true;
++        requestingGeolocation = permissions.contains(Manifest.permission.ACCESS_COARSE_LOCATION);
+
+         activity.requestPermissions(
+                 permissions.toArray(new String[0]),
+@@ -249,6 +257,14 @@
+     private PermissionListener webviewPermissionsListener = (requestCode, permissions, grantResults) -> {
+
+         permissionsRequestShown = false;
++        if (requestingGeolocation && geolocationPermissionCallback != null) {
++            // The framework can return empty arrays when the dialog is cancelled.
++            // Read the effective grants so an approximate-only choice works too.
++            geolocationPermissionCallback.invoke(geolocationPermissionOrigin, hasForegroundLocationPermission(), false);
++            geolocationPermissionCallback = null;
++            geolocationPermissionOrigin = null;
++        }
++        requestingGeolocation = false;
+
+         /*
+          * As a "pending requests" approach is used, requestCode cannot help to define if the request
+@@ -259,21 +275,7 @@
+         for (int i = 0; i < permissions.length; i++) {
+
+             String permission = permissions[i];
+-            boolean granted = grantResults[i] == PackageManager.PERMISSION_GRANTED;
+-
+-            if (permission.equals(Manifest.permission.ACCESS_FINE_LOCATION)
+-                    && geolocationPermissionCallback != null
+-                    && geolocationPermissionOrigin != null) {
+-
+-                if (granted) {
+-                    geolocationPermissionCallback.invoke(geolocationPermissionOrigin, true, false);
+-                } else {
+-                    geolocationPermissionCallback.invoke(geolocationPermissionOrigin, false, false);
+-                }
+-
+-                geolocationPermissionCallback = null;
+-                geolocationPermissionOrigin = null;
+-            }
++            boolean granted = i < grantResults.length && grantResults[i] == PackageManager.PERMISSION_GRANTED;
+
+             if (permission.equals(Manifest.permission.RECORD_AUDIO)) {
+                 if (granted && grantedPermissions != null) {

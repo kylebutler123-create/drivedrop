@@ -1,10 +1,12 @@
 import {NextResponse} from 'next/server';
+import {assertMobileQaServiceDisabled} from './mobile-qa-policy';
 
 export const CUSTOMER_PHOTO_BUCKET = 'customer-avatars';
 export const customerPhotoHeaders = {'Cache-Control':'private, no-store, max-age=0','X-Content-Type-Options':'nosniff','Vary':'Cookie'};
 
 // Server-only storage access. Callers must authorise the requested customer first.
 export function customerPhotoConfig(userId:string){
+ assertMobileQaServiceDisabled('Storage');
  const url=process.env.SUPABASE_URL?.replace(/\/$/,'');
  const key=process.env.SUPABASE_SERVICE_ROLE_KEY;
  if(!url||!key)throw new Error('Storage unavailable');

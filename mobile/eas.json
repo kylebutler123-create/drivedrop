@@ -1,0 +1,59 @@
+{
+  "cli": {
+    "version": ">= 16.0.0",
+    "appVersionSource": "remote"
+  },
+  "build": {
+    "development": {
+      "distribution": "internal",
+      "android": {
+        "buildType": "apk"
+      },
+      "ios": {
+        "simulator": true
+      }
+    },
+    "preview": {
+      "distribution": "internal",
+      "android": {
+        "buildType": "apk"
+      }
+    },
+    "android-qa": {
+      "autoIncrement": true,
+      "extends": "preview",
+      "environment": "preview",
+      "env": {
+        "EXPO_PUBLIC_API_ORIGIN": "https://qa.moveamotor.co.uk"
+      }
+    },
+    "production": {
+      "autoIncrement": true,
+      "environment": "production",
+      "env": {
+        "EXPO_PUBLIC_API_ORIGIN": "https://moveamotor.co.uk"
+      },
+      "android": {
+        "buildType": "app-bundle"
+      }
+    },
+    "testflight-qa": {
+      "extends": "production",
+      "distribution": "store",
+      "environment": "preview",
+      "env": {
+        "EXPO_PUBLIC_API_ORIGIN": "https://qa.moveamotor.co.uk"
+      }
+    }
+  },
+  "submit": {
+    "production": {
+      "ios": {
+        "ascAppId": "6842228159"
+      }
+    },
+    "testflight-qa": {
+      "extends": "production"
+    }
+  }
+}

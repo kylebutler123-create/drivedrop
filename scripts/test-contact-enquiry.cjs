@@ -11,7 +11,8 @@ function load(relative, stubs = {}) {
   moduleUnderTest.filename = file;
   moduleUnderTest.paths = module.paths;
   const original = moduleUnderTest.require.bind(moduleUnderTest);
-  moduleUnderTest.require = id => id in stubs ? stubs[id] : original(id);
+  moduleUnderTest.require = id => id in stubs ? stubs[id] : id === './mobile-qa-policy'
+    ? load(path.join(path.dirname(file), 'mobile-qa-policy.ts')) : original(id);
   moduleUnderTest._compile(swc.transformSync(fs.readFileSync(file, 'utf8'), {
     filename: file,
     jsc: {parser: {syntax: 'typescript', tsx: true}, target: 'es2020', transform: {react: {runtime: 'automatic'}}},

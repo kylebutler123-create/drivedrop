@@ -1,6 +1,7 @@
 import {z} from 'zod';
 import {transactionalNotificationsEnabled} from './email';
 import {CONTACT_ENQUIRY_TYPES, SUPPORT_CONTACT} from './support-contact';
+import {mobileQaEnabled, MOBILE_QA_ORIGIN} from './mobile-qa-policy';
 
 const singleLine = (max: number) => z.string().trim().min(1).max(max).regex(/^[^\r\n\u0000]+$/);
 
@@ -39,6 +40,7 @@ function productionContactTest(enquiry: ContactEnquiry) {
 }
 
 export async function sendContactEnquiry(enquiry: ContactEnquiry) {
+  if(mobileQaEnabled() || process.env.NEXT_PUBLIC_APP_URL===MOBILE_QA_ORIGIN)return {sent:false,reason:'disabled'} as const;
   const key = process.env.RESEND_API_KEY;
   const testId = productionContactTest(enquiry);
   if (!key || (!transactionalNotificationsEnabled() && !testId)) return {sent: false, reason: 'disabled'} as const;
