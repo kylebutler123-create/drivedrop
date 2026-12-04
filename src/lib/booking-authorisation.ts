@@ -47,7 +47,7 @@ export async function authoriseRequest(actor:BookingActor,id:string){
    'line_items[0][price_data][currency]':'gbp','line_items[0][price_data][unit_amount]':String(r.authorisedAmountPence),
    'line_items[0][price_data][product_data][name]':'MoveAMotor vehicle transport — subject to transporter confirmation','line_items[0][quantity]':'1',
    'custom_text[submit][message]':'Authorise payment now. Your card will only be charged when the transporter confirms. If declined or expired, the hold is cancelled.',
-   success_url:`${origin}/customer?view=quotes&authorisation=returned`,cancel_url:`${origin}/customer?view=quotes&authorisation=cancelled`,
+   success_url:`${origin}/payment-return.html?authorisation=returned`,cancel_url:`${origin}/payment-return.html?authorisation=cancelled`,
   },`availability-checkout-${r.id}`);
   await locked(id,async(tx,current)=>{if(current.checkoutSessionId&&current.checkoutSessionId!==session.id)throw new Error('Checkout session mismatch');await tx.availabilityRequest.update({where:{id},data:{checkoutSessionId:session.id}});});
  }

@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="referrer" content="no-referrer">
+  <title>Return to MoveAMotor</title>
+  <style>
+    * { box-sizing: border-box }
+    body { margin: 0; background: #f6f8fb; color: #101f40; font: 1rem/1.5 system-ui, sans-serif }
+    main { max-width: 30rem; margin: min(14vh, 6rem) auto; padding: 1.5rem }
+    h1 { font-size: 1.8rem; line-height: 1.2 }
+    p { margin: 1rem 0 }
+    a { color: #0b467b }
+    .button { display: inline-block; margin: .3rem 0; padding: .8rem 1.1rem; border-radius: .5rem; background: #082247; color: white; font-weight: 650; text-decoration: none }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Return to MoveAMotor</h1>
+    <p>Open your quotes in MoveAMotor to see your payment authorisation status.</p>
+    <a class="button" href="moveamotor:///">Return to the app</a>
+    <p>If this browser stays open, tap <strong>Done</strong> or <strong>Close</strong>. On Android you can also use Back.</p>
+    <p><a id="website" href="/customer?view=quotes">Continue on the website</a></p>
+  </main>
+  <script>
+    (function () {
+      const outcome = new URLSearchParams(location.search).get('authorisation');
+      if (outcome !== 'returned' && outcome !== 'cancelled') return;
+      const destination = '/customer?view=quotes&authorisation=' + outcome;
+      document.getElementById('website').href = destination;
+      try {
+        const key = 'moveamotor.web-checkout-start';
+        const started = Number(sessionStorage.getItem(key));
+        sessionStorage.removeItem(key);
+        const age = Date.now() - started;
+        if (started > 0 && age >= 0 && age < 24 * 60 * 60 * 1000) location.replace(destination);
+      } catch {
+        // Both return links work when browser storage is disabled.
+      }
+    }());
+  </script>
+</body>
+</html>
