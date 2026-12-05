@@ -186,7 +186,7 @@ test('wrong hosts, forwarded spoofing, missing flags and unsafe database binding
   assert.equal(middleware(request('/account')).status,503);
 });
 
-test('flag off preserves ordinary middleware behavior and removes the QA notice', () => {
+test('flag off preserves ordinary middleware and database behavior', () => {
   delete process.env.MOBILE_QA_MODE;
   process.env.NEXT_PUBLIC_APP_URL='https://moveamotor.co.uk';
   const load=loader(); const {middleware}=load('middleware.ts');
@@ -194,8 +194,6 @@ test('flag off preserves ordinary middleware behavior and removes the QA notice'
     assert.equal(middleware(new NextRequest('https://moveamotor.co.uk'+path,{method:'POST',headers:{host:'moveamotor.co.uk'}})).headers.get('x-middleware-next'),'1');
   }
   assert.equal(middleware(new NextRequest('https://moveamotor.co.uk/_next/image?url=x')).headers.get('Content-Security-Policy'),null);
-  const Notice=load('src/app/components/MobileQaNotice.tsx').default;
-  assert.equal(Notice(),null);
   const db=load('src/lib/mobile-qa-database.ts');
   assert.doesNotThrow(()=>db.assertMobileQaDatabaseOperation('User','deleteMany',{},new Headers()));
 });
@@ -257,17 +255,33 @@ test('email, payments, storage downloads/uploads/signing and public storage URLs
   } finally {globalThis.fetch=original;}
 });
 
-test('QA pages render a clear persistent fake-data and disabled-action notice', () => {
-  configure();const Notice=loader()('src/app/components/MobileQaNotice.tsx').default;
-  const html=require('react-dom/server').renderToStaticMarkup(require('react').createElement(Notice));
-  assert.match(html,/role="note"/); assert.match(html,/fake accounts and deliveries only/);
-  assert.doesNotMatch(html,/Phone checks/);
-  const render = userId => require('react-dom/server').renderToStaticMarkup(require('react').createElement(Notice,{userId}));
-  assert.match(render('qa-customer-a'),/href="\/qa\/phone-checks"/);
-  assert.doesNotMatch(render('unrelated'),/Phone checks/);
-  assert.match(html,/Payments, email, uploads and marketplace changes are disabled/);
-  assert.match(html,/bottom:calc\(74px \+ env\(safe-area-inset-bottom\)\)/);assert.match(html,/pointer-events:none/);
-  assert.match(fs.readFileSync(path.join(root,'src/app/layout.tsx'),'utf8'),/<MobileQaNotice userId=\{user\?\.id\}\/>/);
+test('the shared layout has no phone test banner or device-check link', () => {
+  const layout = fs.readFileSync(path.join(root, 'src/app/layout.tsx'), 'utf8');
+  assert.doesNotMatch(layout, /MobileQaNotice|MoveAMotor phone test|MoveAMotor test environment|\/qa\/phone-checks/i);
+});
+
+test('the direct phone checks page still requires a fixture account on the QA host', async () => {
+  configure();
+  let user = null;
+  let requestHost = host;
+  const page = loader({
+    'next/headers': {headers: async () => new Headers({host:requestHost})},
+    'next/navigation': {notFound() { throw Error('not found'); }},
+    '@/lib/auth': {currentUser: async () => user},
+    '@/lib/prisma': {prisma:{}},
+    './BookingPhotoCheck': () => null,
+    './PhoneChecks': () => null,
+    './phone-checks.module.css': {},
+  })('src/app/qa/phone-checks/page.tsx').default;
+
+  await assert.rejects(page(), /not found/);
+  user = {id:'unrelated'};
+  await assert.rejects(page(), /not found/);
+  user = {id:'qa-customer-a'};
+  const html = require('react-dom/server').renderToStaticMarkup(await page());
+  assert.match(html, /<h1>Phone checks<\/h1>/);
+  requestHost = 'moveamotor.co.uk';
+  await assert.rejects(page(), /not found/);
 });
 
 test('transporter verification remains readable without notification writes in QA', async () => {

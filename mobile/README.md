@@ -10,7 +10,7 @@ The native layer provides safe-area containment, Android history back, iOS back/
 
 ## Test environment
 
-`testflight-qa` builds use `https://qa.moveamotor.co.uk`, store distribution and existing remote signing credentials. The test website now serves the original mobile fonts/artwork, session-aware `/app`, ordinary display pages and scoped availability reads. Its availability reads skip reconciliation, expiry and notification side effects. Transactional mutations, registration submissions, email, Stripe and uploads remain disabled; the persistent QA notice states this. No production settings or database were changed.
+`testflight-qa` builds use `https://qa.moveamotor.co.uk`, store distribution and existing remote signing credentials. The test website now serves the original mobile fonts/artwork, session-aware `/app`, ordinary display pages and scoped availability reads. Its availability reads skip reconciliation, expiry and notification side effects. Testers signed in with a fixture account can open [Phone checks](https://qa.moveamotor.co.uk/qa/phone-checks) directly. No production settings or database were changed.
 
 The QA site uses the same website design with fictional data. The supplied customer and transporter fixture passwords are private and must never be committed. A missing or fake vehicle photo in the fixtures is not a replacement card design.
 
