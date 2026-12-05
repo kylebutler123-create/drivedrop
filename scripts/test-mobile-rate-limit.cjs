@@ -8,7 +8,9 @@ const fs = require('node:fs');
 const path = require('node:path');
 const swc = require('next/dist/build/swc');
 const root = path.resolve(__dirname, '..');
-const originalEnv = Object.fromEntries(['MOBILE_APP_ENABLED', 'VERCEL', 'NODE_ENV'].map(key => [key, process.env[key]]));
+const originalEnv = Object.fromEntries(['MOBILE_APP_ENABLED', 'VERCEL', 'NODE_ENV', 'MOBILE_QA_MODE',
+  'MOBILE_QA_DATABASE_PROJECT', 'NEXT_PUBLIC_APP_URL', 'POSTGRES_PRISMA_URL', 'VERCEL_ENV', 'VERCEL_PROJECT_ID'
+].map(key => [key, process.env[key]]));
 const originalNow = Date.now;
 const accepted = {count: 1, retryAfterSeconds: 900};
 const user = {id: 'customer', email: 'customer@example.invalid', passwordHash: 'password-hash', role: 'CUSTOMER', accountStatus: 'ACTIVE'};
@@ -43,6 +45,7 @@ function harness(query = async () => [accepted], clock = Date) {
         issueMobileSession: async () => {calls.push(['session']); return {token: 'test-token'};},
       };
       if (name.startsWith('@/')) return load('src/' + name.slice(2));
+      if (name.startsWith('.')) return load(path.resolve(path.dirname(file), name));
       return require(name);
     }
     new Function('require', 'module', 'exports', 'Date', code)(localRequire, module, module.exports, clock);
@@ -75,6 +78,39 @@ test('counter queries contain hashes only; email normalization shares the accoun
   assert.notEqual(keys[0], keys[2]);
   for (const key of keys) assert.match(key, /^[a-f0-9]{64}$/);
   assert.doesNotMatch(JSON.stringify(h.calls), /customer@|192\.0\.2\.1|correct/i);
+});
+
+test('group sign-ins have bounded capacity for the exact demo pair on the isolated review preview', async () => {
+  const host = 'qa.moveamotor.co.uk';
+  const project = 'yfgalazccebwspcnprig';
+  Object.assign(process.env, {
+    MOBILE_QA_MODE: 'true', NEXT_PUBLIC_APP_URL: 'https://' + host, MOBILE_QA_DATABASE_PROJECT: project,
+    POSTGRES_PRISMA_URL: 'postgresql://test@db.' + project + '.supabase.co/db',
+    VERCEL_ENV: 'preview', VERCEL_PROJECT_ID: 'prj_r6hYskvSE7iFNJL5c0F7Xxbl0zVK',
+  });
+  const counts = new Map();
+  const limiter = harness(async (_sql, key) => {
+    const count = (counts.get(key) ?? 0) + 1;
+    counts.set(key, count);
+    return [{count, retryAfterSeconds: 900}];
+  }).limiter();
+  for (const email of [' Customer.A@Example.Invalid ', 'transporter.a@example.invalid']) {
+    for (let i = 0; i < 48; i++) assert.ok((await limiter.checkMobileAccountLimit(email)).allowed);
+    assert.equal((await limiter.checkMobileAccountLimit(email)).allowed, false);
+  }
+  for (const email of ['customer.b@example.invalid', 'customer.a@example.com']) {
+    for (let i = 0; i < 8; i++) assert.ok((await limiter.checkMobileAccountLimit(email)).allowed);
+    assert.equal((await limiter.checkMobileAccountLimit(email)).allowed, false);
+  }
+  const req = request(user.email, '192.0.2.10', {host});
+  for (let i = 0; i < 90; i++) assert.ok((await limiter.checkMobileIpLimit(req)).allowed);
+  assert.equal((await limiter.checkMobileIpLimit(req)).allowed, false);
+  counts.clear();
+  process.env.VERCEL_ENV = 'production';
+  for (let i = 0; i < 8; i++) assert.ok((await limiter.checkMobileAccountLimit('customer.a@example.invalid')).allowed);
+  assert.equal((await limiter.checkMobileAccountLimit('customer.a@example.invalid')).allowed, false);
+  for (let i = 0; i < 30; i++) assert.ok((await limiter.checkMobileIpLimit(req)).allowed);
+  assert.equal((await limiter.checkMobileIpLimit(req)).allowed, false);
 });
 
 test('Vercel trusted IP wins over spoofed headers and equivalent IPv6 addresses share a key', async () => {

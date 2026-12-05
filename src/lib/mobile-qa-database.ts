@@ -5,7 +5,7 @@ import {reviewMessageWriteAllowed} from './mobile-qa-review-messages';
 import {qaReviewerDeliveryWriteAllowed} from './mobile-qa-review-delivery-guard';
 import {createHash} from 'node:crypto';
 import {mobileQaCheckoutConfigured, mobileQaCheckoutFixture, mobileQaCheckoutRow} from './mobile-qa-checkout';
-import {mobileQaConfigurationValid, mobileQaEnabled, reviewEnvironmentConfigured, mobileQaFixtureIds, mobileQaHostAllowed, MOBILE_QA_ORIGIN} from './mobile-qa-policy';
+import {mobileQaConfigurationValid, mobileQaEnabled, reviewEnvironmentConfigured, sharedReviewAccount, mobileQaFixtureIds, mobileQaHostAllowed, MOBILE_QA_ORIGIN} from './mobile-qa-policy';
 
 import {qaEvidenceUpsertAllowed} from './mobile-qa-evidence';
 
@@ -67,7 +67,7 @@ export function mobileQaQueryAllowed(model: string | undefined, operation: strin
     if (operation === 'deleteMany') return mobileQaFixtureIds.has(args?.where?.userId) ||
       (typeof args?.where?.tokenHash === 'string' && /^[a-f0-9]{64}$/.test(args.where.tokenHash));
   }
-  if (model === 'User' && operation === 'update') return mobileQaFixtureIds.has(args?.where?.id) &&
+  if (model === 'User' && operation === 'update') return mobileQaFixtureIds.has(args?.where?.id) && !sharedReviewAccount(args.where.id) &&
     Object.keys(args?.data || {}).length === 1 && /^\$2[aby]\$\d\d\$[./A-Za-z0-9]{53}$/.test(args?.data?.passwordHash || '');
   if (!model && ['$queryRaw', '$queryRawUnsafe'].includes(operation)) {
     // Prisma passes a tagged template as Sql with the two literal fragments and the separate bound value.
@@ -76,6 +76,9 @@ export function mobileQaQueryAllowed(model: string | undefined, operation: strin
         Array.isArray(args.values) && args.values.length === 1 && mobileQaCheckoutConfigured() &&
         mobileQaCheckoutFixture(args.values[0], 'job')) return true;
     const sql = rawSql(args).replace(/\s+/g, ' ').trim();
+    if (operation === '$queryRaw' && sql === `SELECT "id" FROM "User" WHERE "id" = ? AND "accountStatus" = 'ACTIVE' AND "passwordHash" = ? FOR NO KEY UPDATE` &&
+        args?.strings?.length === 3 && Array.isArray(args.values) && args.values.length === 2 &&
+        sharedReviewAccount(args.values[0]) && typeof args.values[1] === 'string') return true;
     if (operation === '$queryRaw' && createHash('sha256').update(sql).digest('hex') === loginCounterSql) return true;
     // Restrict server-owned raw reads too: no multi-statements, write CTEs or
     // DDL repair, even when reached by bypassing the request middleware.

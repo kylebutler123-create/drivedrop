@@ -1,8 +1,14 @@
 import {createHash} from 'node:crypto';
 import {isIP} from 'node:net';
 import {prisma} from '@/lib/prisma';
+import {reviewRequestAllowed, sharedReviewAccount} from '@/lib/mobile-qa-policy';
+import {reviewCustomerId, reviewTransporterId} from '@/lib/mobile-qa-review';
 
 type Counter = {count: number; retryAfterSeconds: number};
+const sharedReviewLogins = new Map([
+  ['customer.a@example.invalid', reviewCustomerId],
+  ['transporter.a@example.invalid', reviewTransporterId],
+]);
 
 function clientIp(request: Request): string {
   // Vercel supplies this header itself. Do not accept client-supplied proxy
@@ -54,10 +60,14 @@ async function consume(scope: 'ip' | 'account', identity: string, limit: number)
 }
 
 export function checkMobileIpLimit(request: Request) {
-  return consume('ip', clientIp(request), 30);
+  // Allow testers on the same network to sign in and switch roles during a group test.
+  return consume('ip', clientIp(request), reviewRequestAllowed(request.headers) ? 90 : 30);
 }
 
 export function checkMobileAccountLimit(email: string) {
   // Independent of source IP so rotating addresses cannot reset this limit.
-  return consume('account', email.trim().toLowerCase(), 8);
+  const normalized = email.trim().toLowerCase();
+  const reviewerId = sharedReviewLogins.get(normalized);
+  const limit = reviewerId && sharedReviewAccount(reviewerId) ? 48 : 8;
+  return consume('account', normalized, limit);
 }

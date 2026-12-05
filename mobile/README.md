@@ -16,6 +16,8 @@ The QA site uses the same website design with fictional data. The supplied custo
 
 Customer A and Transporter A can run a new booking together on the QA site. Search Bristol and Oxford for sample addresses, submit the request, switch roles to quote, and return to the customer account to authorise the simulated payment. The transporter can confirm, exchange messages, and record collection and delivery. The customer can confirm receipt. Each new request supports a fresh run. The payment is recorded only in the test database.
 
+For a group test, each tester joins Google Play with their own Google account, then signs in to MoveAMotor with the supplied demo logins. Both roles share the same fictional marketplace. Ask each tester to use a distinct fictional vehicle name (for example, `Demo Car 07`) and to quote, message and confirm only their own test booking. Use sample addresses and photos without personal information.
+
 ## Commands
 
 ```sh

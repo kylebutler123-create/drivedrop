@@ -28,7 +28,7 @@ const session={
  },
 };
 const prisma={session,$transaction:async fn=>fn({session,$queryRaw:async (_sql,id,hash)=>hash==='verified-hash'?[{id}]:[]})};
-const store=load('src/lib/session-store.ts',{'./prisma':{prisma}});
+const store=load('src/lib/session-store.ts',{'./prisma':{prisma},'./mobile-qa-policy':{sharedReviewAccount:()=>false}});
 const auth=load('src/lib/auth.ts',{'next/headers':{cookies:async()=>jar},'./prisma':{prisma},'./session-store':store});
 const me=load('src/app/api/me/route.ts',{'@/lib/auth':auth});
 (async()=>{

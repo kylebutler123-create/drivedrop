@@ -278,6 +278,30 @@ test('server database guard prevents middleware bypass and permits only fixture 
   assert.throws(()=>guard('User','findMany',{},new Headers()),/approved test host/);
 });
 
+test('the shared reviewer passwords are fixed and other QA fixtures keep password changes', async () => {
+  configure();
+  const project = 'yfgalazccebwspcnprig';
+  Object.assign(process.env, {
+    MOBILE_QA_DATABASE_PROJECT: project,
+    POSTGRES_PRISMA_URL: `postgresql://postgres:placeholder@db.${project}.supabase.co/db`,
+    VERCEL_ENV: 'preview',
+    VERCEL_PROJECT_ID: 'prj_r6hYskvSE7iFNJL5c0F7Xxbl0zVK',
+  });
+  const update = id => ({where:{id},data:{passwordHash:'$2b$12$'+'a'.repeat(53)}});
+  let id;
+  const load = loader({'@/lib/auth': {currentUser:async () => ({id})}, '@/lib/prisma': {prisma:{}}});
+  const {mobileQaQueryAllowed} = load('src/lib/mobile-qa-database.ts');
+  const {PUT} = load('src/app/api/account/password/route.ts');
+  for (id of ['qa-customer-a', 'qa-transporter-a']) {
+    assert.equal((await PUT(request('/api/account/password','PUT'))).status,403);
+    assert.equal(mobileQaQueryAllowed('User','update',update(id)),false);
+  }
+  for (id of ['qa-customer-b', 'qa-transporter-b']) {
+    assert.equal((await PUT(request('/api/account/password','PUT'))).status,400, 'normal form validation runs');
+    assert.equal(mobileQaQueryAllowed('User','update',update(id)),true);
+  }
+});
+
 test('the actual parameterized login rate limiter is the only permitted raw write', async () => {
   configure(); const headers=new Headers({host}); const guard=loader()('src/lib/mobile-qa-database.ts').assertMobileQaDatabaseOperation;
   let calls=0;

@@ -1,4 +1,4 @@
-import {isReviewId} from './mobile-qa-review';
+import {isReviewId, reviewCustomerId, reviewTransporterId} from './mobile-qa-review';
 import {qaEvidence, qaEvidenceConfigured} from './mobile-qa-evidence';
 import {mobileQaCheckoutConfigured} from './mobile-qa-checkout';
 
@@ -45,6 +45,10 @@ export function reviewEnvironmentConfigured() {
 }
 export function reviewRequestAllowed(headers: Pick<Headers, 'get'>) {
   return reviewEnvironmentConfigured() && mobileQaHostAllowed(headers);
+}
+
+export function sharedReviewAccount(userId: string) {
+  return (userId === reviewCustomerId || userId === reviewTransporterId) && reviewEnvironmentConfigured();
 }
 
 const reviewerRequests = new Set([

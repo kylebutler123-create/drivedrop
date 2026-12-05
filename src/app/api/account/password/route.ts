@@ -3,6 +3,7 @@ import bcrypt from 'bcryptjs';
 import {z} from 'zod';
 import {currentSessionTokenHash,currentUser} from '@/lib/auth';
 import {prisma} from '@/lib/prisma';
+import {sharedReviewAccount} from '@/lib/mobile-qa-policy';
 
 const Schema=z.object({
   currentPassword:z.string().min(1),
@@ -13,6 +14,10 @@ const Schema=z.object({
 export async function PUT(request:Request){
   const sessionUser=await currentUser();
   if(!sessionUser)return NextResponse.json({error:'Sign in required'},{status:401});
+
+  if (sharedReviewAccount(sessionUser.id)) {
+    return NextResponse.json({error:'This shared test account uses a fixed password.'}, {status:403});
+  }
 
   let body:unknown;
   try{body=await request.json()}catch{return NextResponse.json({error:'Invalid request'},{status:400})}

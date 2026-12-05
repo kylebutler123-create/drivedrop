@@ -35,7 +35,11 @@ function harness(initial = [], options = {}) {
   function client(records) {
     return {
       $queryRaw: async (sql, id, passwordHash) => {
-        assert.match(sql.join('?'), /FROM "User"[\s\S]*FOR SHARE/);
+        assert.match(sql.join('?'), /FROM "User"[\s\S]*FOR (?:SHARE|NO KEY UPDATE)/);
+        if (sql.join('?').includes('FOR NO KEY UPDATE')) {
+          const guard = load('src/lib/mobile-qa-database.ts');
+          assert.ok(guard.mobileQaQueryAllowed(undefined, '$queryRaw', {strings: sql, values: [id, passwordHash]}));
+        }
         const account = users.get(id);
         return account?.accountStatus === 'ACTIVE' && account.passwordHash === passwordHash ? [{id}] : [];
       },
@@ -166,6 +170,45 @@ test('five-session cap evicts oldest sessions only for the signing-in account, a
   assert.equal(h.rows.some(row => row.id === 'old-3'), false);
   assert.ok(await h.load('src/lib/mobile-auth.ts').mobileSession(native.token));
   assert.ok(h.transactionOptions.every(value => value.isolationLevel === 'Serializable'));
+});
+
+test('the shared preview pair keeps a whole cohort signed in and still evicts its oldest session at 64', async t => {
+  const project = 'yfgalazccebwspcnprig';
+  const config = {
+    MOBILE_QA_MODE:'true', NEXT_PUBLIC_APP_URL:'https://qa.moveamotor.co.uk', MOBILE_QA_DATABASE_PROJECT:project,
+    POSTGRES_PRISMA_URL:`postgresql://postgres@db.${project}.supabase.co/db`,
+    VERCEL_ENV:'preview', VERCEL_PROJECT_ID:'prj_r6hYskvSE7iFNJL5c0F7Xxbl0zVK',
+  };
+  for (const [name, value] of Object.entries(config)) {
+    const previous = process.env[name];
+    t.after(() => {if (previous === undefined) delete process.env[name]; else process.env[name] = previous;});
+    process.env[name] = value;
+  }
+  for (const id of ['qa-customer-a', 'qa-transporter-a']) {
+    const h = harness();
+    h.users.set(id, {...user, id, role: id.includes('transporter') ? 'TRANSPORTER' : 'CUSTOMER'});
+    const mobile = h.load('src/lib/mobile-auth.ts');
+    const sessions = [];
+    for (let device = 0; device < 64; device++) {
+      sessions.push(await mobile.issueMobileSession(id, user.passwordHash));
+    }
+    for (const session of sessions) assert.equal((await mobile.mobileSession(session.token)).user.id, id);
+    await mobile.issueMobileSession(id, user.passwordHash);
+    assert.equal(await mobile.mobileSession(sessions[0].token), null);
+    assert.equal((await mobile.mobileSession(sessions[1].token)).user.id, id);
+    assert.equal(await mobile.issueMobileSession(id, 'outdated'), null);
+    assert.equal(h.rows.length, 64);
+    assert.ok(h.transactionOptions.every(value => value.isolationLevel === 'ReadCommitted'));
+  }
+  for (const [id, environment] of [['qa-customer-b','preview'], ['qa-customer-a','production']]) {
+    process.env.VERCEL_ENV = environment;
+    const h = harness();
+    h.users.set(id, {...user, id});
+    const mobile = h.load('src/lib/mobile-auth.ts');
+    for (let device = 0; device < 6; device++) await mobile.issueMobileSession(id, user.passwordHash);
+    assert.equal(h.rows.length, 5);
+    assert.ok(h.transactionOptions.every(value => value.isolationLevel === 'Serializable'));
+  }
 });
 
 test('serialization conflicts retry atomically and never duplicate sessions or leave partial eviction', async () => {

@@ -3,7 +3,7 @@
 import {useState} from 'react';
 import Icon from '../components/AccountDesignIcon';
 
-export default function PasswordEditor({customerDesktop=false,transporterDesktop=false}:{customerDesktop?:boolean;transporterDesktop?:boolean}={}){
+export default function PasswordEditor({customerDesktop=false,transporterDesktop=false,sharedTestAccount=false}:{customerDesktop?:boolean;transporterDesktop?:boolean;sharedTestAccount?:boolean}={}){
   const [open,setOpen]=useState(false);
   const [saving,setSaving]=useState(false);
   const [notice,setNotice]=useState('');
@@ -20,6 +20,13 @@ export default function PasswordEditor({customerDesktop=false,transporterDesktop
       setOpen(false);
     }catch(error){setNotice(error instanceof Error?error.message:'Could not change password');}
     finally{setSaving(false);}
+  }
+
+  if (sharedTestAccount) {
+    return <div className="accountEditPanel securityPanel ddPasswordPanel">
+      <strong>Password</strong>
+      <p>Use the password supplied for this shared test account.</p>
+    </div>;
   }
 
   if(!open)return <div className="accountEditPanel securityPanel ddPasswordPanel"><div className="ddSecurityLegacy"><strong>{customerDesktop?<span className="customerSecurityLabel"><Icon name="lock"/><span>Password</span></span> :transporterDesktop?<><span className="transporterLegacyCopy">Account security</span><span className="transporterDesktopOnly">Password</span></>:'Account security'}</strong><p className={transporterDesktop?'transporterLegacyCopy':undefined}>Change your password if you want to update your sign-in security.</p>{transporterDesktop&&<p className="transporterDesktopOnly">Update your sign-in password.</p>}</div><div className="ddSecurityMobile ddSecurityCardHeading"><span className="ddSecurityIcon"><Icon name="lock"/></span><div><strong>Password</strong><p>Update your sign-in password.</p></div></div><button className="btn light ddSecurityChange" type="button" onClick={()=>{setOpen(true);setNotice('')}}>Change password</button>{notice&&<div className="formNotice accountEditNotice" role="status">{notice}</div>}</div>;

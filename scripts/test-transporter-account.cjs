@@ -17,6 +17,7 @@ async function main(){
  let role='TRANSPORTER',verification=null;
  const captured={};
  const mocks={'next/link':link,'next/navigation':{redirect:()=>{throw Error('redirect')}},'@/lib/auth':{currentUser:async()=>({id:'owner'})},'@/lib/prisma':{prisma:{user:{findUnique:async()=>({name:'Actual account',email:'actual@example.com',phone:null,role,accountStatus:'ACTIVE',workRestricted:false,createdAt:new Date('2025-01-01'),transporterVerification:verification})},$queryRaw:async()=>[]}},'@/lib/supabase-storage':{profileImageUrl:()=>null},'@/app/components/TransporterAccountIcon':icon};
+ mocks['@/lib/mobile-qa-policy']={sharedReviewAccount:()=>false};
  mocks['./MobileAccountLayout']=props=>React.createElement('main',{className:props.className},props.children);
  mocks['@/lib/payment-runtime']={paymentEnvironment:()=> 'preview'};
  mocks['@/lib/stripe-connect-provider']={connectReconciliationEnabled:()=>false};
@@ -38,6 +39,10 @@ async function main(){
    if(open)assert(html.includes('type="password"'));
   }
  }
+ const PasswordEditor=load('src/app/account/PasswordEditor.tsx',{'../components/AccountDesignIcon':icon});
+ html=renderToStaticMarkup(React.createElement(PasswordEditor,{sharedTestAccount:true}));
+ assert.match(html,/password supplied for this shared test account/);
+ assert.doesNotMatch(html,/<button|<input/);
  const css=fs.readFileSync(path.join(root,'src/app/transporter-account-page.css'),'utf8');assert(css.includes('min-width:1024px'));assert(css.includes('gap:12px'));
  console.log('PASS: transporter setup/populated states, real values, other roles, email/password forms and desktop-only spacing.');
 }
