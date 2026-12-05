@@ -1,5 +1,5 @@
 'use client';
-import {useState} from 'react';
+import {useLayoutEffect,useState} from 'react';
 import Link from 'next/link';
 import {useSessionHomeHref} from './SessionBoundary';
 import {PublicBack,PublicButton,PublicIcon,PublicNote,PublicRow,type PublicIconName} from './MobilePublicUI';
@@ -13,6 +13,12 @@ type Question=readonly [string,string];
 export default function MobilePublicInformation({page,questions}:{page:InformationPage;questions:readonly Question[]}){
  const homeHref=useSessionHomeHref();
  const [transporter,setTransporter]=useState(false),[query,setQuery]=useState(''),[topic,setTopic]=useState('');
+ useLayoutEffect(()=>{
+  if(page==='help' && homeHref!=='/' && !window.location.hash && window.matchMedia('(max-width:1023px)').matches){
+   // A scroll position retained from Account can put the Back link behind the sticky header.
+   window.scrollTo({top:0,behavior:'instant'});
+  }
+ },[page,homeHref]);
  if(page==='contact')return null;
  if(page==='help'){
   const extras:Question[]=[['Where can I find payment and refund information?','Sign in to view the payment details for your booking. Use the booking’s report-a-problem controls if you need help with a delivery.'],['How do I change my password?','Use Forgot password on the sign-in page, or open Login & security in your account.']];
