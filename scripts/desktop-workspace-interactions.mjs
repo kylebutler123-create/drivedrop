@@ -2,6 +2,15 @@
 import {writeFile} from 'node:fs/promises';
 import path from 'node:path';
 
+export async function mobileAdminNotificationsUseAppDesign(page) {
+  const back = page.getByRole('link', {name: 'Back to home'});
+  const firstCard = page.locator('.notificationCard').first();
+  return await back.getAttribute('href') === '/admin'
+    && await back.locator('svg').isVisible()
+    && !(await back.locator('.notificationLegacyBack').isVisible())
+    && await firstCard.locator('.notificationIcon svg:visible').count() > 0;
+}
+
 export async function checkWorkspaceInteractions({browser, base, states, out, record}) {
   for (const role of ['customer', 'transporter', 'admin']) {
     const context = await browser.newContext({storageState: states[`updated-${role}`], viewport: {width: 1440, height: 1000}, locale: 'en-GB', timezoneId: 'Europe/London', reducedMotion: 'reduce', deviceScaleFactor: 1});

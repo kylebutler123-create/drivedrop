@@ -1,17 +1,19 @@
-.notificationsPage :is(.notificationBackIcon, .notificationMobileUnread) { display: none; }
+.notificationsPage :is(.notificationBackIcon, .notificationMobileUnread, .notificationAdminIcon) { display: none; }
 .notificationsPage .notificationLoadError { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
 
 @media screen and (max-width: 1023px) {
-  body:is(.role-customer, .role-transporter) .notificationsPage {
+  body:is(.role-customer, .role-transporter, .role-admin) .notificationsPage {
+    --inbox-ink: var(--dd-ink, var(--am-ink));
+    --inbox-line: var(--dd-line, var(--am-line));
     display: grid;
     grid-template-columns: 44px minmax(0, 1fr);
     column-gap: 4px;
     align-content: start;
   }
 
-  body:is(.role-customer, .role-transporter) .notificationsPage > * { grid-column: 1 / -1; }
+  body:is(.role-customer, .role-transporter, .role-admin) .notificationsPage > * { grid-column: 1 / -1; }
 
-  body:is(.role-customer, .role-transporter) .notificationsPage > .backLink {
+  body:is(.role-customer, .role-transporter, .role-admin) .notificationsPage > .backLink {
     grid-area: 1 / 1;
     display: grid;
     place-items: center;
@@ -19,10 +21,10 @@
     height: 44px;
     margin: 0;
     border-radius: 10px;
-    color: var(--dd-ink);
+    color: var(--inbox-ink);
   }
 
-  body:is(.role-customer, .role-transporter) .notificationsPage > .notificationsHero {
+  body:is(.role-customer, .role-transporter, .role-admin) .notificationsPage > .notificationsHero {
     grid-area: 1 / 2;
     display: flex;
     align-items: center;
@@ -34,26 +36,28 @@
     box-shadow: none;
   }
 
-  body:is(.role-customer, .role-transporter) .notificationsPage .notificationsHero h1 {
+  body:is(.role-customer, .role-transporter, .role-admin) .notificationsPage .notificationsHero h1 {
     margin: 0;
     font-size: 21px;
     line-height: 1.25;
     letter-spacing: -.5px;
-    color: var(--dd-ink);
+    color: var(--inbox-ink);
   }
 
-  body:is(.role-customer, .role-transporter) .notificationsPage :is(.notificationLegacyBack, .notificationLegacyVisual, .notificationActivityHeading, .notificationType),
-  body:is(.role-customer, .role-transporter) .notificationsPage .notificationsHero :is(.dashboardEyebrow, p, .notificationHeroBadge) { display: none !important; }
+  body:is(.role-customer, .role-transporter, .role-admin) .notificationsPage :is(.notificationLegacyBack, .notificationLegacyVisual, .notificationActivityHeading, .notificationType),
+  body:is(.role-customer, .role-transporter, .role-admin) .notificationsPage .notificationsHero :is(.dashboardEyebrow, p, .notificationHeroBadge) { display: none !important; }
 
-  body:is(.role-customer, .role-transporter) .notificationsPage :is(.notificationBackIcon, .notificationDesktopVisual) {
+  body:is(.role-customer, .role-transporter, .role-admin) .notificationsPage :is(.notificationBackIcon, .notificationDesktopVisual) {
     display: inline-flex;
     align-items: center;
   }
 
-  body:is(.role-customer, .role-transporter) .notificationsPage .notificationDesignSvg { display: block; width: 22px; height: 22px; }
-  body:is(.role-customer, .role-transporter) .notificationsPage .notificationBackIcon { transform: rotate(180deg); }
+  body:is(.role-customer, .role-transporter, .role-admin) .notificationsPage .notificationDesignSvg { display: block; width: 22px; height: 22px; }
+  body.role-admin .notificationsPage .notificationAdminIcon { display: inline-flex; }
+  body.role-admin .notificationsPage .notificationAdminIcon + svg { display: none; }
+  body:is(.role-customer, .role-transporter, .role-admin) .notificationsPage .notificationBackIcon { transform: rotate(180deg); }
 
-  body:is(.role-customer, .role-transporter) .notificationsPage .notificationToolbar {
+  body:is(.role-customer, .role-transporter, .role-admin) .notificationsPage .notificationToolbar {
     display: flex;
     flex-direction: row;
     align-items: center;
@@ -63,13 +67,13 @@
     min-height: 44px;
     margin: 6px 0 18px;
     padding: 0 0 8px;
-    border-bottom: 1px solid var(--dd-line);
+    border-bottom: 1px solid var(--inbox-line);
   }
 
-  body:is(.role-customer, .role-transporter) .notificationsPage .notificationToolbar:not(:has(.notificationMobileUnread)) { display: none; }
-  body:is(.role-customer, .role-transporter) .notificationsPage .notificationMobileUnread { display: block; font-size: 14px; color: #4c6284; }
+  body:is(.role-customer, .role-transporter, .role-admin) .notificationsPage .notificationToolbar:not(:has(.notificationMobileUnread)) { display: none; }
+  body:is(.role-customer, .role-transporter, .role-admin) .notificationsPage .notificationMobileUnread { display: block; font-size: 14px; color: #4c6284; }
 
-  body:is(.role-customer, .role-transporter) .notificationsPage .notificationToolbar .btn {
+  body:is(.role-customer, .role-transporter, .role-admin) .notificationsPage .notificationToolbar .btn {
     display: inline-flex;
     align-items: center;
     gap: 6px;
@@ -80,22 +84,22 @@
     border: 0;
     background: none;
     box-shadow: none;
-    color: var(--dd-ink);
+    color: var(--inbox-ink);
     font-size: 14px;
     font-weight: 700;
   }
 
-  body:is(.role-customer, .role-transporter) .notificationsPage .notificationToolbar svg { width: 18px; height: 18px; }
-  body:is(.role-customer, .role-transporter) .notificationsPage .notificationGroup { margin: 0 0 24px; min-width: 0; }
-  body:is(.role-customer, .role-transporter) .notificationsPage .notificationGroupHeading { justify-content: flex-start; gap: 8px; margin: 0 0 9px; }
-  body:is(.role-customer, .role-transporter) .notificationsPage .notificationGroupHeading h2 {
-    color: var(--dd-ink);
+  body:is(.role-customer, .role-transporter, .role-admin) .notificationsPage .notificationToolbar svg { width: 18px; height: 18px; }
+  body:is(.role-customer, .role-transporter, .role-admin) .notificationsPage .notificationGroup { margin: 0 0 24px; min-width: 0; }
+  body:is(.role-customer, .role-transporter, .role-admin) .notificationsPage .notificationGroupHeading { justify-content: flex-start; gap: 8px; margin: 0 0 9px; }
+  body:is(.role-customer, .role-transporter, .role-admin) .notificationsPage .notificationGroupHeading h2 {
+    color: var(--inbox-ink);
     font-size: 16px;
     line-height: 1.4;
     text-transform: none;
     letter-spacing: -.25px;
   }
-  body:is(.role-customer, .role-transporter) .notificationsPage .notificationGroupHeading > span {
+  body:is(.role-customer, .role-transporter, .role-admin) .notificationsPage .notificationGroupHeading > span {
     padding: 2px 8px;
     background: #eaf0f7;
     color: #435b7c;
@@ -103,27 +107,27 @@
     font-weight: 600;
   }
 
-  body:is(.role-customer, .role-transporter) .notificationsPage .notificationList { gap: 8px; }
+  body:is(.role-customer, .role-transporter, .role-admin) .notificationsPage .notificationList { gap: 8px; }
 
-  body:is(.role-customer, .role-transporter) .notificationsPage .notificationCard {
+  body:is(.role-customer, .role-transporter, .role-admin) .notificationsPage .notificationCard {
     min-width: 0;
     margin: 0;
-    border: 1px solid var(--dd-line) !important;
+    border: 1px solid var(--inbox-line) !important;
     border-radius: 13px !important;
     background: white !important;
     box-shadow: 0 3px 10px #0b245307 !important;
   }
 
-  body:is(.role-customer, .role-transporter) .notificationsPage .notificationSummary {
+  body:is(.role-customer, .role-transporter, .role-admin) .notificationsPage .notificationSummary {
     grid-template-columns: 40px minmax(0, 1fr) 18px;
     gap: 12px;
     min-height: 76px;
     padding: 13px 14px;
     border-radius: 12px;
-    color: var(--dd-ink);
+    color: var(--inbox-ink);
   }
 
-  body:is(.role-customer, .role-transporter) .notificationsPage .notificationIcon {
+  body:is(.role-customer, .role-transporter, .role-admin) .notificationsPage .notificationIcon {
     width: 40px;
     height: 40px;
     border-radius: 10px;
@@ -131,19 +135,19 @@
     color: #425c7e;
   }
 
-  body:is(.role-customer, .role-transporter) .notificationsPage .isUnread .notificationIcon { background: #fff0df; color: #aa4808; }
-  body:is(.role-customer, .role-transporter) .notificationsPage .notificationMetaLine { flex-wrap: wrap; gap: 4px 7px; }
-  body:is(.role-customer, .role-transporter) .notificationsPage .notificationMetaLine > b {
+  body:is(.role-customer, .role-transporter, .role-admin) .notificationsPage .isUnread .notificationIcon { background: #fff0df; color: #aa4808; }
+  body:is(.role-customer, .role-transporter, .role-admin) .notificationsPage .notificationMetaLine { flex-wrap: wrap; gap: 4px 7px; }
+  body:is(.role-customer, .role-transporter, .role-admin) .notificationsPage .notificationMetaLine > b {
     overflow: visible;
     white-space: normal;
     overflow-wrap: anywhere;
-    color: var(--dd-ink);
+    color: var(--inbox-ink);
     font-size: 15px;
     line-height: 1.4;
     font-weight: 600;
   }
 
-  body:is(.role-customer, .role-transporter) .notificationsPage .notificationNewBadge {
+  body:is(.role-customer, .role-transporter, .role-admin) .notificationsPage .notificationNewBadge {
     padding: 2px 7px;
     border-radius: 6px;
     background: #fff0df;
@@ -155,15 +159,15 @@
     letter-spacing: 0;
   }
 
-  body:is(.role-customer, .role-transporter) .notificationsPage .notificationSummaryCopy > small { color: #546a88; font-size: 12px; line-height: 1.5; }
-  body:is(.role-customer, .role-transporter) .notificationsPage .notificationChevron { grid-column: 3; width: 18px; height: 20px; background: none; color: #63799d; }
-  body:is(.role-customer, .role-transporter) .notificationsPage .notificationChevron svg { width: 18px; height: 18px; }
-  body:is(.role-customer, .role-transporter) .notificationsPage .isExpanded .notificationChevron svg { transform: rotate(180deg); }
-  body:is(.role-customer, .role-transporter) .notificationsPage .notificationExpanded { padding: 14px; background: white; border-top: 1px solid var(--dd-line); }
-  body:is(.role-customer, .role-transporter) .notificationsPage :is(.notificationExpanded p, .notificationStatementBody) { overflow-wrap: anywhere; font-size: 14px; line-height: 1.55; color: #465c7b; }
-  body:is(.role-customer, .role-transporter) .notificationsPage .notificationActions { flex-direction: row; flex-wrap: wrap; align-items: center; gap: 4px 12px; }
-  body:is(.role-customer, .role-transporter) .notificationsPage .notificationActions:empty { display: none; }
-  body:is(.role-customer, .role-transporter) .notificationsPage .notificationActions :is(a, button) {
+  body:is(.role-customer, .role-transporter, .role-admin) .notificationsPage .notificationSummaryCopy > small { color: #546a88; font-size: 12px; line-height: 1.5; }
+  body:is(.role-customer, .role-transporter, .role-admin) .notificationsPage .notificationChevron { grid-column: 3; width: 18px; height: 20px; background: none; color: #63799d; }
+  body:is(.role-customer, .role-transporter, .role-admin) .notificationsPage .notificationChevron svg { width: 18px; height: 18px; }
+  body:is(.role-customer, .role-transporter, .role-admin) .notificationsPage .isExpanded .notificationChevron svg { transform: rotate(180deg); }
+  body:is(.role-customer, .role-transporter, .role-admin) .notificationsPage .notificationExpanded { padding: 14px; background: white; border-top: 1px solid var(--inbox-line); }
+  body:is(.role-customer, .role-transporter, .role-admin) .notificationsPage :is(.notificationExpanded p, .notificationStatementBody) { overflow-wrap: anywhere; font-size: 14px; line-height: 1.55; color: #465c7b; }
+  body:is(.role-customer, .role-transporter, .role-admin) .notificationsPage .notificationActions { flex-direction: row; flex-wrap: wrap; align-items: center; gap: 4px 12px; }
+  body:is(.role-customer, .role-transporter, .role-admin) .notificationsPage .notificationActions:empty { display: none; }
+  body:is(.role-customer, .role-transporter, .role-admin) .notificationsPage .notificationActions :is(a, button) {
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -176,15 +180,15 @@
     font-weight: 600;
   }
 
-  body:is(.role-customer, .role-transporter) .notificationsPage .notificationActions .btn { border: 1px solid #d5deeb; background: white; color: var(--dd-ink); box-shadow: none; }
-  body:is(.role-customer, .role-transporter) .notificationsPage .notificationActions .textAction { padding: 4px; color: var(--dd-ink); }
-  body:is(.role-customer, .role-transporter) .notificationsPage .notificationActions svg { width: 16px; height: 16px; }
-  body:is(.role-customer, .role-transporter) .notificationsPage .notificationSummary:focus-visible { outline-offset: -3px; }
+  body:is(.role-customer, .role-transporter, .role-admin) .notificationsPage .notificationActions .btn { border: 1px solid #d5deeb; background: white; color: var(--inbox-ink); box-shadow: none; }
+  body:is(.role-customer, .role-transporter, .role-admin) .notificationsPage .notificationActions .textAction { padding: 4px; color: var(--inbox-ink); }
+  body:is(.role-customer, .role-transporter, .role-admin) .notificationsPage .notificationActions svg { width: 16px; height: 16px; }
+  body:is(.role-customer, .role-transporter, .role-admin) .notificationsPage .notificationSummary:focus-visible { outline-offset: -3px; }
 
-  body:is(.role-customer, .role-transporter) .notificationsPage :is(.emptyState, .notificationLoading, .notificationLoadError) { margin: 16px 0 0; }
-  body:is(.role-customer, .role-transporter) .notificationsPage .notificationLoadError button { min-height: 44px; }
-  body:is(.role-customer, .role-transporter) .notificationsPage .emptyState { padding: 32px 16px; }
-  body:is(.role-customer, .role-transporter) .notificationsPage .emptyState > div {
+  body:is(.role-customer, .role-transporter, .role-admin) .notificationsPage :is(.emptyState, .notificationLoading, .notificationLoadError) { margin: 16px 0 0; }
+  body:is(.role-customer, .role-transporter, .role-admin) .notificationsPage .notificationLoadError button { min-height: 44px; }
+  body:is(.role-customer, .role-transporter, .role-admin) .notificationsPage .emptyState { padding: 32px 16px; }
+  body:is(.role-customer, .role-transporter, .role-admin) .notificationsPage .emptyState > div {
     display: grid;
     place-items: center;
     margin: 0 auto 14px;
@@ -192,9 +196,9 @@
     height: 52px;
     border-radius: 14px;
     background: #edf3fa;
-    color: var(--dd-ink);
+    color: var(--inbox-ink);
   }
-  body:is(.role-customer, .role-transporter) .notificationsPage .emptyState svg { width: 26px; height: 26px; }
-  body:is(.role-customer, .role-transporter) .notificationsPage .emptyState h3 { margin: 0 0 5px; color: var(--dd-ink); font-size: 17px; }
-  body:is(.role-customer, .role-transporter) .notificationsPage .emptyState p { margin: 0; color: #546a88; font-size: 14px; line-height: 1.55; }
+  body:is(.role-customer, .role-transporter, .role-admin) .notificationsPage .emptyState svg { width: 26px; height: 26px; }
+  body:is(.role-customer, .role-transporter, .role-admin) .notificationsPage .emptyState h3 { margin: 0 0 5px; color: var(--inbox-ink); font-size: 17px; }
+  body:is(.role-customer, .role-transporter, .role-admin) .notificationsPage .emptyState p { margin: 0; color: #546a88; font-size: 14px; line-height: 1.55; }
 }

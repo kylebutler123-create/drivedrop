@@ -6,7 +6,7 @@ import {createHash} from 'node:crypto';
 import {mkdir,writeFile,stat,readFile} from 'node:fs/promises';
 import {createWriteStream,writeFileSync} from 'node:fs';
 import path from 'node:path';
-import {checkWorkspaceInteractions} from './desktop-workspace-interactions.mjs';
+import {checkWorkspaceInteractions, mobileAdminNotificationsUseAppDesign} from './desktop-workspace-interactions.mjs';
 import {startCustomerPhotoStorageFixture} from './desktop-account-storage-fixture.mjs';
 import {checkLocalBookingWorkflow} from './desktop-account-workflows.mjs';
 
@@ -175,7 +175,14 @@ try{
       record(`${version} ${role} ${width} ${scenario.name}: no horizontal overflow`,overflow.scroll<=width,JSON.stringify(overflow));
       if(width===390||width===1440||(width===761&&scenario.route.startsWith('/transporter/proceeds'))){
        const png=await v.page.screenshot({fullPage:true,animations:'disabled',caret:'hide'});await writeFile(path.join(out,`${version}-${role}-${width}-${scenario.name}.png`),png);
-       if(width===390){const key=`${role}-${scenario.name}`;if(version==='baseline'){mobile.set(key,png);if(legacyCompletedBug)mobileKnownError.add(key)}else if(mobileKnownError.has(key)||legacyCompletedBug)known(`AUTHENTICATED MOBILE ${key}`,'NOT_COMPARABLE','The baseline delivered page has a known error; the corrected page cannot be compared pixel for pixel with that error screen.');else {const comparison=await mobileImageDifference(v.page,mobile.get(key),png);record(`AUTHENTICATED MOBILE BASELINE MATCH ${key}`,comparison.matching,`390px comparison against reviewed preview source, allowing at most 0.03% antialiasing drift; ${JSON.stringify(comparison)}`)}}
+       if(width===390){
+        const key=`${role}-${scenario.name}`;
+        if(version==='baseline'){mobile.set(key,png);if(legacyCompletedBug)mobileKnownError.add(key)}
+        else if(role==='admin'&&scenario.route==='/notifications'){
+         record('Mobile admin Notifications displays the app icons and returns to admin home',await mobileAdminNotificationsUseAppDesign(v.page));
+        }else if(mobileKnownError.has(key)||legacyCompletedBug)known(`AUTHENTICATED MOBILE ${key}`,'NOT_COMPARABLE','The baseline delivered page has a known error; the corrected page cannot be compared pixel for pixel with that error screen.');
+        else {const comparison=await mobileImageDifference(v.page,mobile.get(key),png);record(`AUTHENTICATED MOBILE BASELINE MATCH ${key}`,comparison.matching,`390px comparison against reviewed preview source, allowing at most 0.03% antialiasing drift; ${JSON.stringify(comparison)}`)}
+       }
       }
      }catch(error){record(`${version} ${role} ${width} ${scenario.name}: execution`,false,error.message);if(v)await v.page.screenshot({path:path.join(out,`error-${version}-${role}-${width}-${scenario.name}.png`),fullPage:true}).catch(()=>{})}
      finally{if(v)await v.context.close()}
