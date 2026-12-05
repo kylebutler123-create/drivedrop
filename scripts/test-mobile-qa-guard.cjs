@@ -38,6 +38,39 @@ function loader(stubs = {}) {
 }
 const request = (pathname, method='GET', headers={}) => new NextRequest(origin + pathname, {method,headers:{host,...headers}});
 
+test('reviewer locations use only the two offline depots and active bookings of the review pair', async () => {
+  configure();
+  const project = 'yfgalazccebwspcnprig';
+  Object.assign(process.env,{MOBILE_QA_DATABASE_PROJECT:project,POSTGRES_PRISMA_URL:`postgresql://postgres:placeholder@db.${project}.supabase.co/db`,
+    VERCEL_ENV:'preview',VERCEL_PROJECT_ID:'prj_r6hYskvSE7iFNJL5c0F7Xxbl0zVK'});
+  let user={id:'qa-transporter-a',role:'TRANSPORTER',accountStatus:'ACTIVE'};
+  const id='qarev-booking-b576e847-ea4c-4959-a867-41bcacdcd8ba', job=id.replace('booking','job');
+  const load=loader({'@/lib/auth':{currentUser:async()=>user},'@/lib/prisma':{prisma:{booking:{findFirst:async({where})=>{
+    assert.equal(where.customerId,'qa-customer-a'); assert.equal(where.transporterId,'qa-transporter-a');
+    assert.equal(where.id,id);return {job:{collection:'Depot BS1 1AA',delivery:'Depot OX1 1AA'}};
+  }}}}});
+  const locations=load('src/app/api/jobs/locations/route.ts').GET;
+  const radius=load('src/app/api/jobs/radius/route.ts').POST;
+  const map=load('src/app/api/bookings/[id]/map-areas/route.ts').GET;
+  const hits=await (await locations(request('/api/jobs/locations?q=bristol'))).json();
+  assert.equal(hits.hits[0].origin.postcode,'BS1 1AA');
+  const reqBody={origin:hits.hits[0].origin,jobs:[{id:job,collection:'Fictional depot OX1 1AA'},{id:'qa-job-b',collection:'BS1 1AA'}]};
+  const radiusRequest=()=>new Request(origin+'/api/jobs/radius',{method:'POST',headers:{host},body:JSON.stringify(reqBody)});
+  const result=await (await radius(radiusRequest())).json();
+  assert.ok(result.distances[0].miles>55 && result.distances[0].miles<70);
+  assert.equal(result.distances[1].miles,null);
+  const mapRequest=request('/api/bookings/'+id+'/map-areas');
+  assert.equal((await (await map(mapRequest,{params:Promise.resolve({id})})).json()).schematic,true);
+  assert.equal((await map(mapRequest,{params:Promise.resolve({id:'qa-booking-active-b'})})).status,403);
+  user={...user,id:'qa-transporter-b'};
+  assert.equal((await locations(request('/api/jobs/locations?q=bristol'))).status,403);
+  assert.equal((await radius(radiusRequest())).status,403);
+  assert.equal((await map(mapRequest,{params:Promise.resolve({id})})).status,403);
+  user={id:'qa-customer-a',role:'CUSTOMER',accountStatus:'ACTIVE'};
+  assert.equal((await map(mapRequest,{params:Promise.resolve({id})})).status,200);
+  assert.equal((await locations(request('/api/jobs/locations?q=bristol'))).status,403);
+});
+
 test('only the isolated phone project can start or resume the two sandbox checkouts', () => {
   configure();
   const {middleware} = loader()('middleware.ts');
@@ -54,23 +87,55 @@ test('only the isolated phone project can start or resume the two sandbox checko
     assert.equal(route(url,method).headers.get('x-middleware-next'),'1',`${method} ${url}`);
     assert.equal(route(url,method,{'next-action':'action-id'}).status,403);
   }
-  for (const [url, method] of [['/api/bookings','GET'], ['/api/bookings/status','PATCH'],
-    ['/api/availability','PATCH'], ['/api/availability/authorise','PUT'], ['/api/stripe/webhook','POST']]) {
+  for (const [url, method] of [['/api/bookings','GET'], ['/api/availability/authorise','PUT'], ['/api/stripe/webhook','POST']]) {
     assert.equal(route(url,method).status,403,`${method} ${url}`);
   }
   assert.equal(route('/api/bookings','POST',{origin:'https://outside.invalid'}).status,403);
   assert.equal(route('/api/bookings','POST',{'x-forwarded-host':'moveamotor.co.uk'}).status,503);
+  const {mobileQaCheckoutConfigured} = loader()('src/lib/mobile-qa-checkout.ts');
   for (const [key, value] of [['VERCEL_ENV','production'], ['VERCEL_PROJECT_ID','other-preview'],
     ['MOBILE_QA_STRIPE_KEY',''], ['MOBILE_QA_STRIPE_KEY','rk_live_offlineFixture']]) {
     const previous = process.env[key];
     process.env[key] = value;
-    assert.equal(route().status,403,key);
+    assert.equal(mobileQaCheckoutConfigured(),false,key);
+    // Reviewer simulation on the exact QA preview needs no Stripe key.
+    assert.equal(route().status,key === 'MOBILE_QA_STRIPE_KEY' ? 200 : 403,key);
     process.env[key] = previous;
   }
   configure();
   assert.equal(route().status,403,'other valid QA project');
 });
 
+test('reviewer routes and model writes require the pinned preview and generated review namespace', () => {
+  configure();
+  const load=loader();
+  const {mobileQaQueryAllowed}=load('src/lib/mobile-qa-database.ts');
+  const {middleware}=load('middleware.ts');
+  const {newReviewId,reviewActorAllowed}=load('src/lib/mobile-qa-review.ts');
+  const id=newReviewId('job'), quoteId=newReviewId('quote');
+  const job={id,customerId:'qa-customer-a',collection:'QA collection',delivery:'QA delivery',vehicleMake:'QA',vehicleModel:'Sample',
+    running:true,transportType:'ANY',vehiclePhotoPath:null,collectionDate:new Date(),collectionFrom:'09:00',collectionUntil:'17:00'};
+  const quote={id:quoteId,jobId:id,transporterId:'qa-transporter-a',expiresAt:null,pricePence:4500,
+    proposedCollectionDate:null,proposedCollectionFrom:null,proposedCollectionUntil:null,dateNegotiationStatus:'ORIGINAL'};
+  assert.equal(mobileQaQueryAllowed('TransportJob','create',{data:job}),false);
+  Object.assign(process.env,{MOBILE_QA_DATABASE_PROJECT:'yfgalazccebwspcnprig',POSTGRES_PRISMA_URL:'postgresql://postgres:placeholder@db.yfgalazccebwspcnprig.supabase.co:5432/postgres',
+    VERCEL_ENV:'preview',VERCEL_PROJECT_ID:'prj_r6hYskvSE7iFNJL5c0F7Xxbl0zVK'});
+  for(const [path,method] of [['/api/jobs','POST'],['/api/quotes','POST'],['/api/availability','PATCH'],['/api/bookings/messages','POST'],['/api/bookings/status','PATCH']]) {
+    assert.equal(middleware(request(path,method)).headers.get('x-middleware-next'),'1', path);
+    assert.equal(middleware(request(path,method,{'next-action':'x'})).status,403,path);
+    assert.equal(middleware(request(path,method,{'x-forwarded-host':'other.invalid'})).status,503,path);
+  }
+  assert.equal(mobileQaQueryAllowed('TransportJob','create',{data:job}),true);
+  assert.equal(mobileQaQueryAllowed('TransportJob','create',{data:{...job,customerId:'qa-customer-b'}}),false);
+  assert.equal(mobileQaQueryAllowed('TransportJob','create',{data:{...job,id:'qa-job-active-a'}}),false);
+  assert.equal(mobileQaQueryAllowed('TransportJob','create',{data:{...job,quotes:{create:{}}}}),false);
+  assert.equal(mobileQaQueryAllowed('Quote','create',{data:quote}),true);
+  assert.equal(mobileQaQueryAllowed('Quote','create',{data:{...quote,transporterId:'qa-transporter-b'}}),false);
+  assert.equal(mobileQaQueryAllowed('Quote','create',{data:{...quote,jobId:'qa-job-open-a'}}),false);
+  assert.equal(mobileQaQueryAllowed('Quote','update',{where:{id:'qa-quote-active-a'},data:{status:'WITHDRAWN'}}),false);
+  assert.equal(reviewActorAllowed({id:'qa-customer-a',role:'TRANSPORTER'}),false);
+  assert.equal(reviewActorAllowed({id:'qa-transporter-b',role:'TRANSPORTER'}),false);
+});
 test('QA serves only approved reads and auth changes; all other methods and entry points fail closed', () => {
   configure();
   const {middleware} = loader()('middleware.ts');
@@ -403,4 +468,64 @@ test('a pre-existing photo ID on another booking never reaches storage', async (
     assert.equal(result.status,500);
     assert.equal(uploads,0);
   } finally {console.error=originalError;}
+});
+
+test('Prisma passes generated review jobs, quotes and the parameterised vehicle type to the write guard', async () => {
+  const {PrismaClient}=require('@prisma/client');
+  const load=loader();
+  const {newReviewId,reviewCustomerId,reviewTransporterId}=load('src/lib/mobile-qa-review.ts');
+  const {reviewMarketWriteAllowed}=load('src/lib/mobile-qa-review-market.ts');
+  const accepted=[];
+  const client=new PrismaClient({datasources:{db:{url:'postgresql://user:placeholder@localhost:1/unused'}}});
+  const db=client.$extends({query:{$allOperations:async ({model,operation,args})=>{
+    assert.equal(reviewMarketWriteAllowed(model,operation,args),true,`${model||'raw'}/${operation}`);
+    accepted.push(operation);
+    return model?{id:args.data.id}:1;
+  }}});
+  try{
+    const id=newReviewId('job');
+    const job=await db.transportJob.create({data:{id,customerId:reviewCustomerId,collection:'Test collection',delivery:'Test delivery',
+      vehicleMake:'QA',vehicleModel:'Van',vehiclePhotoPath:null,running:true,transportType:'ANY',collectionDate:new Date(),
+      collectionFrom:'09:00',collectionUntil:'17:00',registration:undefined}});
+    await db.$executeRaw`UPDATE "TransportJob" SET "vehicleType"=${'Van'} WHERE "id"=${job.id}`;
+    await db.quote.create({data:{id:newReviewId('quote'),jobId:id,transporterId:reviewTransporterId,message:undefined,
+      pricePence:12500,expiresAt:null,proposedCollectionDate:null,proposedCollectionFrom:null,proposedCollectionUntil:null,dateNegotiationStatus:'ORIGINAL'}});
+    assert.deepEqual(accepted,['create','$executeRaw','create']);
+  }finally{await client.$disconnect();}
+});
+
+test('review address lookup resolves only sample addresses and never calls the address provider', async () => {
+  configure();
+  const reviewProject='yfgalazccebwspcnprig';
+  Object.assign(process.env,{
+    MOBILE_QA_DATABASE_PROJECT:reviewProject,
+    POSTGRES_PRISMA_URL:`postgresql://postgres:placeholder@db.${reviewProject}.supabase.co:5432/postgres`,
+    VERCEL_ENV:'preview', VERCEL_PROJECT_ID:'prj_r6hYskvSE7iFNJL5c0F7Xxbl0zVK', IDEAL_POSTCODES_API_KEY:'unused'
+  });
+  let user = {id:'qa-customer-a',role:'CUSTOMER'};
+  const load = loader({'./auth':{currentUser:async () => user}});
+  const search = load('src/app/api/address/search/route.ts').GET;
+  const resolve = load('src/app/api/address/resolve/route.ts').GET;
+  const original = globalThis.fetch;
+  globalThis.fetch = async () => {throw new Error('Unexpected address provider call')};
+  try {
+    const matches = await (await search(request('/api/address/search?q=Bristol'))).json();
+    assert.equal(matches.hits.length, 1);
+    const address = await (await resolve(request('/api/address/resolve?id='+matches.hits[0].id))).json();
+    assert.match(address.address, /Fictional.*Bristol/);
+    assert.deepEqual(await (await search(request('/api/address/search?q=unlisted'))).json(),{hits:[]});
+    assert.equal((await resolve(request('/api/address/resolve?id=external'))).status,404);
+    user = {id:'qa-customer-b',role:'CUSTOMER'};
+    assert.equal((await search(request('/api/address/search?q=Bristol'))).status,403);
+  } finally {globalThis.fetch=original}
+});
+
+test('reviews may only be saved for the two reviewers and a generated booking', () => {
+  const allowed = loader()('src/lib/mobile-qa-review-extras.ts').mobileQaReviewExtrasWriteAllowed;
+  const {newReviewId} = loader()('src/lib/mobile-qa-review.ts');
+  const data = {bookingId:newReviewId('booking'),customerId:'qa-customer-a',transporterId:'qa-transporter-a',rating:5,verified:true};
+  for (const update of [{},{body:'Good fictional delivery'}]) assert.ok(allowed('Review','create',{data:{...data,...update}}));
+  for (const update of [{customerId:'qa-customer-b'},{bookingId:'original-booking'},{rating:6},{verified:false},{moderationStatus:'HIDDEN'}]) {
+    assert.equal(allowed('Review','create',{data:{...data,...update}}),false);
+  }
 });

@@ -1,3 +1,5 @@
+import {mobileQaEnabled, reviewRequestAllowed} from '@/lib/mobile-qa-policy';
+import {reviewActorAllowed} from '@/lib/mobile-qa-review';
 import {filterProceeds} from '@/lib/proceeds-filters';
 import {currentUser} from '@/lib/auth';
 import {loadProceeds,proceedsPeriod,inProceedsPeriod,proceedsCsv} from '@/lib/transporter-proceeds';
@@ -8,6 +10,7 @@ export async function GET(request:Request){
  const headers={'Cache-Control':'private, no-store','X-Content-Type-Options':'nosniff'};
  const user=await currentUser();
  if(!user)return new Response('Sign in to download your statement.',{status:401,headers});
+ if(mobileQaEnabled()&&(!reviewRequestAllowed(request.headers)||!reviewActorAllowed(user,'TRANSPORTER')))return new Response('Forbidden',{status:403});
  if(user.role!=='TRANSPORTER')return new Response('Forbidden',{status:403,headers});
  const search=new URL(request.url).searchParams;
  const format=search.get('format');

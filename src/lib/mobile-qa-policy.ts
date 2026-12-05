@@ -1,3 +1,4 @@
+import {isReviewId} from './mobile-qa-review';
 import {qaEvidence, qaEvidenceConfigured} from './mobile-qa-evidence';
 import {mobileQaCheckoutConfigured} from './mobile-qa-checkout';
 
@@ -6,6 +7,7 @@ export const MOBILE_QA_ORIGIN = 'https://qa.moveamotor.co.uk';
 export const MOBILE_QA_HOST = 'qa.moveamotor.co.uk';
 export const MOBILE_QA_NOTICE = 'Test environment — fake accounts and deliveries only. Payments, email, uploads and marketplace changes are disabled.';
 export function mobileQaNotice() {
+  if (reviewEnvironmentConfigured()) return 'This action is unavailable in the test app. The reviewer accounts can use fictional bookings and simulated payments.';
   if (mobileQaCheckoutConfigured()) return 'Test environment — fake accounts and deliveries only. Use a Stripe test card for the £1.10 checkout.' +
     (qaEvidenceConfigured() ? ' The booking photo check saves one test image.' : '');
 
@@ -34,6 +36,42 @@ export function mobileQaHostAllowed(headers: Pick<Headers, 'get'>) {
   return headers.get('host') === MOBILE_QA_HOST &&
     (!headers.get('x-forwarded-host') || headers.get('x-forwarded-host') === MOBILE_QA_HOST) &&
     (!headers.get('x-forwarded-proto') || headers.get('x-forwarded-proto') === 'https');
+}
+
+// Review writes are confined to the dedicated preview and its isolated database.
+export function reviewEnvironmentConfigured() {
+  return mobileQaConfigurationValid() && process.env.MOBILE_QA_DATABASE_PROJECT === qaEvidence.project &&
+    process.env.VERCEL_ENV === 'preview' && process.env.VERCEL_PROJECT_ID === 'prj_r6hYskvSE7iFNJL5c0F7Xxbl0zVK';
+}
+export function reviewRequestAllowed(headers: Pick<Headers, 'get'>) {
+  return reviewEnvironmentConfigured() && mobileQaHostAllowed(headers);
+}
+
+const reviewerRequests = new Set([
+  'GET /api/customer/payments/download', 'GET /api/transporter/proceeds/export', 'POST /api/reviews',
+  'GET /api/address/search', 'GET /api/address/resolve',
+  'GET /api/jobs/locations', 'POST /api/jobs/radius',
+  'POST /api/jobs', 'PATCH /api/jobs/cancel', 'POST /api/quotes', 'DELETE /api/quotes',
+  'PATCH /api/quotes/date-negotiation', 'POST /api/bookings',
+  'GET /api/availability/authorise', 'HEAD /api/availability/authorise', 'POST /api/availability/authorise',
+  'PATCH /api/availability', 'POST /api/bookings/messages', 'PATCH /api/bookings/messages',
+  'DELETE /api/bookings/messages', 'PATCH /api/bookings/status', 'PATCH /api/bookings/confirm-delivery',
+  ...['collection','delivery'].flatMap(kind => ['GET','HEAD','POST'].map(method => `${method} /api/bookings/proof-of-${kind}`)),
+]);
+function reviewRouteAllowed(method: string, path: string) {
+  if (reviewerRequests.has(`${method} ${path}`)) return true;
+  const read = method === 'GET' || method === 'HEAD';
+  const parts = path.split('/');
+  if (read && parts.length === 5 && parts[1] === 'api' && parts[2] === 'bookings' && parts[4] === 'map-areas') {
+    return isReviewId(parts[3], 'booking');
+  }
+  if (parts.length === 5 && parts[1] === 'api' && parts[2] === 'jobs' && parts[4] === 'photo') {
+    return (read || method === 'PATCH') && isReviewId(parts[3], 'job');
+  }
+  if (read && parts.length === 5 && parts[1] === 'api' && parts[2] === 'messages' && parts[3] === 'attachments') {
+    return isReviewId(parts[4], 'attachment');
+  }
+  return read && parts.length === 4 && parts[1] === 'api' && parts[2] === 'evidence' && isReviewId(parts[3], 'proof');
 }
 
 const reads = new Set([
@@ -77,6 +115,7 @@ export function mobileQaRequestDecision(request: {url: string; method: string; h
   if (request.headers.get('next-action') !== null) return {status: 403, error: mobileQaNotice()};
   if (qaEvidenceConfigured() && ((method === 'POST' && path === '/api/bookings/evidence') ||
     (['GET', 'HEAD'].includes(method) && path === `/api/evidence/${qaEvidence.id}`))) return null;
+  if (reviewEnvironmentConfigured() && reviewRouteAllowed(method, path)) return null;
   if (writes.has(`${method} ${path}`)) return null;
   if (checkoutRoutes.has(`${method} ${path}`) && mobileQaCheckoutConfigured()) return null;
   if (method === 'GET' || method === 'HEAD') {

@@ -1,3 +1,4 @@
+import {reviewDeliveryDenied,reviewDeliveryEnvironment,reviewDeliveryPair,saveReviewProof} from '@/lib/mobile-qa-review-delivery';
 import {NextResponse} from 'next/server';
 import {prisma} from '@/lib/prisma';
 import {currentUser} from '@/lib/auth';
@@ -25,6 +26,7 @@ export async function GET(r:Request){
  const u=await currentUser();if(!u)return NextResponse.json({error:'Authentication required'},{status:401});
  const bookingId=new URL(r.url).searchParams.get('bookingId')||'';
  if(!bookingId)return NextResponse.json({error:'Booking is required'},{status:400});
+ if(reviewDeliveryDenied(r,u,bookingId))return NextResponse.json({error:'Review booking required'},{status:403});
  const booking=await prisma.booking.findUnique({where:{id:bookingId},select:{id:true,customerId:true,transporterId:true,status:true}});
  if(!booking)return NextResponse.json({error:'Booking not found'},{status:404});
  if(u.role!=='ADMIN'&&u.id!==booking.customerId&&u.id!==booking.transporterId)return NextResponse.json({error:'Access denied'},{status:403});
@@ -57,8 +59,10 @@ export async function POST(r:Request){
  if(parsedLocation.error)return NextResponse.json({error:parsedLocation.error},{status:400});
  const deliveryLocation=parsedLocation.location;
 
+ if(reviewDeliveryDenied(r,u,bookingId))return NextResponse.json({error:'Review booking required'},{status:403});
  const booking=await prisma.booking.findFirst({where:{id:bookingId,transporterId:u.id},include:{payment:true,job:true,customer:{select:{name:true,email:true}}}});
  if(!booking)return NextResponse.json({error:'Booking not found'},{status:404});
+ if(reviewDeliveryEnvironment()&&!reviewDeliveryPair(booking))return NextResponse.json({error:'Review booking required'},{status:403});
  const existing=await prisma.$queryRaw<Array<{podSubmittedAt:Date|null}>>`SELECT "podSubmittedAt" FROM "Booking" WHERE "id"=${booking.id}`;
  if(booking.status==='DELIVERED'&&existing[0]?.podSubmittedAt)return NextResponse.json({ok:true,submittedAt:existing[0].podSubmittedAt,alreadyCompleted:true});
  if(!['IN_TRANSIT','ARRIVING_SOON'].includes(booking.status))return NextResponse.json({error:'Proof of delivery can only be submitted when the vehicle is in transit or arriving soon'},{status:400});
@@ -69,6 +73,7 @@ export async function POST(r:Request){
  const photoValidations=[] as {file:File,extension:string}[];
  for(const photo of photos){const v=await validateEvidenceFile(photo);if(!v.ok)return NextResponse.json({error:`Delivery photo: ${v.error}`},{status:400});photoValidations.push({file:photo,extension:v.extension});}
 
+ if(reviewDeliveryEnvironment())return saveReviewProof(bookingId,{type:'DELIVERY',recipientName,notes,location:deliveryLocation},photos,signature);
  try{
   const uploadedPhotos=[] as string[];
   for(const item of photoValidations){const path=createEvidenceStoragePath(booking.id,u.id,item.extension);await uploadEvidenceFile(path,item.file);uploadedPhotos.push(path);}

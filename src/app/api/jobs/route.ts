@@ -1,3 +1,5 @@
+import {mobileQaEnabled, reviewRequestAllowed} from '@/lib/mobile-qa-policy';
+import {newReviewId, newReviewVehiclePhotoPath, reviewActorAllowed} from '@/lib/mobile-qa-review';
 import {validateCollectionWindow} from '@/lib/availability-time';
 import {vehicleTypes} from '@/lib/vehicle-types';
 import {transportTypeValues} from '@/lib/transport-types';
@@ -20,17 +22,26 @@ const S=z.object({vehiclePhoto:z.string().max(1_200_100).optional(),collection:z
 export async function POST(r:Request){
  const u=await currentUser();
  if(!u||u.role!=='CUSTOMER')return NextResponse.json({error:'Customer login required'},{status:403});
+ const review=mobileQaEnabled();
+ if(review&&(!reviewRequestAllowed(r.headers)||!reviewActorAllowed(u,'CUSTOMER')))return NextResponse.json({error:'Customer reviewer access required'},{status:403});
  const parsed=S.safeParse(await r.json());
  if(!parsed.success)return NextResponse.json({error:parsed.error.issues[0]?.message||'Please check the request details and try again.'},{status:400});
  const d=parsed.data;
  let window;try{window=validateCollectionWindow(d.collectionDate,d.collectionFrom,d.collectionUntil)}catch(e){return NextResponse.json({error:e instanceof Error?e.message:'Invalid collection window'},{status:400})}
  const {vehicleType,vehiclePhoto,...jobData}=d;
  let photo;try{photo=await decodeVehiclePhoto(vehiclePhoto)}catch(error){return NextResponse.json({error:error instanceof Error?error.message:'Invalid vehicle photo'},{status:400})}
- const vehiclePhotoPath=photo?createVehiclePhotoPath(u.id,photo.extension):null;
+ const reviewId=review?newReviewId('job'):null;
+ const vehiclePhotoPath=photo?(reviewId?newReviewVehiclePhotoPath(reviewId,photo.extension):createVehiclePhotoPath(u.id,photo.extension)):null;
+ if(review && (d.collection.length>1000 || d.delivery.length>1000 || d.vehicleMake.length>200 || d.vehicleModel.length>200 || (d.registration?.length??0)>100))return NextResponse.json({error:'Please shorten the address or vehicle details.'},{status:400});
  if(photo&&vehiclePhotoPath){try{await uploadVehiclePhoto(vehiclePhotoPath,photo.file)}catch{return NextResponse.json({error:'The vehicle photo could not be uploaded. Your request has not been created. Please try again.'},{status:502})}}
  let job;
- try{job=await prisma.transportJob.create({data:{...jobData,vehiclePhotoPath,collectionFrom:window.collectionFrom,collectionUntil:window.collectionUntil,customerId:u.id}})}catch(error){if(vehiclePhotoPath)await removeVehiclePhoto(vehiclePhotoPath).catch(()=>{});throw error}
- await prisma.$executeRaw`UPDATE "TransportJob" SET "vehicleType"=${vehicleType} WHERE "id"=${job.id}`;
+ try{
+  job=await prisma.$transaction(async tx=>{
+   const created=await tx.transportJob.create({data:{...jobData,...(reviewId?{id:reviewId}:{}),vehiclePhotoPath,collectionFrom:window.collectionFrom,collectionUntil:window.collectionUntil,customerId:u.id}});
+   await tx.$executeRaw`UPDATE "TransportJob" SET "vehicleType"=${vehicleType} WHERE "id"=${created.id}`;
+   return created;
+  });
+ }catch(error){if(vehiclePhotoPath)await removeVehiclePhoto(vehiclePhotoPath).catch(()=>{});throw error}
 
  // New-job emails are grouped by the daily digest worker.
 
@@ -46,7 +57,7 @@ export async function GET(){
  const now=new Date();
  // Hide only this transporter's live offers; withdrawn/expired offers can be quoted again.
  const ownLiveQuote={transporterId:u.id,status:'PENDING' as const,OR:[{expiresAt:null},{expiresAt:{gt:now}}]};
- const jobs=await prisma.transportJob.findMany({where:{...openQuoteRequestsWhere(now),...(u.role==='TRANSPORTER'?{quotes:{none:ownLiveQuote}}:{})},include:{_count:{select:{quotes:{where:{status:{not:'WITHDRAWN'}}}}},quotes:{where:u.role==='TRANSPORTER'?ownLiveQuote:undefined,select:{id:true,pricePence:true,status:true,expiresAt:true,transporterId:true,proposedCollectionDate:true,proposedCollectionFrom:true,proposedCollectionUntil:true,dateNegotiationStatus:true,message:true}},customer:{select:{name:true}}},orderBy:{createdAt:'desc'}});
+ const jobs=await prisma.transportJob.findMany({where:{...openQuoteRequestsWhere(now),...(mobileQaEnabled()&&!reviewActorAllowed(u,'TRANSPORTER')?{NOT:{id:{startsWith:'qarev-job-'}}}:{}),...(u.role==='TRANSPORTER'?{quotes:{none:ownLiveQuote}}:{})},include:{_count:{select:{quotes:{where:{status:{not:'WITHDRAWN'}}}}},quotes:{where:u.role==='TRANSPORTER'?ownLiveQuote:undefined,select:{id:true,pricePence:true,status:true,expiresAt:true,transporterId:true,proposedCollectionDate:true,proposedCollectionFrom:true,proposedCollectionUntil:true,dateNegotiationStatus:true,message:true}},customer:{select:{name:true}}},orderBy:{createdAt:'desc'}});
  const ids=jobs.map(j=>j.id);
  const rows=ids.length?await prisma.$queryRawUnsafe<Array<{id:string;vehicleType:string|null}>>(`SELECT "id", "vehicleType" FROM "TransportJob" WHERE "id" IN (${ids.map((_,i)=>`$${i+1}`).join(',')})`,...ids):[];
  const types=new Map(rows.map(r=>[r.id,r.vehicleType]));

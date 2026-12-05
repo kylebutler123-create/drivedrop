@@ -43,6 +43,14 @@ export async function assertNoReservation(tx:Tx,jobId:string,now=new Date()){
  await closeExpired(tx,jobId,now);
  if(await tx.availabilityRequest.findFirst({where:{jobId,activeJobId:jobId}}))throw new AvailabilityError('Finish or withdraw the current confirmation request before changing this quote or collection date');
 }
+export function quoteCollectionWindow(q:Awaited<ReturnType<typeof eligibleQuote>>,window?:{collectionFrom?:string;collectionUntil?:string},now=new Date()){
+  const date=q.dateNegotiationStatus==='ACCEPTED'&&q.proposedCollectionDate?q.proposedCollectionDate:q.job.collectionDate;
+  const windowChanged=calendarDate(date)!==calendarDate(q.job.collectionDate);
+  const agreedWindow=q.dateNegotiationStatus==='ACCEPTED'&&q.proposedCollectionFrom&&q.proposedCollectionUntil;
+  const from=window?.collectionFrom||(agreedWindow?q.proposedCollectionFrom:windowChanged?null:q.job.collectionFrom),until=window?.collectionUntil||(agreedWindow?q.proposedCollectionUntil:windowChanged?null:q.job.collectionUntil);
+  validateCollectionWindow(date,from,until,now);
+  return {date,from,until};
+}
 export async function selectQuote(actor:BookingActor,quoteId:string,window?:{collectionFrom?:string;collectionUntil?:string}){
  if(actor.role!=='CUSTOMER'||actor.accountStatus==='SUSPENDED'||actor.accountStatus==='DELETED')throw new AvailabilityError('Customer login required');
  const fixture=checkoutFixtureForCustomer(actor,quoteId,'quote');
@@ -59,11 +67,7 @@ export async function selectQuote(actor:BookingActor,quoteId:string,window?:{col
   if(current){if(current.quoteId===q.id)return {request:current,created:false};throw new AvailabilityError('You already have a confirmation request for this job. Withdraw it before choosing another quote.');}
   const prior=await tx.booking.findUnique({where:{jobId:q.jobId}});
   if(prior&&prior.status!=='CANCELLED')throw new AvailabilityError('This job already has a booking');
-  const date=q.dateNegotiationStatus==='ACCEPTED'&&q.proposedCollectionDate?q.proposedCollectionDate:q.job.collectionDate;
-  const windowChanged=calendarDate(date)!==calendarDate(q.job.collectionDate);
-  const agreedWindow=q.dateNegotiationStatus==='ACCEPTED'&&q.proposedCollectionFrom&&q.proposedCollectionUntil;
-  const from=window?.collectionFrom||(agreedWindow?q.proposedCollectionFrom:windowChanged?null:q.job.collectionFrom),until=window?.collectionUntil||(agreedWindow?q.proposedCollectionUntil:windowChanged?null:q.job.collectionUntil);
-  validateCollectionWindow(date,from,until,now);
+  const {date,from,until}=quoteCollectionWindow(q,window,now);
   assertNewCheckoutAllowed(fixture);
   const provider=authorisationProvider(fixture);
   const request=await tx.availabilityRequest.create({data:{...(fixture?{id:fixture.requestId}:{}),status:'AWAITING_AUTHORISATION',paymentProvider:provider,paymentEnvironment:paymentEnvironment(),paymentState:'PENDING',authorisedAmountPence:calculateCustomerPrice(q.pricePence).customerTotalPence,jobId:q.jobId,quoteId:q.id,customerId:actor.id,transporterId:q.transporterId,activeJobId:q.jobId,pricePence:q.pricePence,collectionDate:date,collectionFrom:from,collectionUntil:until,respondBy:confirmationDeadline(date,until,now,q.expiresAt)}});
@@ -73,7 +77,7 @@ export async function selectQuote(actor:BookingActor,quoteId:string,window?:{col
  return result;
 }
 // Called only after verified capture, under the job lock. Safe for webhook/request retries.
-export async function createCapturedBooking(tx:Tx,r:any,providerReference:string,actorId:string){
+export async function createCapturedBooking(tx:Tx,r:any,providerReference:string,actorId:string,reviewIds?:{bookingId:string;paymentId:string}){
   if(r.status==='BOOKED'&&r.bookingId)return {booking:await tx.booking.findUniqueOrThrow({where:{id:r.bookingId},include:{payment:true}}),request:r,created:false};
   if(r.status!=='CAPTURING'||!r.confirmedAt)throw new AvailabilityError('Transporter confirmation is required before capture');
   const previous=await tx.booking.findUnique({where:{jobId:r.jobId},include:{job:true,quote:true}});
@@ -90,7 +94,7 @@ export async function createCapturedBooking(tx:Tx,r:any,providerReference:string
   const total=r.authorisedAmountPence;
   if(!total||total<r.pricePence)throw new Error('Authorised amount missing');
   const finance={transportValuePence:total,depositPence:total,platformFeePence:total-r.pricePence,transporterProceedsPence:r.pricePence,remainingBalancePence:0};
-  const booking=await tx.booking.create({data:{jobId:r.jobId,quoteId:r.quoteId,customerId:r.customerId,transporterId:r.transporterId,agreedPricePence:r.pricePence,status:'CONFIRMED',payment:{create:{...finance,status:'PAID',paidPence:finance.transportValuePence,provider:r.paymentProvider,providerReference}}},include:{payment:true}});
+  const booking=await tx.booking.create({data:{...(reviewIds&&{id:reviewIds.bookingId}),jobId:r.jobId,quoteId:r.quoteId,customerId:r.customerId,transporterId:r.transporterId,agreedPricePence:r.pricePence,status:'CONFIRMED',payment:{create:{...(reviewIds&&{id:reviewIds.paymentId}),...finance,status:'PAID',paidPence:finance.transportValuePence,provider:r.paymentProvider,providerReference}}},include:{payment:true}});
   await tx.financeEvent.create({data:{paymentId:booking.payment!.id,type:'PAYMENT_CAPTURED',amountPence:finance.transportValuePence,actorId,note:'Authorised payment captured on transporter confirmation'}});
   await tx.quote.update({where:{id:r.quoteId},data:{status:'ACCEPTED'}});
   await tx.quote.updateMany({where:{jobId:r.jobId,id:{not:r.quoteId},status:'PENDING'},data:{status:'DECLINED'}});

@@ -1,3 +1,5 @@
+import {mobileQaEnabled, reviewRequestAllowed} from '@/lib/mobile-qa-policy';
+import {reviewActorAllowed} from '@/lib/mobile-qa-review';
 import {currentUser} from '@/lib/auth';
 import {customerPayments} from '@/lib/customer-payment-data';
 import {filterPayments,paymentCsv,paymentLabel,paymentStatuses} from '@/lib/customer-payments';
@@ -9,6 +11,7 @@ const privateHeaders={'Cache-Control':'private, no-store, max-age=0','X-Content-
 export async function GET(request:Request){
  const user=await currentUser();
  if(!user)return Response.json({error:'Please sign in.'},{status:401,headers:privateHeaders});
+ if(mobileQaEnabled()&&(!reviewRequestAllowed(request.headers)||!reviewActorAllowed(user,'CUSTOMER')))return new Response('Forbidden',{status:403});
  if(user.role!=='CUSTOMER')return Response.json({error:'Customer access required.'},{status:403,headers:privateHeaders});
  const params=new URL(request.url).searchParams;
  const format=params.get('format')||'pdf',bookingId=params.get('bookingId')||undefined;

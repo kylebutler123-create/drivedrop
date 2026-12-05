@@ -1,7 +1,10 @@
 import {NextRequest,NextResponse} from 'next/server';
+import {reviewerAddressResponse} from '@/lib/mobile-qa-address';
 
 // Fresh preview trigger after recreating the branch-scoped Preview API key.
 export async function GET(req:NextRequest){
+  const reviewerResponse = await reviewerAddressResponse(req, 'search');
+  if (reviewerResponse) return reviewerResponse;
   const q=req.nextUrl.searchParams.get('q')?.trim();
   if(!q||q.length<3)return NextResponse.json({hits:[]});
   const key=process.env.IDEAL_POSTCODES_API_KEY;

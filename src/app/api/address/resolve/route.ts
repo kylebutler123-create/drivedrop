@@ -1,6 +1,9 @@
 import {NextRequest,NextResponse} from 'next/server';
+import {reviewerAddressResponse} from '@/lib/mobile-qa-address';
 
 export async function GET(req:NextRequest){
+  const reviewerResponse = await reviewerAddressResponse(req, 'resolve');
+  if (reviewerResponse) return reviewerResponse;
   const id=req.nextUrl.searchParams.get('id')?.trim();
   if(!id)return NextResponse.json({error:'Address id required'},{status:400});
   const key=process.env.IDEAL_POSTCODES_API_KEY;

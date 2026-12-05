@@ -2,6 +2,7 @@
 
 import {useEffect, useRef, useState} from 'react';
 import type {DeliveryMapAreas} from '@/lib/delivery-map-areas';
+import {isReviewId} from '@/lib/mobile-qa-review';
 import DeliveryAreaMap from './DeliveryAreaMap';
 import '../mobile-delivery-map.css';
 
@@ -31,12 +32,12 @@ export default function MobileDeliveryMap({id, collection = '', delivery = ''}: 
       // The preview key is restricted to the stable Git branch hostname.
       const hostAllowed = process.env.NEXT_PUBLIC_VERCEL_ENV !== 'preview' ||
         window.location.hostname === process.env.NEXT_PUBLIC_VERCEL_BRANCH_URL;
-      setProvider(embedKey && hostAllowed ? 'google' : 'areas');
+      setProvider(embedKey && hostAllowed && !isReviewId(id,'booking') ? 'google' : 'areas');
       observer.disconnect();
     });
     observer.observe(section);
     return () => {measure.disconnect(); observer.disconnect();};
-  }, [complete]);
+  }, [complete,id]);
 
   useEffect(() => {
     if (provider !== 'areas' || !complete) return;

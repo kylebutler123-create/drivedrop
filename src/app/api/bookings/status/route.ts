@@ -1,3 +1,4 @@
+import {reviewDeliveryDenied,reviewDeliveryEnvironment,reviewDeliveryPair} from '@/lib/mobile-qa-review-delivery';
 import {lockJob} from '@/lib/availability';
 import { NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
@@ -16,11 +17,13 @@ export async function PATCH(r:Request){
   const u=await currentUser();
   if(!u||!['TRANSPORTER','ADMIN'].includes(u.role)) return NextResponse.json({error:'Transporter or admin login required'},{status:403});
   const d=S.parse(await r.json());
+  if(reviewDeliveryDenied(r,u,d.bookingId))return NextResponse.json({error:'Review booking required'},{status:403});
   if(d.status==='DELIVERED')return NextResponse.json({error:'Complete the Proof of Delivery form to finish this delivery.'},{status:400});
   try{
     const result=await prisma.$transaction(async (tx: any)=>{
       const initial=await tx.booking.findUniqueOrThrow({where:{id:d.bookingId},select:{jobId:true}});await lockJob(tx,initial.jobId);
       const b=await tx.booking.findUniqueOrThrow({where:{id:d.bookingId},include:{payment:true,job:true,customer:{select:{name:true,email:true}},transporter:{select:{name:true}}}});
+      if(reviewDeliveryEnvironment()&&!reviewDeliveryPair(b))throw new Error('Review booking required');
       if(u.role==='TRANSPORTER'&&b.transporterId!==u.id) throw new Error('Forbidden');
       if(!allowed[b.status]?.includes(d.status)) throw new Error(`Cannot move booking from ${b.status} to ${d.status}`);
       if(d.status==='CANCELLED'&&u.role==='TRANSPORTER'){
@@ -53,6 +56,7 @@ export async function PATCH(r:Request){
       }
       return {booking,event,before:b,cancellationFeeCreated,automaticRefundPence};
     });
+    if(reviewDeliveryEnvironment())return NextResponse.json({booking:result.booking,event:result.event});
     const b=result.before;
     const vehicle=[b.job.vehicleYear,b.job.vehicleMake,b.job.vehicleModel].filter(Boolean).join(' ').replace(/\s+/g,' ').trim()||'vehicle';
     const transporter=b.transporter?.name?.trim()||'your transporter';

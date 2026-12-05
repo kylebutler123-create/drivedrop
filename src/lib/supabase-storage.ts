@@ -3,6 +3,8 @@ import { StorageClient } from '@supabase/storage-js';
 import { MAX_VERIFICATION_UPLOAD_SIZE } from './verification-file-policy';
 import {assertMobileQaServiceDisabled, mobileQaConfigurationValid, mobileQaEnabled, MOBILE_QA_ORIGIN} from './mobile-qa-policy';
 
+import {reviewVehiclePhotoPathValid} from './mobile-qa-review';
+import {reviewEnvironmentConfigured} from './mobile-qa-policy';
 import {qaEvidence, qaEvidenceConfigured} from './mobile-qa-evidence';
 
 export const VERIFICATION_BUCKET = 'transporter-verification';
@@ -126,10 +128,38 @@ export async function uploadMessageImage(path:string,file:File){return upload(ME
 export async function downloadMessageImage(path:string){return download(MESSAGE_BUCKET,path)}
 export function validateVehiclePhoto(file:File){return validateWithSignature(file,messageTypes,MAX_VEHICLE_PHOTO_SIZE,'JPG/JPEG, PNG and WebP image')}
 export function createVehiclePhotoPath(userId:string,extension:string){return `${userId}/${randomUUID()}.${extension}`}
-export async function uploadVehiclePhoto(path:string,file:File){return upload(VEHICLE_PHOTO_BUCKET,path,file)}
-export async function downloadVehiclePhoto(path:string){return download(VEHICLE_PHOTO_BUCKET,path)}
-export async function removeVehiclePhoto(path:string){return remove(VEHICLE_PHOTO_BUCKET,path)}
-
+function reviewVehicleStorage(path: string) {
+  if (!mobileQaEnabled() && process.env.NEXT_PUBLIC_APP_URL !== MOBILE_QA_ORIGIN) return undefined;
+  if (!reviewEnvironmentConfigured() || !qaEvidenceConfigured() || !reviewVehiclePhotoPathValid(path)) {
+    throw new Error('Vehicle photo storage is disabled outside the reviewer fixture.');
+  }
+  return {url: process.env.MOBILE_QA_EVIDENCE_STORAGE_URL!, serviceRoleKey: process.env.MOBILE_QA_EVIDENCE_STORAGE_KEY!};
+}
+export async function uploadVehiclePhoto(path:string,file:File){
+  const storage = reviewVehicleStorage(path);
+  if (!storage) return upload(VEHICLE_PHOTO_BUCKET,path,file);
+  const response = await fetch(`${storage.url}/storage/v1/bucket/${EVIDENCE_BUCKET}`, {
+    headers:storageHeaders(storage), cache:'no-store', redirect:'error', signal:AbortSignal.timeout(4000),
+  });
+  const bucket = response.ok && await response.json();
+  if (!bucket || bucket.id !== EVIDENCE_BUCKET || bucket.public !== false || file.size > MAX_VEHICLE_PHOTO_SIZE) {
+    throw new Error('Private review photo storage is unavailable.');
+  }
+  return upload(EVIDENCE_BUCKET,path,file,storage);
+}
+export async function downloadVehiclePhoto(path:string){
+  const storage = reviewVehicleStorage(path);
+  return storage ? download(EVIDENCE_BUCKET,path,storage) : download(VEHICLE_PHOTO_BUCKET,path);
+}
+export async function removeVehiclePhoto(path:string){
+  const storage = reviewVehicleStorage(path);
+  if (!storage) return remove(VEHICLE_PHOTO_BUCKET,path);
+  const response = await fetch(`${storage.url}/storage/v1/object/${EVIDENCE_BUCKET}`, {
+    method:'DELETE', headers:{...storageHeaders(storage),'Content-Type':'application/json'},
+    body:JSON.stringify({prefixes:[path]}), redirect:'error', signal:AbortSignal.timeout(4000),
+  });
+  if (!response.ok) throw new Error('Unable to remove the review vehicle photo.');
+}
 export function validateProfileImage(file:File){return validateWithSignature(file,profileTypes,MAX_PROFILE_FILE_SIZE,'JPG/JPEG, PNG and WebP image')}
 export type ProfileImageKind='logo'|'transporter'|'truck';
 export function createProfileStoragePath(userId:string,kind:ProfileImageKind,extension:string){return `${userId}/${kind}/${randomUUID()}.${extension}`}

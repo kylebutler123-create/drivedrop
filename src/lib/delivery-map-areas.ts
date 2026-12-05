@@ -1,7 +1,7 @@
 import {collectionPostcode, formatPostcode, postcodePoint, pointSchema, resolveJobOrigin, searchJobLocations} from './job-locations';
 
 export type DeliveryMapArea = {lat: number; lon: number; label: string};
-export type DeliveryMapAreas = {collection: DeliveryMapArea; delivery: DeliveryMapArea};
+export type DeliveryMapAreas = {collection: DeliveryMapArea; delivery: DeliveryMapArea; schematic?: boolean};
 
 type LocationRow = {latitude: number | null; longitude: number | null};
 const postcodeDistrict = /\b([A-Z]{1,2}\d[A-Z\d]?)\s*$/i;

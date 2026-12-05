@@ -14,6 +14,8 @@ The native layer provides safe-area containment, Android history back, iOS back/
 
 The QA site uses the same website design with fictional data. The supplied customer and transporter fixture passwords are private and must never be committed. A missing or fake vehicle photo in the fixtures is not a replacement card design.
 
+Customer A and Transporter A can run a new booking together on the QA site. Search Bristol and Oxford for sample addresses, submit the request, switch roles to quote, and return to the customer account to authorise the simulated payment. The transporter can confirm, exchange messages, and record collection and delivery. The customer can confirm receipt. Each new request supports a fresh run. The payment is recorded only in the test database.
+
 ## Commands
 
 ```sh

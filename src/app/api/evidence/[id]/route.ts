@@ -1,3 +1,5 @@
+import {isReviewId} from '@/lib/mobile-qa-review';
+import {readReviewProof} from '@/lib/mobile-qa-review-delivery';
 import {NextResponse} from 'next/server';
 import {prisma} from '@/lib/prisma';
 import {currentUser} from '@/lib/auth';
@@ -10,6 +12,7 @@ export async function GET(request:Request,context:{params:Promise<{id:string}>})
   if (!user) return NextResponse.json({error:'Authentication required'},{status:401});
   const {id} = await context.params;
   const qa = mobileQaEnabled() || process.env.NEXT_PUBLIC_APP_URL === MOBILE_QA_ORIGIN;
+  if (qa && isReviewId(id,'proof')) return readReviewProof(request,user,id);
   if (qa && (!mobileQaConfigurationValid() || !mobileQaHostAllowed(request.headers) || !qaEvidenceConfigured() ||
     id !== qaEvidence.id || ![qaEvidence.customerId,qaEvidence.uploaderId].includes(user.id))) {
     return NextResponse.json({error:'Access denied'},{status:403});

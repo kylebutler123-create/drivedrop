@@ -1,6 +1,11 @@
+import {mobileQaReviewExtrasWriteAllowed} from './mobile-qa-review-extras';
+import {reviewMarketWriteAllowed} from './mobile-qa-review-market';
+import {reviewPaymentQueryAllowed} from './mobile-qa-review-payment-policy';
+import {reviewMessageWriteAllowed} from './mobile-qa-review-messages';
+import {qaReviewerDeliveryWriteAllowed} from './mobile-qa-review-delivery-guard';
 import {createHash} from 'node:crypto';
 import {mobileQaCheckoutConfigured, mobileQaCheckoutFixture, mobileQaCheckoutRow} from './mobile-qa-checkout';
-import {mobileQaConfigurationValid, mobileQaEnabled, mobileQaFixtureIds, mobileQaHostAllowed, MOBILE_QA_ORIGIN} from './mobile-qa-policy';
+import {mobileQaConfigurationValid, mobileQaEnabled, reviewEnvironmentConfigured, mobileQaFixtureIds, mobileQaHostAllowed, MOBILE_QA_ORIGIN} from './mobile-qa-policy';
 
 import {qaEvidenceUpsertAllowed} from './mobile-qa-evidence';
 
@@ -50,6 +55,9 @@ function checkoutRequestWriteAllowed(operation: string, args: any) {
 
 export function mobileQaQueryAllowed(model: string | undefined, operation: string, args: any) {
   if (model && readOperations.has(operation)) return true;
+  if (reviewEnvironmentConfigured() && (mobileQaReviewExtrasWriteAllowed(model, operation, args) || reviewMarketWriteAllowed(model, operation, args) ||
+      reviewPaymentQueryAllowed(model, operation, args) || reviewMessageWriteAllowed(model, operation, args) ||
+      qaReviewerDeliveryWriteAllowed(model, operation, args))) return true;
   if (model === 'Evidence' && operation === 'upsert') return qaEvidenceUpsertAllowed(args);
   if (model === 'AvailabilityRequest') return checkoutRequestWriteAllowed(operation, args);
   if (model === 'Session') {
