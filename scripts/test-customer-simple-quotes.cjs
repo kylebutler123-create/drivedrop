@@ -2,7 +2,20 @@ const fs=require('fs'),path=require('path'),assert=require('assert/strict');
 const swc=require('next/dist/build/swc'),React=require('react'),{renderToStaticMarkup}=require('react-dom/server');
 const root=path.resolve(__dirname,'..');
 function load(file){const filename=path.join(root,file),exports={};const code=swc.transformSync(fs.readFileSync(filename,'utf8'),{filename,jsc:{parser:{syntax:'typescript',tsx:file.endsWith('tsx')},target:'es2022',transform:{react:{runtime:'automatic'}}},module:{type:'commonjs'}}).code;new Function('exports','require',code)(exports,id=>id==='@/lib/customer-quote-display'?load('src/lib/customer-quote-display.ts'):id==='@/lib/quote-selection-state'?load('src/lib/quote-selection-state.ts'):id==='next/link'?(({children,...props})=>React.createElement('a',props,children)):require(id));return exports;}
-const {offeredCollection,sortCustomerQuotes}=load('src/lib/customer-quote-display.ts');
+const {offeredCollection,sortCustomerQuotes,compactRouteLabel}=load('src/lib/customer-quote-display.ts');
+for(const [address,label] of [
+ ['Digbeth, Birmingham B5','Birmingham'],
+ ['Redcliffe, Bristol BS1 6AA','Bristol'],
+ ['Digbeth, Birmingham B5 6AA','Birmingham'],
+ ['12 Market Road, Oxford, Oxfordshire, OX1 1AA','OX1 1AA'],
+ ['Yard 7, Oxfordshire OX1 1AA','OX1 1AA'],
+ ['Unit 4, High Street BS1 6AA','BS1 6AA'],
+ ['Unit 4, Unit B1 1AA','B1 1AA'],
+ ['Unit A1','Unit A1'],
+ ['Depot, SW1A 1AA','SW1A 1AA'],
+ ['Bristol','Bristol'],
+ ['Unknown road, rear entrance','Unknown road, rear entrance'],
+]) assert.equal(compactRouteLabel(address),label);
 const job={id:'job',collectionDate:'2026-12-14T00:00:00.000Z',collectionFrom:'09:00',collectionUntil:'12:00'};
 const transporter={id:'t',name:'Business · rating decoration',businessName:'Midlands Vehicle Logistics',averageRating:4.9,reviewCount:86,verificationStatus:'APPROVED'};
 const original={id:'a',status:'PENDING',pricePence:27500,dateNegotiationStatus:'ORIGINAL',transporter};

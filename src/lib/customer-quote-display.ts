@@ -20,3 +20,21 @@ export function sortCustomerQuotes<T extends ScheduleQuote&{id:string;pricePence
   return schedule(a)-schedule(b)||a.pricePence-b.pricePence||a.id.localeCompare(b.id);
  });
 }
+
+// Addresses are saved as free text. Use a simple place written beside its
+// postcode, or the postcode itself when a separate town cannot be identified.
+export function compactRouteLabel(address: string) {
+  const lastPart = address.slice(address.lastIndexOf(',') + 1).trim();
+  const match = /(?:^|\s)(GIR\s?0AA|[A-Z]{1,2}\d[A-Z\d]?(?:\s?\d[A-Z]{2})?)$/i.exec(lastPart);
+  if (!match) return address;
+
+  const place = lastPart.slice(0, match.index).trim();
+  const postcode = match[1].toUpperCase();
+  const simpleName = /^[\p{L}]+(?:[-’'][\p{L}]+)*$/u.test(place);
+  const addressTerm = /shire$|^(?:unit|flat|suite|block|depot|warehouse|building|studio|room|road|street|lane|avenue|drive|court|close|way)$/i;
+  if (simpleName && !addressTerm.test(place)) return place;
+
+  // A bare district can also be a unit or road number in an unstructured line.
+  if (place && !/\d[A-Z]{2}$/.test(postcode) && !address.includes(',')) return address;
+  return postcode;
+}
