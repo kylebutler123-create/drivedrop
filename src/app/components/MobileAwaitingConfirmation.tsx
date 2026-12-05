@@ -1,5 +1,6 @@
 import type {RequestRow} from './AvailabilityPanel';
 import Icon from './ApprovedIcon';
+import {compactRouteLabel} from '@/lib/customer-quote-display';
 import s from './MobileAwaitingConfirmation.module.css';
 
 const collectionDay = new Intl.DateTimeFormat('en-GB', {
@@ -37,9 +38,9 @@ export default function MobileAwaitingConfirmation({request, total, busy, error,
           <span className={s.identity}>
             <span className={s.vehicle}>{[job.vehicleMake, job.vehicleModel].filter(Boolean).join(' ') || 'Vehicle'}</span>
             <span className={s.route}>
-              <span className={s.location}>{collection}</span>
+              <span className={s.location}>{compactRouteLabel(collection)}</span>
               <Icon name="arrow"/><span className={s.srOnly}> to </span>
-              <span className={s.location}>{delivery}</span>
+              <span className={s.location}>{compactRouteLabel(delivery)}</span>
             </span>
           </span>
           <span className={s.price}><strong className={s.amount}>{total}</strong><small>Total price</small></span>
