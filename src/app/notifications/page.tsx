@@ -8,6 +8,11 @@ import '../admin-communication.css';
 import './mobile-notifications.css';
 
 type Notification={id:string;type:string;title:string;body:string;href:string|null;readAt:string|null;createdAt:string};
+const adminMobileIcons:Partial<Record<string,string>>={
+ ADMIN_DISPUTE:'DISPUTE',
+ ADMIN_VERIFICATION:'VERIFICATION',
+ ADMIN_PAYOUT_HELD:'PAYOUT',
+};
 const statementPath=/^\/bookings\/[A-Za-z0-9_-]+\/statement$/;
 const icon=(type:string)=>type==='QUOTE'?'£':type==='BOOKING'?'✓':type==='PAYMENT'?'£':type==='DELIVERY'?'🚗':type==='MESSAGE'?'💬':type==='DISPUTE'?'!':type==='REVIEW'?'★':type==='VERIFICATION'?'🛡️':'🔔';
 const destination=(n:Notification)=>n.type==='QUOTE'?'/customer?view=quotes#quote-requests':n.type==='BOOKING'?'/transporter?view=deliveries':n.type==='PAYMENT'?(n.title==='Payout released'?(n.href?.startsWith('/transporter?view=completed')?n.href:'/transporter?view=completed'):n.href||'/transporter?view=deliveries'):n.type==='DELIVERY'?'/customer?view=bookings':n.type==='MESSAGE'?'/messages':n.type==='VERIFICATION'?null:n.href;
@@ -15,8 +20,7 @@ const tone=(type:string)=>type==='DISPUTE'?'danger':type==='PAYMENT'||type==='QU
 
 export default function NotificationsPage(){
  const homeHref=useSessionHomeHref();
- const[isAdmin,setIsAdmin]=useState(false);
- useEffect(()=>{setIsAdmin(document.body.classList.contains('role-admin'))},[]);
+ const isAdmin=homeHref==='/admin';
  const[items,setItems]=useState<Notification[]>([]),[loading,setLoading]=useState(true),[expanded,setExpanded]=useState<string|null>(null);
  const[desktopAutoRead,setDesktopAutoRead]=useState(false),[readError,setReadError]=useState<string|null>(null);
  const [loadError,setLoadError]=useState(false);
@@ -82,9 +86,17 @@ export default function NotificationsPage(){
   <div className="notificationList">{rows.map(n=>{
    const statementHref = n.type === 'PAYMENT' && n.title === 'Payout released' && n.href && statementPath.test(n.href)
     ? n.href : null;
-   const href=statementHref||destination(n),open=expanded===n.id,isUnread=!n.readAt;
+   const href=statementHref||(isAdmin?(n.href||(n.type==='MESSAGE'?'/messages':null)):destination(n));
+   const open=expanded===n.id,isUnread=!n.readAt;
+   const adminIcon=isAdmin&&adminMobileIcons[n.type];
    const summary=<>
-    <span className="notificationIcon"><span className="notificationLegacyVisual">{icon(n.type)}</span><span className="notificationDesktopVisual"><NotificationDesignIcon type={n.type}/></span></span>
+    <span className="notificationIcon">
+     <span className="notificationLegacyVisual">{icon(n.type)}</span>
+     <span className="notificationDesktopVisual">
+      {adminIcon&&<span className="notificationAdminIcon"><NotificationDesignIcon type={adminIcon}/></span>}
+      <NotificationDesignIcon type={n.type}/>
+     </span>
+    </span>
     <span className="notificationSummaryCopy">
      <span className="notificationMetaLine"><b>{n.title}</b>{isUnread&&<span className="notificationNewBadge">New</span>}</span>
      {statementHref&&<span className="notificationStatementBody">{n.body}</span>}
