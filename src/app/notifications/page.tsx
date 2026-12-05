@@ -1,9 +1,11 @@
 'use client';
 import {useEffect,useMemo,useRef,useState} from 'react';
 import Link from 'next/link';
+import {useSessionHomeHref} from '../components/SessionBoundary';
 import NotificationDesignIcon from '../components/NotificationDesignIcon';
 import '../customer-notifications-polish.css';
 import '../admin-communication.css';
+import './mobile-notifications.css';
 
 type Notification={id:string;type:string;title:string;body:string;href:string|null;readAt:string|null;createdAt:string};
 const statementPath=/^\/bookings\/[A-Za-z0-9_-]+\/statement$/;
@@ -12,10 +14,14 @@ const destination=(n:Notification)=>n.type==='QUOTE'?'/customer?view=quotes#quot
 const tone=(type:string)=>type==='DISPUTE'?'danger':type==='PAYMENT'||type==='QUOTE'?'finance':type==='VERIFICATION'?'compliance':type==='DELIVERY'||type==='BOOKING'?'delivery':'standard';
 
 export default function NotificationsPage(){
+ const homeHref=useSessionHomeHref();
  const[isAdmin,setIsAdmin]=useState(false);
  useEffect(()=>{setIsAdmin(document.body.classList.contains('role-admin'))},[]);
  const[items,setItems]=useState<Notification[]>([]),[loading,setLoading]=useState(true),[expanded,setExpanded]=useState<string|null>(null);
  const[desktopAutoRead,setDesktopAutoRead]=useState(false),[readError,setReadError]=useState<string|null>(null);
+ const [loadError,setLoadError]=useState(false);
+ const [markingAll,setMarkingAll]=useState(false);
+ const lastLoad=useRef(0);
  const marking=useRef(new Set<string>());
  useEffect(()=>{
   const media=window.matchMedia('(min-width:1024px)');
@@ -23,20 +29,52 @@ export default function NotificationsPage(){
   sync();media.addEventListener('change',sync);
   return()=>media.removeEventListener('change',sync);
  },[]);
- async function load(){const r=await fetch('/api/notifications',{cache:'no-store'});if(r.ok){const d=await r.json();setItems(d.notifications||[])}setLoading(false)}
- useEffect(()=>{load();const t=setInterval(load,5000);return()=>clearInterval(t)},[]);
+ async function load(){
+  const request=++lastLoad.current;
+  try{
+   const response=await fetch('/api/notifications',{cache:'no-store'});
+   if(!response.ok)throw new Error('Unable to load notifications');
+   const data=await response.json();
+   if(!Array.isArray(data.notifications))throw new Error('Invalid notification list');
+   if(request===lastLoad.current){setItems(data.notifications);setLoadError(false);}
+  }catch{if(request===lastLoad.current)setLoadError(true);}
+  finally{if(request===lastLoad.current)setLoading(false);}
+ }
+ useEffect(()=>{
+  let active=true;
+  let timer:number|undefined;
+  async function poll(){
+   await load();
+   if(active)timer=window.setTimeout(poll,5000);
+  }
+  void poll();
+  return()=>{active=false;window.clearTimeout(timer);lastLoad.current++;};
+ },[]);
  async function mark(id:string){
   if(marking.current.has(id))return;
   marking.current.add(id);setReadError(null);
   try{
    const response=await fetch('/api/notifications',{method:'PATCH',headers:{'content-type':'application/json'},body:JSON.stringify({id})});
    if(!response.ok)throw new Error('Unable to mark notification');
+   lastLoad.current++;
    setItems(x=>x.map(n=>n.id===id?{...n,readAt:n.readAt||new Date().toISOString()}:n));
    window.dispatchEvent(new Event('drivedrop:notifications-read'));
-  }catch{setReadError('Could not mark the notification as read. Close and reopen it to try again.');}
+  }catch{setReadError('Could not mark this notification as read. Please try again.');}
   finally{marking.current.delete(id);}
  }
- async function markAll(){await fetch('/api/notifications',{method:'PATCH',headers:{'content-type':'application/json'},body:JSON.stringify({all:true})});setItems(x=>x.map(n=>({...n,readAt:n.readAt||new Date().toISOString()})));window.dispatchEvent(new Event('drivedrop:notifications-read'))}
+ async function markAll(){
+  if(markingAll)return;
+  const unreadIds=new Set(items.filter(n=>!n.readAt).map(n=>n.id));
+  setMarkingAll(true);setReadError(null);
+  try{
+   const response=await fetch('/api/notifications',{method:'PATCH',headers:{'content-type':'application/json'},body:JSON.stringify({all:true})});
+   if(!response.ok)throw new Error('Unable to mark all notifications');
+   lastLoad.current++;
+   setItems(x=>x.map(n=>unreadIds.has(n.id)&&!n.readAt?{...n,readAt:new Date().toISOString()}:n));
+   window.dispatchEvent(new Event('drivedrop:notifications-read'));
+  }catch{setReadError('Could not mark all notifications as read. Please try again.');}
+  finally{setMarkingAll(false);}
+ }
  const unread=items.filter(n=>!n.readAt).length;
  const grouped=useMemo(()=>{const now=new Date(),todayKey=now.toDateString();const today:Notification[]=[],earlier:Notification[]=[];items.forEach(n=>(new Date(n.createdAt).toDateString()===todayKey?today:earlier).push(n));return{today,earlier}},[items]);
  const renderGroup=(title:string,rows:Notification[])=><>{rows.length>0&&<section className="notificationGroup">
@@ -66,5 +104,42 @@ export default function NotificationsPage(){
    </article>;
   })}</div>
  </section>}</>;
- return <main className="shell dashboardShell notificationsPage"><Link className="backLink" href="/">← Back</Link><header className="dashboardHero notificationsHero"><div><span className="dashboardEyebrow">Account activity</span><h1>Notifications</h1><p>{isAdmin?'Review booking, payout and account updates.':'Important MoveAMotor updates about quotes, bookings, payments, deliveries, messages and account actions.'}</p></div><div className="adminHeroBadge notificationHeroBadge"><span className="notificationDesktopVisual notificationUnreadIcon"><NotificationDesignIcon type="BELL"/></span><span className="notificationLegacyVisual">Unread</span><strong>{unread}</strong><small className="notificationLegacyVisual">Notification{unread===1?'':'s'}</small><small className="notificationDesktopVisual">Unread notification{unread===1?'':'s'}</small></div></header><div className="notificationToolbar"><div><span className="dashboardEyebrow dark">Activity centre</span><h2>Recent activity</h2></div>{unread>0&&<button className="btn light" onClick={markAll}><span className="notificationDesktopVisual"><NotificationDesignIcon type="CHECK_ALL"/></span>Mark all as read</button>}</div>{readError&&<p className="formNotice errorNotice" role="alert">{readError}</p>}{loading?<div className="dashboardCard">Loading notifications…</div>:items.length===0?<div className="dashboardCard emptyState"><div><span className="notificationLegacyVisual">🔔</span><span className="notificationDesktopVisual"><NotificationDesignIcon type="BELL"/></span></div><h3>No notifications yet</h3><p>Important marketplace activity will appear here.</p></div>:<>{renderGroup('Today',grouped.today)}{renderGroup('Earlier',grouped.earlier)}</>}</main>;
+ return <main className="shell dashboardShell notificationsPage">
+  <Link className="backLink" href={homeHref} replace aria-label="Back to home">
+   <span className="notificationLegacyBack">← Back</span>
+   <span className="notificationBackIcon"><NotificationDesignIcon type="ARROW"/></span>
+  </Link>
+  <header className="dashboardHero notificationsHero">
+   <div>
+    <span className="dashboardEyebrow">Account activity</span>
+    <h1>Notifications</h1>
+    <p>{isAdmin?'Review booking, payout and account updates.':'Important MoveAMotor updates about quotes, bookings, payments, deliveries, messages and account actions.'}</p>
+   </div>
+   <div className="adminHeroBadge notificationHeroBadge">
+    <span className="notificationDesktopVisual notificationUnreadIcon"><NotificationDesignIcon type="BELL"/></span>
+    <span className="notificationLegacyVisual">Unread</span>
+    <strong>{unread}</strong>
+    <small className="notificationLegacyVisual">Notification{unread===1?'':'s'}</small>
+    <small className="notificationDesktopVisual">Unread notification{unread===1?'':'s'}</small>
+   </div>
+  </header>
+  <div className="notificationToolbar">
+   <div className="notificationActivityHeading"><span className="dashboardEyebrow dark">Activity centre</span><h2>Recent activity</h2></div>
+   {!loading&&items.length>0&&<span className="notificationMobileUnread">{unread} unread</span>}
+   {unread>0&&<button type="button" className="btn light" disabled={markingAll} onClick={markAll}>
+    <span className="notificationDesktopVisual"><NotificationDesignIcon type="CHECK_ALL"/></span>Mark all as read
+   </button>}
+  </div>
+  {readError&&<p className="formNotice errorNotice" role="alert">{readError}</p>}
+  {loadError&&<div className="formNotice errorNotice notificationLoadError" role="alert">
+   <span>Could not load notifications.</span>
+   <button type="button" className="textAction" onClick={load}>Try again</button>
+  </div>}
+  {loading?<div className="dashboardCard notificationLoading" role="status">Loading notifications…</div>:
+   items.length>0?<>{renderGroup('Today',grouped.today)}{renderGroup('Earlier',grouped.earlier)}</>:
+   !loadError&&<div className="dashboardCard emptyState">
+    <div><span className="notificationLegacyVisual">🔔</span><span className="notificationDesktopVisual"><NotificationDesignIcon type="BELL"/></span></div>
+    <h3>No notifications yet</h3><p>Important marketplace activity will appear here.</p>
+   </div>}
+ </main>;
 }

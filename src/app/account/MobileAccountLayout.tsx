@@ -13,9 +13,20 @@ import TransporterPhoto from '../components/TransporterPhoto';
 type Section = 'overview' | 'personal' | 'business' | 'payouts' | 'alerts' | 'security';
 const titles: Record<Section, string> = {overview: 'Your account', personal: 'Personal details', business: 'Business & photos', payouts: 'Payout setup', alerts: 'Job email alerts', security: 'Login & security'};
 
-function MenuRow({icon, title, description, onClick, href}: {icon: string; title: string; description: string; onClick?: () => void; href?: string}) {
+type MenuRowProps = {
+  icon: string;
+  title: string;
+  description: string;
+  onClick?: () => void;
+  href?: string;
+  type?: 'button' | 'submit';
+  destructive?: boolean;
+};
+
+function MenuRow({icon, title, description, onClick, href, type = 'button', destructive}: MenuRowProps) {
   const content = <><span className="ddSettingsIcon"><Icon name={icon}/></span><span><strong>{title}</strong><small>{description}</small></span><Icon name="chevronRight"/></>;
-  return href ? <Link className="ddSettingsRow" href={href}>{content}</Link> : <button className="ddSettingsRow" type="button" onClick={onClick}>{content}</button>;
+  const className = destructive ? 'ddSettingsRow ddSettingsRowDanger' : 'ddSettingsRow';
+  return href ? <Link className={className} href={href}>{content}</Link> : <button className={className} type={type} onClick={onClick}>{content}</button>;
 }
 
 /** Presents the existing account editors in mobile sections without duplicating their save flows. */
@@ -53,7 +64,13 @@ export default function MobileAccountLayout({children, className, name, role, st
           {transporter ? <><MenuRow icon="coins" title="Booked proceeds" description="View earnings & payout breakdown" href="/transporter/proceeds"/><MenuRow icon="card" title="Payout setup" description="Manage your payment details" onClick={() => open('payouts')}/><MenuRow icon="bell" title="Job email alerts" description="Your email preferences" onClick={() => open('alerts')}/></> : <MenuRow icon="card" title="Payments & receipts" description="Your transport payment history" href="/payments"/>}
           <MenuRow icon="lock" title="Login & security" description="Email and password" onClick={() => open('security')}/>
         </div></section>
-        <div className="ddAccountFooter"><a href="/help"><Icon name="help"/>Help &amp; support</a><form action="/api/auth/logout" method="post"><button type="submit"><Icon name="out"/>Sign out</button></form><Link className="ddCloseLink" href="/delete-account"><Icon name="trash"/>Delete account</Link></div>
+        <section className="ddSettingsGroup"><h2>Support &amp; account</h2><div>
+          <MenuRow icon="help" title="Help & support" description="FAQs and booking support" href="/help"/>
+          <form action="/api/auth/logout" method="post">
+            <MenuRow icon="out" title="Sign out" description="End this session on this device" type="submit"/>
+          </form>
+          <MenuRow icon="trash" title="Delete account" description="Review permanent account deletion" href="/delete-account" destructive/>
+        </div></section>
       </> : <header className="ddAccountSubheading"><button type="button" onClick={() => open('overview')} aria-label="Back to account"><Icon name="arrow"/></button><h1 ref={heading} tabIndex={-1}>{titles[section]}</h1></header>}
       {section === 'security' && <div className="ddAccountSectionHero ddSecurityHero"><span className="ddSectionAvatar"><AccountIcon name="lock"/></span><div><strong>Manage your sign-in</strong><span>Email and password</span></div></div>}
       {section === 'personal' && <><MobileAccountHero name={name} subtitle={`${transporter ? 'Transporter' : 'Customer'} account`} status={status} avatar={role==='CUSTOMER'?<MobileCustomerPhoto name={name}/>:transporter?<TransporterPhoto initialUrl={transporterPhotoUrl} name={name}/>:undefined}/>{!editing && <>{role==='CUSTOMER'&&mobile&&<CustomerPhotoEditor name={name} mobile/>}<MobilePersonalDetails name={name} role={role} info={info} onEdit={() => setEditing(true)}/></>}</>}

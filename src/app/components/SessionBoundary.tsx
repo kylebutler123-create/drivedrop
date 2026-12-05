@@ -1,6 +1,6 @@
 'use client';
 
-import {useEffect,useState,type ReactNode} from 'react';
+import {createContext,useContext,useEffect,useState,type ReactNode} from 'react';
 import {usePathname,useSearchParams} from 'next/navigation';
 import {dashboardAccount} from '@/lib/dashboard-login';
 
@@ -8,6 +8,12 @@ type Identity={id:string;role:string}|null;
 const privateRoots=['/customer','/transporter','/admin','/account','/messages','/notifications','/payments','/bookings','/app'];
 const isPrivate=(path:string)=>privateRoots.some(root=>path===root||path.startsWith(root+'/'));
 const dashboard=(role:string)=>role==='CUSTOMER'?'/customer':role==='TRANSPORTER'?'/transporter':'/admin';
+
+const SessionHome = createContext('/');
+
+export function useSessionHomeHref() {
+ return useContext(SessionHome);
+}
 
 /** Synchronizes the cached app shell with the server session. APIs still authorize every request. */
 export default function SessionBoundary({user,children}:{user:Identity;children:ReactNode}){
@@ -108,5 +114,6 @@ export default function SessionBoundary({user,children}:{user:Identity;children:
  },[id,role,pathname,query,pageAccount,wrongDashboard]);
 
  // Never mount a dashboard under another account's layout while its session is being checked.
- return leaving||wrongDashboard||(!user&&isPrivate(pathname))?null:<>{children}</>;
+ return leaving||wrongDashboard||(!user&&isPrivate(pathname))?null:
+  <SessionHome.Provider value={role?dashboard(role):'/'}>{children}</SessionHome.Provider>;
 }

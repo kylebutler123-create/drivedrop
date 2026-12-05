@@ -25,7 +25,7 @@ export function PublicIcon({name}:{name:PublicIconName}){
  };
  return <svg className="mpIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{paths[name]}</svg>;
 }
-export function PublicBack({href='/',label='Home'}:{href?:string;label?:string}){return <Link className="mpBack" href={href}><PublicIcon name="back"/>{label}</Link>}
+export function PublicBack({href='/',label='Home',replace=false}:{href?:string;label?:string;replace?:boolean}){return <Link className="mpBack" href={href} replace={replace}><PublicIcon name="back"/>{label}</Link>}
 export function PublicButton({href,children,secondary=false}:{href:string;children:ReactNode;secondary?:boolean}){return <Link className={`mpButton${secondary?' mpSecondary':''}`} href={href}>{children}</Link>}
 export function PublicRow({icon,title,description,href}:{icon:PublicIconName;title:string;description?:string;href?:string}){
  const body=<><span className="mpIconTile"><PublicIcon name={icon}/></span><span><strong>{title}</strong>{description&&<small>{description}</small>}</span>{href&&<PublicIcon name="chevron"/>}</>;

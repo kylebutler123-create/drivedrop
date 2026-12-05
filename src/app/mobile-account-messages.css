@@ -31,16 +31,16 @@
   .ddSettingsGroup h2{font-size:16px;letter-spacing:-.3px;line-height:1.3;margin:0 0 8px;color:#071c43}
   .ddSettingsGroup>div{background:#fff;border:1px solid #e2eaf4;border-radius:13px;padding:0 11px;box-shadow:0 3px 14px #10274904}
   .ddSettingsRow{display:flex;align-items:center;gap:13px;width:100%;min-height:60px;padding:9px 0;border:0;background:none;color:#071c43;text-align:left;text-decoration:none;cursor:pointer}
-  .ddSettingsRow+.ddSettingsRow{border-top:1px solid #edf1f7}
+  .ddSettingsGroup>div>*+*{border-top:1px solid #edf1f7}
+  .ddSettingsGroup form{margin:0}
   .ddSettingsIcon{display:grid;place-items:center;flex:0 0 40px;height:40px;background:#edf4fb;border-radius:12px}
   .ddSettingsIcon svg{width:25px;height:25px}
   .ddSettingsRow>span:nth-child(2){display:grid;gap:4px;flex:1;min-width:0}
   .ddSettingsRow strong{font-size:14px;line-height:1.3;font-weight:700}
   .ddSettingsRow small{font-size:12px;line-height:1.35;color:#506b93}
   .ddSettingsRow>svg{width:17px;height:17px;flex:0 0 17px}
-  .ddAccountFooter{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;column-gap:6px;margin-top:6px}
-  .ddAccountFooter a,.ddAccountFooter button{display:flex;align-items:center;gap:5px;min-height:40px;padding:0;border:0;background:none;font-size:11px;text-decoration:none;color:#0e3b80;cursor:pointer}
-  .ddAccountFooter svg{width:16px;height:16px}.ddAccountFooter form{margin:0}.ddAccountFooter .ddCloseLink{color:#bc1f34}
+  .ddSettingsRowDanger{color:#a82435}
+  .ddSettingsRowDanger .ddSettingsIcon{background:#fff0f1}
   .ddAccountSubheading{display:flex;align-items:center;gap:12px;margin-bottom:20px}
   .ddAccountSubheading button{display:grid;place-items:center;min-width:44px;height:44px;background:white;border:1px solid #e3eaf3;border-radius:12px;color:#071c43;cursor:pointer}
   .ddAccountSubheading svg{width:21px;height:21px;transform:rotate(180deg)}
@@ -118,7 +118,6 @@
   .ddMessagesPage .messageBody{color:#071c43}
   .ddMessagesPage .mine .messageBody{color:#fff}
   .ddMessagesPage .messageDesignIcon{display:block}
-  .ddAccountPage .ddAccountFooter button{font-size:11px}
   .ddMessagesPage .ddInboxTabs button{font-size:14px}
   .ddMessagesPage .messageSender{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
   .ddMessagesPage .messageBody{font-size:15px;line-height:1.5;white-space:pre-wrap;overflow-wrap:anywhere}
@@ -149,5 +148,5 @@
   .ddMessagesPage .messageComposer:not(:has(.messagePictureControl)){grid-template-columns:minmax(0,1fr) 48px}
   .ddMessagesPage .messageComposer:not(:has(.messagePictureControl)) .messageTextField{grid-column:1}
   .ddMessagesPage .messageComposer:not(:has(.messagePictureControl)) .messageComposerActions>.btn{grid-column:2}
-  @media(max-width:350px){.ddAccountIdentity{gap:10px;padding:15px 12px}.ddAccountInitials{flex-basis:51px;height:51px}.ddAccountIdentity strong{font-size:18px}.ddSettingsRow{gap:10px}.ddSettingsIcon{flex-basis:40px;height:40px}.ddSettingsRow strong{font-size:13px}.ddSettingsRow small{font-size:11px}.ddAccountFooter a,.ddAccountFooter button{font-size:10px}.ddMessagesPage .ddConversationCard{grid-template-columns:58px minmax(0,1fr);gap:9px}.ddConversationCard .ddVehiclePhoto,.ddSupportAvatar{width:58px;height:66px}.ddConversationCopy>strong{font-size:14px}.ddConversationTags small{font-size:9px}.ddInboxTabs button{font-size:12px}}
+  @media(max-width:350px){.ddAccountIdentity{gap:10px;padding:15px 12px}.ddAccountInitials{flex-basis:51px;height:51px}.ddAccountIdentity strong{font-size:18px}.ddSettingsRow{gap:10px}.ddSettingsIcon{flex-basis:40px;height:40px}.ddSettingsRow strong{font-size:13px}.ddSettingsRow small{font-size:11px}.ddMessagesPage .ddConversationCard{grid-template-columns:58px minmax(0,1fr);gap:9px}.ddConversationCard .ddVehiclePhoto,.ddSupportAvatar{width:58px;height:66px}.ddConversationCopy>strong{font-size:14px}.ddConversationTags small{font-size:9px}.ddInboxTabs button{font-size:12px}}
 }

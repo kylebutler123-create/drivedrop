@@ -4,7 +4,7 @@ const root=path.resolve(__dirname,'..');
 function load(file,dependencies){
  const filename=path.join(root,file),exports={};
  const {code}=swc.transformSync(fs.readFileSync(filename,'utf8'),{filename,jsc:{parser:{syntax:'typescript',tsx:file.endsWith('.tsx')},transform:{react:{runtime:'automatic'}},target:'es2022'},module:{type:'commonjs'}});
- new Function('exports','require',code)(exports,id=>dependencies[id]||require(id));
+ new Function('exports','require',code)(exports,id=>dependencies[id]||(id.endsWith('.css')?{}:require(id)));
  return exports;
 }
 const devices={first:new Map(),second:new Map()},sessions=new Map();
@@ -69,15 +69,42 @@ const me=load('src/app/api/me/route.ts',{'@/lib/auth':auth});
  }
  assert.equal(dashboardAccount('/transporter/profile/fixture'),null);
  let pathname='/transporter';
- const Boundary=load('src/app/components/SessionBoundary.tsx',{
+ const boundary=load('src/app/components/SessionBoundary.tsx',{
   '@/lib/dashboard-login':routing,
   'next/navigation':{usePathname:()=>pathname,useSearchParams:()=>new URLSearchParams('view=deliveries')},
- }).default;
+ });
+ const Boundary=boundary.default;
  const shell=role=>require('react-dom/server').renderToStaticMarkup(require('react').createElement(Boundary,{user:{id:'fixture',role}},'dashboard content'));
  assert.equal(shell('CUSTOMER'),'','Do not render the transporter dashboard under the customer shell');
  assert.equal(shell('TRANSPORTER'),'dashboard content');
  pathname='/customer';assert.equal(shell('TRANSPORTER'),'');assert.equal(shell('CUSTOMER'),'dashboard content');
  pathname='/transporter/profile/fixture';assert.equal(shell('CUSTOMER'),'dashboard content');
+
+ const {createElement}=require('react');
+ const {renderToStaticMarkup}=require('react-dom/server');
+ const mobileHelp=load('src/app/components/MobilePublicPages.tsx',{
+  './MobilePublicUI':load('src/app/components/MobilePublicUI.tsx',{}),'./SessionBoundary':boundary,
+ }).default;
+ const notifications=load('src/app/notifications/page.tsx',{
+  '../components/NotificationDesignIcon':load('src/app/components/NotificationDesignIcon.tsx',{}),
+  '../components/SessionBoundary':boundary,
+ }).default;
+ function assertBackHome(route,role,expectedHref){
+  pathname=route;
+  const user=role?{id:'fixture',role}:null;
+  const help=route==='/help';
+  const page=help?createElement(mobileHelp,{page:'help',questions:[]}):createElement(notifications);
+  const html=renderToStaticMarkup(createElement(Boundary,{user},page));
+  const backAnchor=(html.match(/<a\b[^>]*>/g)||[]).find(tag=>tag.includes(help?'mpBack':'backLink'));
+  assert.ok(backAnchor,`Missing Back link on ${route} for ${role||'guest'}`);
+  assert.equal(backAnchor.match(/\bhref="([^"]+)"/)?.[1],expectedHref,`Back on ${route} for ${role||'guest'}`);
+ }
+ assertBackHome('/help',null,'/');
+ for(const [role,home] of [['CUSTOMER','/customer'],['TRANSPORTER','/transporter'],['ADMIN','/admin']]){
+  assertBackHome('/help',role,home);
+  assertBackHome('/notifications',role,home);
+ }
+ console.log('PASS: notification and help Back links reach each signed-in dashboard, and public Help returns home.');
  const created=[];
  const hash=await require('bcryptjs').hash('test-password',4);
  const login=load('src/app/api/auth/login/route.ts',{
