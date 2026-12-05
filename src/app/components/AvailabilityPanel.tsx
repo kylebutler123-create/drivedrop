@@ -2,6 +2,7 @@
 import VehiclePhoto from './VehiclePhoto';
 import {openBookingCheckout} from '@/lib/checkout-browser';
 import MobileSelectedQuote from './MobileSelectedQuote';
+import MobileAwaitingConfirmation from './MobileAwaitingConfirmation';
 import {useCallback,useEffect,useRef,useState} from 'react';
 import Link from 'next/link';
 import AlternativeCollectionNotice,{collectionScheduleDiffers} from './AlternativeCollectionNotice';
@@ -45,6 +46,9 @@ function RequestCard({r,customer,refresh,mobileQuote=false}:{r:RequestRow;custom
    if(data.status==='BOOKED'){window.dispatchEvent(new Event('drivedrop-bookings-updated'));window.dispatchEvent(new CustomEvent('drivedrop-availability-booked',{detail:{bookingId:data.bookingId}}));}
    await refresh();
   }catch(e){setError(e instanceof Error?e.message:'Unable to update request')}finally{inFlight.current=false;setBusy(false)}
+ }
+ if(mobileQuote&&customer&&waiting&&!legacy&&r.paymentState==='AUTHORISED'){
+  return <MobileAwaitingConfirmation request={r} total={money(r.pricePence)} busy={busy} error={error} onWithdraw={()=>act('WITHDRAW')}/>;
  }
  if(mobileQuote&&!customer&&!legacy&&(waiting||capturing)){
   return <MobileSelectedQuote request={r} busy={busy} error={error} checked={confirmed} onCheck={setConfirmed} onConfirm={()=>act('CONFIRM')} onDecline={()=>act('DECLINE')} onRefresh={refresh}/>;
