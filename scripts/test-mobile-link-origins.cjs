@@ -129,3 +129,44 @@ test('embedded maps cannot navigate or launch arbitrary external applications', 
     assert.equal(config.embeddedNavigationAllowed(url), false);
   }
 });
+
+
+const production = 'https://moveamotor.co.uk';
+const qa = 'https://qa.moveamotor.co.uk';
+
+test('demo entry appears only on an iOS production sign-in page', () => {
+  const {canEnterDemo} = links();
+  assert.equal(links(qa).canEnterDemo(production + '/login', 'ios'), false);
+  assert.ok(canEnterDemo(production + '/login?account=transporter', 'ios'));
+  assert.equal(canEnterDemo(production + '/login', 'android'), false);
+  for (const url of [qa + '/login', production + '/customer', production + '/login/other',
+    'https://moveamotor.co.uk.example.org/login', 'https://name@moveamotor.co.uk/login']) {
+    assert.equal(canEnterDemo(url, 'ios'), false, url);
+  }
+});
+
+test('demo navigation stays on the isolated website for both roles', () => {
+  const {navigationKind, embeddedNavigationAllowed} = links();
+  for (const path of ['/login', '/app', '/customer', '/transporter', '/api/qa/phone-checks']) {
+    assert.equal(navigationKind(qa + path, 'demo'), 'internal');
+  }
+  for (const url of [production + '/login', 'https://checkout.stripe.com/pay',
+    'https://connect.stripe.com', 'tel:0123456789', 'mailto:support@example.org',
+    'https://qa.moveamotor.co.uk.example.org/login', 'https://qa.moveamotor.co.uk:8443/login',
+    'https://name@qa.moveamotor.co.uk/login', 'http://qa.moveamotor.co.uk/login',
+    'blob:https://qa.moveamotor.co.uk/id', 'about:blank']) {
+    assert.equal(navigationKind(url, 'demo'), 'blocked', url);
+    assert.equal(embeddedNavigationAllowed(url, 'demo'), false, url);
+  }
+  const map = 'https://www.google.com/maps/embed?place=London';
+  assert.ok(embeddedNavigationAllowed(map, 'demo'));
+  assert.equal(navigationKind(map, 'demo'), 'blocked');
+});
+
+test('marketplace navigation preserves checkout and continues to reject arbitrary QA links', () => {
+  const {navigationKind, embeddedNavigationAllowed} = links();
+  assert.equal(navigationKind(production + '/app'), 'internal');
+  assert.equal(navigationKind('https://checkout.stripe.com/pay'), 'external');
+  assert.equal(navigationKind(qa + '/login'), 'blocked');
+  assert.equal(embeddedNavigationAllowed(qa + '/login'), false);
+});
