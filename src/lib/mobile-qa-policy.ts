@@ -52,6 +52,7 @@ export function sharedReviewAccount(userId: string) {
 }
 
 const reviewerRequests = new Set([
+  'PATCH /api/notifications',
   'GET /api/customer/payments/download', 'GET /api/transporter/proceeds/export', 'POST /api/reviews',
   'GET /api/address/search', 'GET /api/address/resolve',
   'GET /api/jobs/locations', 'POST /api/jobs/radius',

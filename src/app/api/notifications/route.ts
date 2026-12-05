@@ -2,6 +2,8 @@ import {notificationForAccount} from '@/lib/price-visibility';
 import {NextResponse} from 'next/server';
 import {prisma} from '@/lib/prisma';
 import {currentUser} from '@/lib/auth';
+import {MOBILE_QA_ORIGIN, mobileQaEnabled, reviewRequestAllowed} from '@/lib/mobile-qa-policy';
+import {reviewActorAllowed} from '@/lib/mobile-qa-review';
 import {z} from 'zod';
 
 export const dynamic='force-dynamic';
@@ -27,6 +29,10 @@ export async function GET(){
 export async function PATCH(r:Request){
  const u=await currentUser();
  if(!u)return NextResponse.json({error:'Unauthorized'},{status:401});
+ const qa=mobileQaEnabled() || process.env.NEXT_PUBLIC_APP_URL===MOBILE_QA_ORIGIN;
+ if(qa && (!reviewRequestAllowed(r.headers) || !reviewActorAllowed(u))){
+  return NextResponse.json({error:'Reviewer access required'},{status:403});
+ }
  const parsed=Patch.safeParse(await r.json());
  if(!parsed.success)return NextResponse.json({error:'Invalid request'},{status:400});
  if(parsed.data.all){

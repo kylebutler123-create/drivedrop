@@ -136,6 +136,59 @@ test('reviewer routes and model writes require the pinned preview and generated 
   assert.equal(reviewActorAllowed({id:'qa-customer-a',role:'TRANSPORTER'}),false);
   assert.equal(reviewActorAllowed({id:'qa-transporter-b',role:'TRANSPORTER'}),false);
 });
+test('only the pinned reviewer accounts can mark their own notifications read', async () => {
+  configure();
+  const {PrismaClient} = require('@prisma/client');
+  const {mobileQaQueryAllowed} = loader()('src/lib/mobile-qa-database.ts');
+  const writes = [];
+  const base = new PrismaClient();
+  const prisma = base.$extends({query: {$allOperations: ({model,operation,args}) => {
+    assert.equal(mobileQaQueryAllowed(model,operation,args),true);
+    writes.push(args);
+    return Promise.resolve(1);
+  }}});
+  let user = {id:'qa-customer-a',role:'CUSTOMER'};
+  const load = loader({'@/lib/auth':{currentUser:async()=>user},'@/lib/prisma':{prisma}});
+  const {PATCH} = load('src/app/api/notifications/route.ts');
+  const {middleware} = load('middleware.ts');
+  const pathname = '/api/notifications';
+  const mark = (body,headers={}) => PATCH(new Request(origin + pathname,
+    {method:'PATCH',headers:{host,...headers},body:JSON.stringify(body)}));
+  const allowed = args => mobileQaQueryAllowed(undefined,'$executeRaw',args);
+  try {
+    assert.equal(middleware(request(pathname,'PATCH')).status,403);
+    assert.equal((await mark({all:true})).status,403);
+    const reviewProject = 'yfgalazccebwspcnprig';
+    Object.assign(process.env,{MOBILE_QA_DATABASE_PROJECT:reviewProject,
+      POSTGRES_PRISMA_URL:`postgresql://postgres:placeholder@db.${reviewProject}.supabase.co:5432/postgres`,
+      VERCEL_ENV:'preview',VERCEL_PROJECT_ID:'prj_r6hYskvSE7iFNJL5c0F7Xxbl0zVK'});
+    assert.equal(middleware(request(pathname,'PATCH')).headers.get('x-middleware-next'),'1');
+    assert.equal(middleware(request(pathname,'PATCH',{origin:'https://outside.invalid'})).status,403);
+    assert.equal((await mark({all:true},{host:'other.invalid'})).status,403);
+    const other = 'qa-notification-qa-transporter-a';
+    assert.equal((await mark({id:other,userId:'qa-transporter-a'})).status,200);
+    user = {id:'qa-transporter-a',role:'TRANSPORTER'};
+    assert.equal((await mark({all:true,userId:'qa-customer-a'})).status,200);
+    const [one,all] = writes;
+    const update = 'UPDATE "Notification" SET "readAt"=COALESCE("readAt",NOW()) WHERE ';
+    assert.deepEqual(one.strings,[update + '"id"=',' AND "userId"=','']);
+    assert.deepEqual(one.values,[other,'qa-customer-a']);
+    assert.deepEqual(all.strings,[update + '"userId"=','']);
+    assert.deepEqual(all.values,['qa-transporter-a']);
+    assert.equal(allowed({strings:all.strings,values:['qa-customer-b']}),false);
+    assert.equal(allowed({strings:[update + '"id"=',''],values:['qa-customer-a']}),false);
+    assert.equal(allowed({strings:[...one.strings.slice(0,2),' OR TRUE'],values:one.values}),false);
+    assert.equal(mobileQaQueryAllowed(undefined,'$executeRawUnsafe',all),false);
+    for (user of [{id:'qa-customer-b',role:'CUSTOMER'},{id:'qa-transporter-a',role:'CUSTOMER'},null]) {
+      assert.equal((await mark({all:true})).status,user ? 403 : 401);
+    }
+    configure();
+    assert.equal(allowed(one),false);
+    assert.equal(allowed(all),false);
+    assert.equal(writes.length,2);
+  } finally {await base.$disconnect();}
+});
+
 test('QA serves only approved reads and auth changes; all other methods and entry points fail closed', () => {
   configure();
   const {middleware} = loader()('middleware.ts');

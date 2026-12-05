@@ -24,6 +24,16 @@ function rawSql(args: unknown): string {
   return '';
 }
 
+function reviewNotificationReadAllowed(args: any) {
+  const strings = args?.strings, values = args?.values;
+  if (!Array.isArray(strings) || !Array.isArray(values) || strings.length !== values.length + 1 ||
+      strings.at(-1) !== '' || !sharedReviewAccount(values.at(-1))) return false;
+  const update = 'UPDATE "Notification" SET "readAt"=COALESCE("readAt",NOW()) WHERE ';
+  if (values.length === 1) return strings[0] === update + '"userId"=';
+  return values.length === 2 && strings[0] === update + '"id"=' && strings[1] === ' AND "userId"=' &&
+    typeof values[0] === 'string' && values[0].length > 0;
+}
+
 function hasFields(value: any, fields: string[]) {
   return value !== null && typeof value === 'object' && !Array.isArray(value) &&
     Object.keys(value).length === fields.length && fields.every(field => Object.hasOwn(value, field));
@@ -58,6 +68,7 @@ export function mobileQaQueryAllowed(model: string | undefined, operation: strin
   if (reviewEnvironmentConfigured() && (mobileQaReviewExtrasWriteAllowed(model, operation, args) || reviewMarketWriteAllowed(model, operation, args) ||
       reviewPaymentQueryAllowed(model, operation, args) || reviewMessageWriteAllowed(model, operation, args) ||
       qaReviewerDeliveryWriteAllowed(model, operation, args))) return true;
+  if (!model && operation === '$executeRaw') return reviewNotificationReadAllowed(args);
   if (model === 'Evidence' && operation === 'upsert') return qaEvidenceUpsertAllowed(args);
   if (model === 'AvailabilityRequest') return checkoutRequestWriteAllowed(operation, args);
   if (model === 'Session') {
