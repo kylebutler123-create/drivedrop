@@ -10,7 +10,7 @@
     },
     "version": "0.1.0",
     "orientation": "default",
-    "icon": "./assets/icon.png",
+    "icon": "./assets/launcher.png",
     "scheme": "moveamotor",
     "userInterfaceStyle": "light",
     "ios": {
