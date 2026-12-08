@@ -1,6 +1,7 @@
 const configuredOrigin = process.env.EXPO_PUBLIC_API_ORIGIN || 'https://moveamotor.co.uk';
 const origin = new URL(configuredOrigin);
-export const IS_QA_ENVIRONMENT = origin.origin === 'https://qa.moveamotor.co.uk';
+export const DEMO_ORIGIN = 'https://qa.moveamotor.co.uk';
+export const IS_QA_ENVIRONMENT = origin.origin === DEMO_ORIGIN;
 if (origin.protocol !== 'https:' || origin.username || origin.password || origin.pathname !== '/' || origin.search || origin.hash
     || !(origin.hostname === 'moveamotor.co.uk' || IS_QA_ENVIRONMENT || /^drivedrop-[a-z0-9-]+-future-9f39\.vercel\.app$/.test(origin.hostname))) {
   throw new Error('Use the canonical MoveAMotor HTTPS origin or a reviewed MoveAMotor preview.');
@@ -16,10 +17,21 @@ export function webPath(path: unknown): string | null {
   return url.pathname + url.search;
 }
 
-export function navigationKind(value: string): 'internal' | 'external' | 'telephone' | 'email' | 'blocked' {
+export type WebsiteMode = 'marketplace' | 'demo';
+
+export function canEnterDemo(value: string, platform: string): boolean {
+  if (platform !== 'ios' || API_ORIGIN !== 'https://moveamotor.co.uk') return false;
+  try {
+    const url = new URL(value);
+    return url.origin === API_ORIGIN && !url.username && !url.password && url.pathname === '/login';
+  } catch { return false; }
+}
+
+export function navigationKind(value: string, mode: WebsiteMode = 'marketplace'): 'internal' | 'external' | 'telephone' | 'email' | 'blocked' {
   try {
     const url = new URL(value);
     if (url.username || url.password) return 'blocked';
+    if (mode === 'demo') return url.origin === DEMO_ORIGIN && url.protocol === 'https:' ? 'internal' : 'blocked';
     if (url.protocol === 'tel:' && /^tel:\+?[\d ()-]+$/.test(value)) return 'telephone';
     if (url.protocol === 'mailto:' && /^mailto:[a-z0-9.!#$%&'*+/=?^_`{|}~-]+@[a-z0-9.-]+\.[a-z]{2,}$/i.test(value)) return 'email';
     if (url.protocol !== 'https:') return 'blocked';
@@ -40,8 +52,8 @@ export function mapUrl(address: string, platform: string): string {
     : `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(address)}&travelmode=driving`;
 }
 
-export function embeddedNavigationAllowed(value: string): boolean {
-  if (navigationKind(value) === 'internal') return true;
+export function embeddedNavigationAllowed(value: string, mode: WebsiteMode = 'marketplace'): boolean {
+  if (navigationKind(value, mode) === 'internal') return true;
   try {
     const url = new URL(value);
     return url.protocol === 'https:' && !url.username && !url.password && !url.port
