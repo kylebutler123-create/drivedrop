@@ -1,5 +1,6 @@
 'use client';
 import {FormEvent,useEffect,useRef,useState} from 'react';
+import Link from 'next/link';
 import MessageIcon from './MessageDesignIcon';
 import {prepareMessageImages} from '@/lib/prepare-message-images';
 import '../transporter-card-messages.css';
@@ -13,6 +14,7 @@ export function imageSelectionError(files:File[]){
 }
 export default function TransporterCardMessages({bookingId,customerName,transporterId}:{bookingId:string;customerName:string;transporterId:string}){
  const [open,setOpen]=useState(false),[messages,setMessages]=useState<Message[]>([]),[body,setBody]=useState(''),[images,setImages]=useState<File[]>([]),[sending,setSending]=useState(false),[loading,setLoading]=useState(false),[error,setError]=useState(''),[loadError,setLoadError]=useState(''),[sent,setSent]=useState(false);
+ const [paused,setPaused]=useState(false);
  const details=useRef<HTMLDetailsElement>(null),fileInput=useRef<HTMLInputElement>(null),inFlight=useRef(false),mounted=useRef(false),request=useRef<AbortController|null>(null);
  useEffect(()=>{mounted.current=true;return()=>{mounted.current=false;request.current?.abort();}},[]);
  useEffect(()=>{
@@ -27,6 +29,7 @@ export default function TransporterCardMessages({bookingId,customerName,transpor
     const rows=await response.json();
     if(disposed||controller.signal.aborted)return;
     if(!response.ok||!Array.isArray(rows))throw new Error('Unable to load messages');
+    setPaused(['blocked','paused'].includes(response.headers.get('X-Booking-Messaging') || ''));
     setMessages(rows);setLoadError('');
     if(visible()){
      const read=await fetch('/api/bookings/messages',{method:'PATCH',headers:{'content-type':'application/json'},body:JSON.stringify({bookingId}),signal:controller.signal});
@@ -39,7 +42,7 @@ export default function TransporterCardMessages({bookingId,customerName,transpor
   return()=>{disposed=true;window.clearInterval(timer);window.removeEventListener('focus',refresh);request.current?.abort();request.current=null;};
  },[open,bookingId]);
  async function send(event:FormEvent){
-  event.preventDefault();if(inFlight.current||(!body.trim()&&!images.length))return;
+  event.preventDefault();if(paused||inFlight.current||(!body.trim()&&!images.length))return;
   inFlight.current=true;setSending(true);setError('');setSent(false);
   // Cancel any older read so it cannot overwrite the newly sent message.
   request.current?.abort();request.current=null;setLoading(false);
@@ -71,12 +74,14 @@ export default function TransporterCardMessages({bookingId,customerName,transpor
     {!!message.attachments?.length&&<div className="tdThreadImages">{message.attachments.map((image,index)=><a key={image.id} href={`/api/messages/attachments/${encodeURIComponent(image.id)}`} target="_blank" rel="noreferrer"><img src={`/api/messages/attachments/${encodeURIComponent(image.id)}`} alt={`Message image ${index+1}`} loading="lazy"/></a>)}</div>}
    </div>)}
   </div>
+  <Link href={'/messages?bookingId='+encodeURIComponent(bookingId)}>Report message or manage blocking</Link>
+  {paused&&<p role="status">Messaging is paused between these accounts.</p>}
   <form className="tdReplyCompose" onSubmit={send} aria-busy={sending}>
    <label htmlFor={`reply-${bookingId}`}>Reply to {customerName.split(' ')[0]}</label>
-   <textarea id={`reply-${bookingId}`} rows={2} maxLength={2000} value={body} disabled={sending} onChange={event=>{setBody(event.target.value);setSent(false);}} placeholder="Write a message to your customer…"/>
-   {images.map((file,index)=><div className="tdReplyAttachment" key={`${file.name}-${index}`}><MessageIcon name="image"/><span>{file.name}</span><button type="button" disabled={sending} aria-label={`Remove ${file.name}`} onClick={()=>setImages(current=>current.filter((_,i)=>i!==index))}>×</button></div>)}
-   <input ref={fileInput} type="file" accept="image/jpeg,image/png,image/webp" multiple hidden disabled={sending} aria-label="Choose message images" onChange={event=>{const selected=Array.from(event.target.files||[]);event.target.value='';if(!selected.length)return;const next=[...images,...selected];const issue=imageSelectionError(next);setError(issue);if(!issue){setImages(next);setSent(false);}}}/>
-   <div className="tdReplyActions"><button type="button" className="tdAttachImage" disabled={sending} onClick={()=>fileInput.current?.click()}><MessageIcon name="imagePlus"/>Add image</button><button type="submit" className="tdSendReply" disabled={sending||(!body.trim()&&!images.length)}><MessageIcon name="send"/>{sending?'Sending…':'Send'}</button></div>
+   <textarea id={`reply-${bookingId}`} rows={2} maxLength={2000} value={body} disabled={sending||paused} onChange={event=>{setBody(event.target.value);setSent(false);}} placeholder="Write a message to your customer…"/>
+   {images.map((file,index)=><div className="tdReplyAttachment" key={`${file.name}-${index}`}><MessageIcon name="image"/><span>{file.name}</span><button type="button" disabled={sending||paused} aria-label={`Remove ${file.name}`} onClick={()=>setImages(current=>current.filter((_,i)=>i!==index))}>×</button></div>)}
+   <input ref={fileInput} type="file" accept="image/jpeg,image/png,image/webp" multiple hidden disabled={sending||paused} aria-label="Choose message images" onChange={event=>{const selected=Array.from(event.target.files||[]);event.target.value='';if(!selected.length)return;const next=[...images,...selected];const issue=imageSelectionError(next);setError(issue);if(!issue){setImages(next);setSent(false);}}}/>
+   <div className="tdReplyActions"><button type="button" className="tdAttachImage" disabled={sending||paused} onClick={()=>fileInput.current?.click()}><MessageIcon name="imagePlus"/>Add image</button><button type="submit" className="tdSendReply" disabled={paused||sending||(!body.trim()&&!images.length)}><MessageIcon name="send"/>{sending?'Sending…':'Send'}</button></div>
    {error&&<p className="tdReplyError" role="alert">{error}</p>}{sent&&<p className="tdReplySuccess" role="status">Message sent.</p>}
   </form>
  </details>;

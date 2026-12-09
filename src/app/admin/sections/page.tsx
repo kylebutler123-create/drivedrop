@@ -3,6 +3,7 @@ import {currentUser} from '@/lib/auth';
 import Icon from '@/app/components/ApprovedIcon';
 
 const sections=[
+ ['/admin/message-reports','shield','Reported messages','Review flagged booking messages'],
  ['/admin','home','Control Centre','Overview and action counts'],
  ['/admin?view=users','users','User management','Accounts, access and activity'],
  ['/admin?view=verification','shield','Transporter verification','Licences and insurance'],

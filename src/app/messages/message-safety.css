@@ -1,0 +1,14 @@
+.messageSafetyDialog { width:min(400px,calc(100% - 32px)); max-height:85dvh; overflow:auto; box-sizing:border-box; padding:22px; margin:auto; border:1px solid #dce3ed; border-radius:16px; background:white; color:#10223e; box-shadow:0 14px 65px #071c4330; }
+.messageSafetyDialog::backdrop { background:#071c4370; }
+.messageSafetyDialog form { display:grid; gap:14px; }
+.messageSafetyDialog h2,.messageSafetyDialog p { margin:0; }
+.messageSafetyDialog label { display:grid; gap:6px; font-weight:600; }
+.messageSafetyDialog select { width:100%; min-width:0; padding:9px; min-height:44px; font:inherit; font-size:16px; border:1px solid #b3c0cf; border-radius:8px; background:white; color:inherit; }
+.safetyButtons,.desktopSafetyActions { display:flex; flex-wrap:wrap; gap:10px; }
+.safetyButtons { justify-content:flex-end; }
+.safetyPreview { max-height:150px; overflow:auto; white-space:pre-wrap; overflow-wrap:anywhere; }
+.safetyPreview img { max-height:100px; max-width:100%; }
+.messagingSafetyNotice { margin:0; padding:8px 16px; font-size:14px; background:#eff3f8; color:#172d46; }
+.desktopSafetyActions { align-items:center; padding:6px 16px; }
+.desktopSafetyActions button { min-height:38px; }
+@media(max-width:1023px) { .desktopSafetyActions { display:none; } }
