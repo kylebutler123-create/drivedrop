@@ -127,6 +127,9 @@ enum FinanceEventType {
 }
 
 model User {
+  messageBlocks MessageBlock[] @relation("MessageBlockOwner")
+  blockedBy MessageBlock[] @relation("MessageBlockTarget")
+  messageReports BookingMessageReport[]
   alternativeRefunds               AlternativeRefund[]
   stripeConnectAccounts             StripeConnectAccount[]
   disputeReviewNotes               DisputeReviewNote[]
@@ -292,6 +295,7 @@ model TrackingEvent {
 }
 
 model Message {
+  reports BookingMessageReport[]
   id        String   @id @default(cuid())
   bookingId String
   booking   Booking  @relation(fields: [bookingId], references: [id], onDelete: Cascade)
@@ -740,4 +744,29 @@ model AvailabilityRequest {
   @@index([status, respondBy, payBy])
   @@index([jobId])
   @@index([quoteId])
+}
+
+model MessageBlock {
+  blockerId String
+  blockedId String
+  blocker   User     @relation("MessageBlockOwner", fields: [blockerId], references: [id], onDelete: Cascade)
+  blocked   User     @relation("MessageBlockTarget", fields: [blockedId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+
+  @@id([blockerId, blockedId])
+  @@index([blockedId])
+}
+
+model BookingMessageReport {
+  reporterId String
+  messageId  String
+  reason     String
+  createdAt  DateTime  @default(now())
+  reviewedAt DateTime?
+  reporter   User      @relation(fields: [reporterId], references: [id], onDelete: Cascade)
+  message    Message   @relation(fields: [messageId], references: [id], onDelete: Cascade)
+
+  @@id([reporterId, messageId])
+  @@index([reviewedAt, createdAt])
+  @@index([messageId])
 }

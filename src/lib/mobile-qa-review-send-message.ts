@@ -1,6 +1,7 @@
 import {NextResponse} from 'next/server';
 import {prisma} from './prisma';
-import {newReviewId} from './mobile-qa-review';
+import {lockMessaging,messagingState} from './booking-message-safety';
+import {newReviewId,reviewCustomerId,reviewTransporterId} from './mobile-qa-review';
 import {reviewImageMaxBytes} from './mobile-qa-review-messages';
 import {validateMessageImage} from './supabase-storage';
 
@@ -14,6 +15,9 @@ export async function sendReviewMessage(bookingId:string, senderId:string, body:
     attachments.push({id:newReviewId('attachment'), mimeType:file.type, uri:'data:' + file.type + ';base64,' + content});
   }
   const message = await prisma.$transaction(async tx => {
+    await lockMessaging(tx,reviewCustomerId);
+    const peer = senderId === reviewCustomerId ? reviewTransporterId : reviewCustomerId;
+    if (await messagingState(tx,senderId,peer) !== 'open') return null;
     const created = await tx.message.create({
       data:{id:newReviewId('message'), bookingId, senderId, body:body || 'Photo'},
       select:{id:true, body:true, createdAt:true, readAt:true, senderId:true, sender:{select:{name:true,role:true}}},
@@ -23,6 +27,7 @@ export async function sendReviewMessage(bookingId:string, senderId:string, body:
     }
     return created;
   });
+  if (!message) return NextResponse.json({error:'Messaging is paused between these accounts.'},{status:403});
   return NextResponse.json({...message,attachments:attachments.map(({id,mimeType})=>({id,mimeType}))},
     {status:201,headers:{'Cache-Control':'no-store'}});
 }

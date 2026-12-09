@@ -1,5 +1,7 @@
 import {isReviewId, reviewActorAllowed, reviewCustomerId, reviewTransporterId} from './mobile-qa-review';
 
+import {reportReasons} from './message-safety-options';
+
 const seededBookingIds = new Set([
   'qa-booking-active-a', 'qa-booking-awaiting-a', 'qa-booking-unpaid-a', 'qa-booking-cancelled-a',
 ]);
@@ -47,6 +49,22 @@ export function reviewImageUriValid(uri: unknown, mimeType: unknown): uri is str
 export const reviewAttachmentInsert = 'INSERT INTO "MessageAttachment" ("id","messageId","storagePath","mimeType") VALUES (?, ?, ?, ?)';
 
 export function reviewMessageWriteAllowed(model:string|undefined, operation:string, args:any):boolean {
+  if (!model && operation === '$queryRaw' && args?.strings?.join('?') === 'SELECT "id" FROM "User" WHERE "id" = ? FOR NO KEY UPDATE') {
+    return args.values?.length === 1 && args.values[0] === reviewCustomerId;
+  }
+  if (model === 'MessageBlock') {
+    const pair = operation === 'createMany' ? args?.data : args?.where;
+    const validOperation = (operation === 'createMany' && only(args,'data','skipDuplicates') && args.skipDuplicates === true)
+      || (operation === 'deleteMany' && only(args,'where'));
+    return validOperation && only(pair,'blockerId','blockedId') && reviewUserId(pair.blockerId)
+      && reviewUserId(pair.blockedId) && pair.blockerId !== pair.blockedId;
+  }
+  if (model === 'BookingMessageReport' && operation === 'createMany') {
+    const data = args?.data;
+    return only(args,'data','skipDuplicates') && args.skipDuplicates === true && only(data,'reporterId','messageId','reason')
+      && reviewUserId(data.reporterId) && reportReasons.includes(data.reason)
+      && (isReviewId(data.messageId,'message') || ['qa-message-customer-a','qa-message-transporter-a'].includes(data.messageId));
+  }
   if (model === 'Message' && operation === 'create') {
     const d = args?.data;
     return !!(only(d, 'id', 'bookingId', 'senderId', 'body') && isReviewId(d.id, 'message') &&

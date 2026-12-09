@@ -60,7 +60,7 @@ const reviewerRequests = new Set([
   'PATCH /api/quotes/date-negotiation', 'POST /api/bookings',
   'GET /api/availability/authorise', 'HEAD /api/availability/authorise', 'POST /api/availability/authorise',
   'PATCH /api/availability', 'POST /api/bookings/messages', 'PATCH /api/bookings/messages',
-  'DELETE /api/bookings/messages', 'PATCH /api/bookings/status', 'PATCH /api/bookings/confirm-delivery',
+  'POST /api/bookings/messages/safety', 'DELETE /api/bookings/messages', 'PATCH /api/bookings/status', 'PATCH /api/bookings/confirm-delivery',
   ...['collection','delivery'].flatMap(kind => ['GET','HEAD','POST'].map(method => `${method} /api/bookings/proof-of-${kind}`)),
 ]);
 function reviewRouteAllowed(method: string, path: string) {
