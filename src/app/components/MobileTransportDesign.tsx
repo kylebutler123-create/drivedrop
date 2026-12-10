@@ -89,7 +89,7 @@ export function MobileDeliverySummary({booking, role = 'CUSTOMER'}: {booking: Bo
   const transporter = role === 'TRANSPORTER';
   const contact = transporter ? booking.customer : booking.transporter;
   const cancelled = booking.status === 'CANCELLED';
-  const active=!cancelled && !booking.customerConfirmedAt && booking.status!=='DELIVERED';
+  const active=!cancelled && !booking.customerConfirmedAt && booking.status!=='PENDING_PAYMENT';
   const [desktopSlot,setDesktopSlot]=useState<HTMLElement|null>(null);
   useEffect(()=>{
     const card=host.current?.closest('article');
