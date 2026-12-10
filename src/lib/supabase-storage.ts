@@ -44,14 +44,14 @@ export async function uploadVerificationFile(path:string,file:File){return uploa
 export async function downloadVerificationFile(path:string){return download(VERIFICATION_BUCKET,path)}
 
 // Signed URLs only grant access to one private object; the service key stays server-side.
-function verificationStorage(){const {url,serviceRoleKey}=config();return new StorageClient(`${url}/storage/v1`,{apikey:serviceRoleKey,Authorization:`Bearer ${serviceRoleKey}`}).from(VERIFICATION_BUCKET)}
+function privateStorage(bucket:string){const {url,serviceRoleKey}=config();return new StorageClient(`${url}/storage/v1`,{apikey:serviceRoleKey,Authorization:`Bearer ${serviceRoleKey}`}).from(bucket)}
 export async function createVerificationUploadUrl(path:string){
-  const {data,error}=await verificationStorage().createSignedUploadUrl(path,{upsert:false});
+  const {data,error}=await privateStorage(VERIFICATION_BUCKET).createSignedUploadUrl(path,{upsert:false});
   if(error||!data)throw new Error('Unable to prepare private upload');
   return data.signedUrl;
 }
 export async function createVerificationDownloadUrl(path:string){
-  const {data,error}=await verificationStorage().createSignedUrl(path,60);
+  const {data,error}=await privateStorage(VERIFICATION_BUCKET).createSignedUrl(path,60);
   if(error||!data)throw new Error('Unable to retrieve private document');
   return data.signedUrl;
 }
@@ -99,3 +99,21 @@ export function createProfileStoragePath(userId:string,kind:ProfileImageKind,ext
 export async function uploadProfileImage(path:string,file:File){return upload(PROFILE_BUCKET,path,file)}
 export async function removeProfileImage(path:string){return remove(PROFILE_BUCKET,path)}
 export function profileImageUrl(path:string|null|undefined){if(!path)return null;const {url}=config();return `${url}/storage/v1/object/public/${PROFILE_BUCKET}/${path}`}
+
+// Inboxes cannot use a transporter's signed-in session. Scope each image URL to
+// one vehicle photo and keep it usable through the daily digest's retry window.
+export async function dailyJobPhotoUrls(paths:string[]): Promise<Map<string,string>> {
+  const urls = new Map<string,string>();
+  if (!paths.length) return urls;
+  try {
+    const {data, error} = await privateStorage(VEHICLE_PHOTO_BUCKET).createSignedUrls(paths, 3 * 24 * 60 * 60);
+    if (error) throw error;
+    for (const photo of data ?? []) {
+      if (photo.path && photo.signedUrl && !photo.error) urls.set(photo.path, photo.signedUrl);
+    }
+  } catch {
+    // The job details are still useful if storage is temporarily unavailable.
+    console.warn('Daily job summary vehicle photos unavailable');
+  }
+  return urls;
+}

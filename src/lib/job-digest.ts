@@ -4,7 +4,8 @@ import {prisma} from './prisma';
 import {openQuoteRequestsWhere} from './job-expiry';
 import {insuranceStatusForVerification} from './insurance-expiry-notifications';
 import {sendTransactionalEmailBatch,transactionalNotificationsEnabled,type SendEmailInput} from './email';
-import {transportTypeDisplay} from './transport-types';
+import {digestMessage} from './daily-job-email';
+import {dailyJobPhotoUrls} from './supabase-storage';
 
 const DAY=86_400_000;
 const PAGE_SIZE=100;
@@ -22,12 +23,6 @@ const eligibleWhere={role:'TRANSPORTER',accountStatus:'ACTIVE',workRestricted:fa
 const recipientSelect={id:true,email:true,name:true,transporterVerification:{select:{id:true,status:true,reviewedAt:true,documents:{where:{type:'INSURANCE',status:{not:'REJECTED'}},select:{id:true,type:true,status:true,expiresAt:true,createdAt:true},orderBy:{createdAt:'desc'}}}}} satisfies Prisma.UserSelect;
 type Recipient=Prisma.UserGetPayload<{select:typeof recipientSelect}>;
 function insured(user:Recipient,now:Date){return ['VALID','EXPIRING'].includes(insuranceStatusForVerification(user.transporterVerification,now).state);}
-type DigestJob={id:string;vehicleMake:string;vehicleModel:string;collection:string;delivery:string;collectionDate:Date;transportType:string};
-
-export function digestMessage(user:{email:string;name:string},jobs:DigestJob[]):SendEmailInput{
- const lines=jobs.map((job,index)=>`${index+1}. ${job.vehicleMake} ${job.vehicleModel}\n${job.collection} → ${job.delivery}\nCollection: ${job.collectionDate.toLocaleDateString('en-GB',{timeZone:'Europe/London',day:'numeric',month:'long',year:'numeric'})}\nTransport: ${transportTypeDisplay(job.transportType)}`);
- return {to:user.email,subject:'Your daily MoveAMotor jobs summary',heading:'New jobs to explore',preheader:'A selection of new available jobs on MoveAMotor.',body:`Hi ${user.name.trim()||'there'},\n\nHere are ${jobs.length===1?'a new vehicle transport request':'some new vehicle transport requests'} available for quotes.\n\n${lines.join('\n\n')}\n\nView available jobs for the full list and latest availability.\n\nYou receive one daily summary when new jobs are available. You can turn job emails off in Account → Email preferences.`,ctaLabel:'View available jobs',ctaPath:'/transporter',preferencesPath:'/account#email-preferences'};
-}
 
 export async function sendDailyJobDigest(now=new Date(),budgetMs=240_000){
  if(!transactionalNotificationsEnabled()||!process.env.RESEND_API_KEY)return {state:'disabled',sent:0};
@@ -46,7 +41,7 @@ export async function sendDailyJobDigest(now=new Date(),budgetMs=240_000){
    let pending=run.pending as PendingBatch|null;
    if(!pending){
     // Only new, still-open requests from the completed daily window. Never replay old jobs.
-    const jobs=await prisma.transportJob.findMany({where:{...openQuoteRequestsWhere(),createdAt:{gte:start,lt:end}},select:{id:true,vehicleMake:true,vehicleModel:true,collection:true,delivery:true,collectionDate:true,transportType:true},orderBy:[{createdAt:'desc'},{id:'asc'}],take:5});
+    const jobs=await prisma.transportJob.findMany({where:{...openQuoteRequestsWhere(),createdAt:{gte:start,lt:end}},select:{id:true,vehicleMake:true,vehicleModel:true,vehiclePhotoPath:true,collection:true,delivery:true,collectionDate:true,transportType:true},orderBy:[{createdAt:'desc'},{id:'asc'}],take:5});
     if(!jobs.length){
      await prisma.jobDigestRun.update({where:{id},data:{completed:true}});
      return {state:'complete',sent};
@@ -56,9 +51,12 @@ export async function sendDailyJobDigest(now=new Date(),budgetMs=240_000){
      await prisma.jobDigestRun.update({where:{id},data:{completed:true}});
      return {state:'complete',sent};
     }
-    const recipients=users.filter(user=>insured(user,new Date())).map(user=>({id:user.id,message:digestMessage(user,jobs)}));
+    const eligibleUsers=users.filter(user=>insured(user,new Date()));
     const cursor=users[users.length-1].id;
-    if(!recipients.length){run=await prisma.jobDigestRun.update({where:{id},data:{cursor}});continue;}
+    if(!eligibleUsers.length){run=await prisma.jobDigestRun.update({where:{id},data:{cursor}});continue;}
+    const paths=jobs.flatMap(job=>job.vehiclePhotoPath?[job.vehiclePhotoPath]:[]);
+    const photoUrls=await dailyJobPhotoUrls(paths);
+    const recipients=eligibleUsers.map(user=>({id:user.id,message:digestMessage(user,jobs,end,photoUrls)}));
     pending={key:`job-digest-${id}-${randomUUID()}`,cursor,createdAt:new Date().toISOString(),jobIds:jobs.map(job=>job.id),recipients};
     // Persist the exact batch before sending so a timeout/restart can retry the same
     // Resend idempotency key and payload instead of generating duplicate emails.
