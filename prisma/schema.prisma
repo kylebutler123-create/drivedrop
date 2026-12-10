@@ -140,6 +140,8 @@ model User {
   role                             Role
   passwordHash                     String
   accountStatus                    AccountStatus             @default(ACTIVE)
+  insuranceDeclaredAt              DateTime?
+  insuranceDeclarationVersion      String?
   workRestricted                   Boolean                   @default(false)
   dailyJobEmails                   Boolean                   @default(true)
   adminNote                        String?

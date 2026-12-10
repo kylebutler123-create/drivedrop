@@ -56,7 +56,7 @@ export default function CustomerQuoteRequest(props: RequestFormProps) {
     </div>
     <div className="quoteFormLayout">
       <div className="quoteFormCard">
-        <div className="panelHeading quoteMobileOnly"><div><span className="panelIcon">＋</span><div><h2>Request vehicle transport</h2><p>Tell us what needs moving and verified transporters can send you quotes.</p></div></div></div>
+        <div className="panelHeading quoteMobileOnly"><div><span className="panelIcon">＋</span><div><h2>Request vehicle transport</h2><p>Tell us what needs moving and independent transporters can send you quotes.</p></div></div></div>
         <form onSubmit={props.onSubmit} onReset={()=>{setTransport('');setRunning('');setDate('');setWindowTimes({from:'',until:''});}}>
           <div className="grid">
             <div className="quoteDesktopOnly quoteSectionTitle quoteCollectionTitle"><span className="quoteSectionNumber">1</span><QuoteIcon name="pin"/><div><h2>Collection &amp; delivery</h2><p>Where is your vehicle going?</p></div></div>

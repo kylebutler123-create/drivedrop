@@ -1,3 +1,4 @@
+import {declarationVersion} from '@/lib/transporter-declaration';
 import {NextResponse} from 'next/server';
 import {prisma} from '@/lib/prisma';
 import {createSession} from '@/lib/auth';
@@ -11,8 +12,9 @@ const Schema=z.object({
  email:z.string().email(),
  password:z.string().min(8),
  role:z.enum(['CUSTOMER','TRANSPORTER']),
- phone:Phone.optional()
-}).refine(data=>data.role!=='CUSTOMER'||Boolean(data.phone),{message:'Phone number is required',path:['phone']});
+ phone:Phone.optional(),
+ insuranceDeclaration:z.boolean().optional()
+}).refine(data=>data.role!=='TRANSPORTER'||data.insuranceDeclaration===true,{message:'Confirm your licences and insurance before registering.',path:['insuranceDeclaration']}).refine(data=>data.role!=='CUSTOMER'||Boolean(data.phone),{message:'Phone number is required',path:['phone']});
 
 export async function POST(request:Request){
  try{
@@ -20,7 +22,7 @@ export async function POST(request:Request){
   const limit=checkRateLimit(request,'register',5,60*60*1000,data.email);
   if(!limit.allowed)return rateLimitResponse(limit.retryAfterSeconds);
   const passwordHash=await bcrypt.hash(data.password,12);
-  const user=await prisma.user.create({data:{name:data.name,email:data.email.toLowerCase(),role:data.role,passwordHash,phone:data.role==='CUSTOMER'?data.phone:undefined}});
+  const user=await prisma.user.create({data:{name:data.name,email:data.email.toLowerCase(),role:data.role,passwordHash,phone:data.phone,...(data.role==='TRANSPORTER'?{insuranceDeclaredAt:new Date(),insuranceDeclarationVersion:declarationVersion}:{})}});
   if(!await createSession(user.id, passwordHash))return NextResponse.json({error:'Account changed. Please sign in again.'},{status:409});
   return NextResponse.json({id:user.id,name:user.name,role:user.role},{status:201});
  }catch(error:any){

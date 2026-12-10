@@ -24,7 +24,7 @@ export default function Login(){
   const deleting=returnsToAccountDeletion(searchParams);
   const deletionReturn=deleting?'&returnTo=%2Fdelete-account':'';
   const heading=account==='transporter'?'Transporter login':account==='customer'?'Customer login':'Welcome back';
-  const intro=account==='transporter'?'Sign in to manage your transporter profile, verification and delivery work.':account==='customer'?'Sign in to manage your vehicle transport requests and quotes.':'Customers and transporters use the same secure MoveAMotor sign-in.';
+  const intro=account==='transporter'?'Sign in to manage your transporter profile, payouts and delivery work.':account==='customer'?'Sign in to manage your vehicle transport requests and quotes.':'Customers and transporters use the same secure MoveAMotor sign-in.';
   const isTransporter=account==='transporter';
   const emailNotice=emailChange==='confirmed'?'Your email address has been verified and updated. Sign in using your new email address.':emailChange==='taken'?'That email address is already linked to another MoveAMotor account.':emailChange==='invalid'?'That email verification link is invalid or has expired. Please request a new one from your Account page.':null;
 
@@ -47,7 +47,7 @@ export default function Login(){
         <h1>{isTransporter?'Keep your transport business moving.':'Move your vehicle with confidence.'}</h1>
         <p>{isTransporter?'Quote for suitable jobs, manage live deliveries and keep customers updated from one workspace.':'Compare transporter quotes, manage your booking and follow every stage of the delivery.'}</p>
         <div className="authTrust">
-          <span>✓ Verified transporters</span>
+          <span>✓ Independent transporters</span>
           <span>✓ Secure delivery evidence</span>
           <span>✓ Clear booking progress</span>
         </div>

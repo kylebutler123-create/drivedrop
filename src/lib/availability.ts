@@ -3,21 +3,18 @@ import {Prisma} from '@prisma/client';
 import {prisma} from './prisma';
 import {calculateCustomerPrice} from './finance';
 import {authorisationProvider,assertNewCheckoutAllowed,paymentEnvironment} from './booking-authorisation-provider';
-import {insuranceStatusForVerification} from './insurance-expiry-notifications';
 import {confirmationDeadline,isOfferLive,validateCollectionWindow,calendarDate} from './availability-time';
 
 type Tx=Prisma.TransactionClient;
 export type BookingActor={id:string;role:string;accountStatus?:string;workRestricted?:boolean};
 export async function lockJob(tx:Tx,jobId:string){await tx.$queryRaw`SELECT "id" FROM "TransportJob" WHERE "id"=${jobId} FOR UPDATE`;}
-const quoteInclude={job:true,transporter:{include:{transporterVerification:{include:{documents:true}}}}} as const;
+const quoteInclude={job:true,transporter:{include:{transporterVerification:{select:{status:true}}}}} as const;
 export async function eligibleQuote(tx:Tx,id:string,now:Date){
  const q=await tx.quote.findUniqueOrThrow({where:{id},include:quoteInclude});
  if(!isOfferLive(q,now)||!['OPEN','QUOTED'].includes(q.job.status))throw new AvailabilityError('Quote is unavailable or expired');
  if(['PROPOSED','COUNTERED'].includes(q.dateNegotiationStatus))throw new AvailabilityError('Agree the collection date before selecting this quote');
  const v=q.transporter.transporterVerification;
- if(q.transporter.accountStatus!=='ACTIVE'||q.transporter.workRestricted||v?.status!=='APPROVED')throw new AvailabilityError('This transporter is no longer available for booking');
- const insurance=insuranceStatusForVerification(v,now);
- if(['MISSING','EXPIRED'].includes(insurance.state))throw new AvailabilityError('This transporter needs valid approved insurance before confirming a new booking');
+ if(q.transporter.accountStatus!=='ACTIVE'||q.transporter.workRestricted||v?.status==='SUSPENDED')throw new AvailabilityError('This transporter is no longer available for booking');
  return q;
 }
 export async function closeExpired(tx:Tx,jobId:string,now:Date){

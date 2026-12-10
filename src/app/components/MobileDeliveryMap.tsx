@@ -6,7 +6,7 @@ import DeliveryAreaMap from './DeliveryAreaMap';
 import '../mobile-delivery-map.css';
 
 const embedKey = process.env.NEXT_PUBLIC_GOOGLE_MAPS_EMBED_KEY?.trim();
-function ukAddress(address: string) {
+export function ukAddress(address: string) {
   const trimmed = address.trim();
   return /\b(?:UK|United Kingdom|Great Britain|England|Scotland|Wales|Northern Ireland)\s*$/i.test(trimmed)
     ? trimmed : `${trimmed}, UK`;

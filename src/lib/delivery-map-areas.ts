@@ -23,6 +23,7 @@ function area(row: LocationRow | null, label: string): DeliveryMapArea | null {
 }
 
 export async function deliveryMapArea(address: string): Promise<DeliveryMapArea | null> {
+  address = address.trim().replace(/,\s*(?:UK|United Kingdom|Great Britain|England|Scotland|Wales|Northern Ireland)\s*$/i, '').trim();
   const postcode = address.match(collectionPostcode)?.[1];
   if (postcode) {
     const label = formatPostcode(postcode);
@@ -37,7 +38,8 @@ export async function deliveryMapArea(address: string): Promise<DeliveryMapArea 
   }
 
   // Older bookings may have just a town. Never choose between two places with the same name.
-  const town = (district ? address.replace(postcodeDistrict, '') : address).trim().replace(/,$/, '').trim();
+  const parts = (district ? address.replace(postcodeDistrict, '') : address).split(',').map(part => part.trim()).filter(Boolean);
+  const town = parts.at(-1) || '';
   if (!/^[\p{L}][\p{L} .’'-]{1,59}$/u.test(town)) return null;
   const places = await searchJobLocations(town);
   const matches = places.filter(place => place.name.toLowerCase() === town.toLowerCase());

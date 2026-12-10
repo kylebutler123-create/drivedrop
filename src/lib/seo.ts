@@ -16,11 +16,11 @@ export const publicPages = {
   },
   '/for-customers': {
     title: 'Compare UK Car Delivery & Vehicle Transport | MoveAMotor',
-    description: 'Buying, selling or moving a vehicle? Compare UK transporter quotes, profiles and verification information, then manage your vehicle delivery in one place.',
+    description: 'Buying, selling or moving a vehicle? Compare UK transporter quotes, profiles and reviews, then manage your vehicle delivery in one place.',
   },
   '/for-transporters': {
     title: 'UK Vehicle Transport Jobs for Transporters | MoveAMotor',
-    description: 'Join MoveAMotor as an independent vehicle transporter. Complete verification, quote for suitable UK transport jobs and manage your deliveries and proceeds.',
+    description: 'Join MoveAMotor as an independent vehicle transporter. Declare your licences and insurance, quote for suitable UK transport jobs and manage your deliveries and proceeds.',
   },
   '/how-it-works': {
     title: 'How Vehicle Transport Booking Works | MoveAMotor',

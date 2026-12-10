@@ -4,7 +4,7 @@ import {usePathname,useSearchParams} from 'next/navigation';
 import Icon from './ApprovedIcon';
 import MessagesNavLink from './MessagesNavLink';
 import NotificationNavLink from './NotificationNavLink';
-const sections=[['','home','Control Centre'],['users','users','User management'],['verification','shield','Transporter verification'],['jobs','file','Customer jobs'],['disputes','flag','Dispute management'],['operations','car','Bookings & deliveries'],['payouts','wallet','Payouts'],['review-disputes','star','Review moderation']];
+const sections=[['','home','Control Centre'],['users','users','User management'],['verification','shield','Transporter accounts'],['jobs','file','Customer jobs'],['disputes','flag','Dispute management'],['operations','car','Bookings & deliveries'],['payouts','wallet','Payouts'],['review-disputes','star','Review moderation']];
 export default function AdminDesktopNavigation({name}:{name:string}){
  const path=usePathname(),params=useSearchParams();
  const selected=path==='/admin'?(params.get('view')||params.get('action')||''):path.split('/')[2];

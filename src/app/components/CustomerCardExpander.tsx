@@ -169,7 +169,11 @@ function syncDesignSummary(card:HTMLElement){
  const transport=transportTypeDisplay(data.transportType).replace(/\s*[\p{Extended_Pictographic}\uFE0F]+/gu,'').trim();
  const details=historyCard||card.hasAttribute('data-active-summary')?`<span class="customerHistoryTransport"><span>${escapeHtml(transport)}</span><span>${escapeHtml(vehicleTypeDisplay(data.vehicleType))}</span><span>${data.running?'Runs & drives':'Non-running'}</span></span>`:'';
  summary.innerHTML=`<span class="deliveryVehicleIcon">${deliveryIconMarkup(icon)}</span><span class="deliveryDesignIdentity"><strong>${escapeHtml(data.title)}${data.registration?`<span class="desktopVehicleRegistration"> · ${escapeHtml(data.registration)}</span>`:''}</strong>${fullAddressMarkup(data.collection,data.delivery)}<small class="deliveryExpandedPartner">${escapeHtml(data.transporter)} · ${escapeHtml(data.registration)}</small><small>Delivery reference · ${escapeHtml(bookingReference(card.dataset.bookingId))}</small>${data.compactDetails?`<small class="deliveryCompactMetadata">${escapeHtml(data.compactDetails)}</small>`:''}</span>${details}<span class="deliveryHistoryDate"><small>${escapeHtml(historyCard&&data.rowDateLabel==='Cancelled'?'Cancelled on':data.rowDateLabel)}</small><span>${escapeHtml(data.rowDate)}</span>${compactCollectionWindow(data,card.hasAttribute('data-active-summary'))}</span><span class="deliveryDesignPayment"><span class="deliveryDesignStatus">${escapeHtml(card.hasAttribute('data-active-summary')&&data.status==='Confirmation required'?'Delivered':data.status)}</span><small>${escapeHtml(data.paymentLabel)}</small><strong>${escapeHtml(data.payment)}</strong></span><span class="deliveryDesignChevron">${deliveryIconMarkup('down')}</span>`;
- insertVehiclePhoto(summary.querySelector('.deliveryVehicleIcon'),data.vehiclePhoto);
+ const mediaSlot=summary.querySelector<HTMLElement>('.deliveryVehicleIcon');
+ if(mediaSlot && card.hasAttribute('data-active-summary')){
+   mediaSlot.className='customerJourneySlot';
+   card.dispatchEvent(new Event('journey-slot-ready'));
+ } else insertVehiclePhoto(mediaSlot,data.vehiclePhoto);
  lastDesignSummary.set(card,signature);
 }
 

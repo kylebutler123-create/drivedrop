@@ -2,7 +2,7 @@
 import {useEffect} from 'react';
 import {usePathname} from 'next/navigation';
 
-type QuoteSummary={name:string;verified:boolean;message:string;price:string;date:string;status:string};
+type QuoteSummary={name:string;message:string;price:string;date:string;status:string};
 const renderedSummaries=new WeakMap<HTMLElement,string>();
 
 function refreshQuoteSummary(card:HTMLElement,summary:HTMLElement){
@@ -13,7 +13,7 @@ function refreshQuoteSummary(card:HTMLElement,summary:HTMLElement){
   if(!data||['name','message','price','date','status'].some(key=>typeof data[key as keyof QuoteSummary]!=='string'))return;
   const values:Record<string,string>={
     '.quoteCompareIdentity b':data.name,
-    '.quoteCompareIdentity small':data.verified?'✓ MoveAMotor Verified':'Transporter quote',
+    '.quoteCompareIdentity small':'Transporter quote',
     '[data-compare-price]':data.price,
     '[data-compare-date]':data.date,
     '[data-compare-status]':data.status,

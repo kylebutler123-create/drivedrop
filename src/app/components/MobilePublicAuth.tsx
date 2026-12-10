@@ -4,6 +4,7 @@ import {useRouter,useSearchParams} from 'next/navigation';
 import Link from 'next/link';
 import {vehicleTypeCategory} from '@/lib/vehicle-types';
 import {dashboardLoginTarget,returnsToAccountDeletion} from '@/lib/dashboard-login';
+import TransporterDeclaration from './TransporterDeclaration';
 import {PublicBack,PublicIcon,PublicNote} from './MobilePublicUI';
 
 type Mode='login'|'register'|'forgot'|'reset';
@@ -34,7 +35,7 @@ export default function MobilePublicAuth({mode}:{mode:Mode}){
   if(mode==='reset'&&fields.get('password')!==fields.get('confirm')){setError('The passwords do not match.');return}
   if(mode==='reset'&&!params.get('token')){setError('This reset link is invalid or incomplete. Please request a new one.');return}
   inFlight.current=true;setBusy(true);
-  const payload=mode==='login'?{email:fields.get('email'),password:fields.get('password'),expectedRole:target?.role}:register?{name:fields.get('name'),email:fields.get('email'),password:fields.get('password'),...(!transporter?{phone:fields.get('phone')}:{}),role:transporter?'TRANSPORTER':'CUSTOMER'}:mode==='forgot'?{email:fields.get('email')}:{token:params.get('token'),password:fields.get('password')};
+  const payload=mode==='login'?{email:fields.get('email'),password:fields.get('password'),expectedRole:target?.role}:register?{name:fields.get('name'),email:fields.get('email'),password:fields.get('password'),phone:fields.get('phone')||undefined,role:transporter?'TRANSPORTER':'CUSTOMER',insuranceDeclaration:fields.get('insuranceDeclaration')==='yes'}:mode==='forgot'?{email:fields.get('email')}:{token:params.get('token'),password:fields.get('password')};
   try{
    const response=await fetch(recovery?'/api/auth/password-reset':`/api/auth/${mode}`,{method:mode==='reset'?'PATCH':'POST',headers:{'content-type':'application/json'},body:JSON.stringify(payload)});
    const result=await response.json().catch(()=>null);
@@ -55,12 +56,12 @@ export default function MobilePublicAuth({mode}:{mode:Mode}){
   {done?<div className="mpSuccess" ref={notice} tabIndex={-1} role="status"><span><PublicIcon name={mode==='forgot'?'mail':'check'}/></span><h2>{mode==='forgot'?'Check your email':'Password changed'}</h2><p>{mode==='forgot'?'If an eligible account exists, we’ll email reset instructions.':'Your password has been updated successfully. Existing sessions have been signed out.'}</p>{mode==='forgot'?<small>Reset links expire after 30 minutes and can only be used once.</small>:<Link className="mpButton mpSecondary" href={signIn}>Back to sign in</Link>}</div>:<div className="mpAuthCard"><form method="post" onSubmit={submit} aria-busy={busy}><fieldset disabled={busy}>
    {register&&<label className="mpField">{transporter?'Name / business name':'Your name'}<input name="name" autoComplete="name" placeholder={transporter?'Your name or business name':'Your name'} required minLength={2}/></label>}
    {mode!=='reset'&&<label className="mpField">Email address<input type="email" name="email" autoComplete="email" placeholder="you@example.com" defaultValue={mode==='login'?params.get('email')||'':undefined} required/></label>}
-   {register&&!transporter&&<label className="mpField">Phone number<input type="tel" name="phone" autoComplete="tel" inputMode="tel" placeholder="Your contact number" minLength={7} maxLength={30} required/></label>}
+   {register&&<label className="mpField">{transporter?'Contact phone (optional)':'Phone number'}<input type="tel" name="phone" autoComplete="tel" inputMode="tel" placeholder="Your contact number" minLength={7} maxLength={30} required={!transporter}/></label>}
    {mode!=='forgot'&&<PasswordField label={mode==='reset'?'New password':'Password'} name="password" placeholder={mode==='reset'?'Enter your new password':'Enter your password'} minLength={mode==='login'?undefined:8}/>}
    {register&&<small className="mpPasswordHint">At least 8 characters</small>}
    {mode==='reset'&&<PasswordField label="Confirm new password" name="confirm" placeholder="Confirm your new password" confirm minLength={8}/>}
    {mode==='login'&&<Link className="mpForgot" href={'/forgot-password?'+query}>Forgot password?</Link>}
-   {register&&transporter&&<PublicNote title="Verification comes next">Add your driving licence and insurance in your account.</PublicNote>}
+   {register&&transporter&&<TransporterDeclaration/>}
    {error&&<p className="mpError" role="alert">{error}{mode==='reset'&&<Link href={'/forgot-password?'+query}>Request a new reset link</Link>}</p>}
    <button className="mpButton" type="submit" disabled={busy}>{busy?'Please wait…':mode==='login'?'Sign in':register?`Create ${account} account`:mode==='forgot'?'Send reset link':'Change password'}</button>
   </fieldset></form>

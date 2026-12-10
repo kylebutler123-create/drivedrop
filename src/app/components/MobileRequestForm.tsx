@@ -18,7 +18,7 @@ export default function MobileRequestForm(props:RequestFormProps){
   (inputs.find(input=>!input.value.trim())||inputs[0])?.focus();
  }
  return <section className="customerQuoteRequest mobileRequestForm" hidden={props.hidden}>
-  <header className="mobileRequestIntro"><h1>Request vehicle transport</h1><p>Tell us what needs moving and receive quotes from verified transporters.</p></header>
+  <header className="mobileRequestIntro"><h1>Request vehicle transport</h1><p>Tell us what needs moving and receive quotes from independent transporters.</p></header>
   <form ref={form} onSubmit={props.onSubmit} onReset={()=>{setTransport('');setRunning('');setManual(false)}}>
    <section className="mobileRequestSection" aria-labelledby="request-journey-title">
     <h2 id="request-journey-title"><span aria-hidden="true">1</span>Journey details</h2>

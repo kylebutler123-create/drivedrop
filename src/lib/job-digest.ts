@@ -2,7 +2,7 @@ import {randomUUID} from 'node:crypto';
 import {Prisma} from '@prisma/client';
 import {prisma} from './prisma';
 import {openQuoteRequestsWhere} from './job-expiry';
-import {insuranceStatusForVerification} from './insurance-expiry-notifications';
+import {declarationVersion} from './transporter-declaration';
 import {sendTransactionalEmailBatch,transactionalNotificationsEnabled,type SendEmailInput} from './email';
 import {digestMessage} from './daily-job-email';
 import {dailyJobPhotoUrls} from './supabase-storage';
@@ -19,10 +19,8 @@ export function digestWindow(now=new Date()){
  return {start:new Date(end.getTime()-DAY),end};
 }
 
-const eligibleWhere={role:'TRANSPORTER',accountStatus:'ACTIVE',workRestricted:false,dailyJobEmails:true,transporterVerification:{is:{status:'APPROVED'}}} satisfies Prisma.UserWhereInput;
-const recipientSelect={id:true,email:true,name:true,transporterVerification:{select:{id:true,status:true,reviewedAt:true,documents:{where:{type:'INSURANCE',status:{not:'REJECTED'}},select:{id:true,type:true,status:true,expiresAt:true,createdAt:true},orderBy:{createdAt:'desc'}}}}} satisfies Prisma.UserSelect;
-type Recipient=Prisma.UserGetPayload<{select:typeof recipientSelect}>;
-function insured(user:Recipient,now:Date){return ['VALID','EXPIRING'].includes(insuranceStatusForVerification(user.transporterVerification,now).state);}
+const eligibleWhere={role:'TRANSPORTER',accountStatus:'ACTIVE',workRestricted:false,dailyJobEmails:true,insuranceDeclaredAt:{not:null},insuranceDeclarationVersion:declarationVersion,OR:[{transporterVerification:null},{transporterVerification:{is:{status:{not:'SUSPENDED'}}}}]} satisfies Prisma.UserWhereInput;
+const recipientSelect={id:true,email:true,name:true} satisfies Prisma.UserSelect;
 
 export async function sendDailyJobDigest(now=new Date(),budgetMs=240_000){
  if(!transactionalNotificationsEnabled()||!process.env.RESEND_API_KEY)return {state:'disabled',sent:0};
@@ -51,12 +49,10 @@ export async function sendDailyJobDigest(now=new Date(),budgetMs=240_000){
      await prisma.jobDigestRun.update({where:{id},data:{completed:true}});
      return {state:'complete',sent};
     }
-    const eligibleUsers=users.filter(user=>insured(user,new Date()));
     const cursor=users[users.length-1].id;
-    if(!eligibleUsers.length){run=await prisma.jobDigestRun.update({where:{id},data:{cursor}});continue;}
     const paths=jobs.flatMap(job=>job.vehiclePhotoPath?[job.vehiclePhotoPath]:[]);
     const photoUrls=await dailyJobPhotoUrls(paths);
-    const recipients=eligibleUsers.map(user=>({id:user.id,message:digestMessage(user,jobs,end,photoUrls)}));
+    const recipients=users.map(user=>({id:user.id,message:digestMessage(user,jobs,end,photoUrls)}));
     pending={key:`job-digest-${id}-${randomUUID()}`,cursor,createdAt:new Date().toISOString(),jobIds:jobs.map(job=>job.id),recipients};
     // Persist the exact batch before sending so a timeout/restart can retry the same
     // Resend idempotency key and payload instead of generating duplicate emails.
@@ -64,7 +60,7 @@ export async function sendDailyJobDigest(now=new Date(),budgetMs=240_000){
    }
    const liveUsers=await prisma.user.findMany({where:{...eligibleWhere,id:{in:pending.recipients.map(item=>item.id)}},select:recipientSelect});
    const liveJobs=await prisma.transportJob.count({where:{...openQuoteRequestsWhere(),id:{in:pending.jobIds}}});
-   const allowed=new Map(liveUsers.filter(user=>insured(user,new Date())).map(user=>[user.id,user.email]));
+   const allowed=new Map(liveUsers.map(user=>[user.id,user.email]));
    // Never retry a stale payload, or send a pending batch after an opt-out/account
    // change. Drop that batch conservatively, rather than risk resending an accepted
    // request with a different payload/key after an ambiguous provider timeout.

@@ -33,12 +33,15 @@ export async function PATCH(r:Request,{params}:{params:Promise<{id:string}>}){
   });
  }
  if(d.action==='RESTORE_WORK'){
-  await prisma.user.update({where:{id},data:{workRestricted:false}});
-  if(target.workRestricted)await createNotificationSafely({
+  const [,legacy]=await prisma.$transaction([
+   prisma.user.update({where:{id},data:{workRestricted:false}}),
+   prisma.transporterVerification.updateMany({where:{transporterId:id,status:'SUSPENDED'},data:{status:'NOT_STARTED'}})
+  ]);
+  if(target.workRestricted||legacy.count)await createNotificationSafely({
    userId:id,
    type:'ACCOUNT',
    title:'New work access restored',
-   body:'MoveAMotor has restored your transporter work access. You can now view available jobs and submit quotes again. Contact MoveAMotor Support if you need help.',
+   body:'MoveAMotor has restored your transporter work access. You can browse jobs and submit quotes after confirming your licences and insurance. Contact MoveAMotor Support if you need help.',
    href:await supportConversationHref(id)
   });
  }

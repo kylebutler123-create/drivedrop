@@ -1,7 +1,7 @@
 import {NextResponse} from 'next/server';
 import {currentUser} from '@/lib/auth';
 import {prisma} from '@/lib/prisma';
-import {deliveryMapArea} from '@/lib/delivery-map-areas';
+import {mapAreasResponse} from '@/lib/map-areas-response';
 
 const headers = {'Cache-Control': 'private, no-store'};
 
@@ -19,13 +19,5 @@ export async function GET(_request: Request, {params}: {params: Promise<{id: str
     select: {job: {select: {collection: true, delivery: true}}},
   });
   if (!booking) return NextResponse.json({}, {status: 404, headers});
-  try {
-    const {collection, delivery} = booking.job;
-    const start = deliveryMapArea(collection);
-    const [a, b] = await Promise.all([start, collection === delivery ? start : deliveryMapArea(delivery)]);
-    if (!a || !b) return NextResponse.json({}, {status: 422, headers});
-    return NextResponse.json({collection: a, delivery: b}, {headers});
-  } catch {
-    return NextResponse.json({}, {status: 503, headers});
-  }
+  return mapAreasResponse(booking.job);
 }

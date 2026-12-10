@@ -2,13 +2,13 @@ import Link from 'next/link';
 import Icon from './TransporterPageIcon';
 
 const steps=[
- ['user','Set up your profile','Add your business details and submit your driving licence and insurance documents for review.'],
+ ['user','Set up your profile','Add your business details and confirm you hold the licences and insurance required for your jobs.'],
  ['file','Find and quote for jobs','Review the route, date, vehicle condition and transport type. Quote for work you can fulfil.'],
  ['truck','Arrange and collect','Once booked, agree collection with the customer and complete the collection report.'],
  ['circleCheck','Deliver and record','Complete the delivery report. The customer reviews the handover and confirms receipt.'],
 ];
 const questions=[
- ['What do I need to join?','Create a transporter account, add your business details and submit your driving licence and insurance documents for review. Keep your insurance valid and your profile information up to date.'],
+ ['What do I need to join?','Create a transporter account, confirm your licences and insurance, then start quoting. Set up payouts with Stripe from your account.'],
  ['How do I quote for a job?','Open Available jobs in your transporter account. Review the route, vehicle, date, running condition and transport type, then submit your price and proposed collection date for a suitable job. Confirm any access or loading requirements before committing.'],
  ['What happens after my quote is accepted?','Once the booking payment is complete, contact the customer to arrange collection. Complete the collection report at handover, keep the customer updated and complete the delivery report when the vehicle arrives.'],
  ['Where can I check my proceeds?','Open Booked proceeds in your transporter account to see booking amounts and payment status, including work awaiting customer confirmation, amounts ready for release and paid amounts. Check each booking for details of any holds, fines or refunds.'],
