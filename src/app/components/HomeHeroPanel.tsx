@@ -195,7 +195,7 @@ function RegisterPanel({account,active,error,submitting,showPassword,onBack,onSw
     </div>
     <div className="homeLoginHeading">
       <strong>{transporter?'Join as a transporter':'Create customer account'}</strong>
-      <p>{transporter?'Set up your account, then complete verification from your dashboard.':'Request quotes and manage your vehicle deliveries.'}</p>
+      <p>{transporter?'Confirm your licences and insurance at sign-up and start quoting.':'Request quotes and manage your vehicle deliveries.'}</p>
     </div>
     <div className="homeLoginSwitch" aria-label="Choose account type">
       <button type="button" className={!transporter?'active':''} aria-pressed={!transporter} onClick={()=>onSwitch('registerCustomer')}>Customer</button>

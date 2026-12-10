@@ -131,14 +131,14 @@ export default function MobileCustomerQuoteCard({job, declineNotice, now, busyQu
             const transporter = quote.transporter, name = transporterName(transporter);
             const schedule = quote.dateNegotiationStatus === 'COUNTERED' && quote.proposedCollectionDate ? {date: quote.proposedCollectionDate, from: quote.proposedCollectionFrom, until: quote.proposedCollectionUntil} : offeredCollection(quote, job);
             const isExpired = expired(quote, now);
-            const verified = transporter.verificationStatus === 'APPROVED' || transporter.transporterVerification?.status === 'APPROVED';
+
             const rating = Number(transporter.averageRating), reviews = Number(transporter.reviewCount) || 0;
             const rated = transporter.averageRating != null && Number.isFinite(rating) && reviews > 0;
             const proposed = quote.dateNegotiationStatus === 'PROPOSED', countered = quote.dateNegotiationStatus === 'COUNTERED';
             const acceptedDate = hasAcceptedDate(quote);
             const disabled = locked || !!selectionRequest || busyQuoteId !== null || quote.status !== 'PENDING' || isExpired || proposed || countered;
             return <article className="ddQuoteOffer" data-quote-id={quote.id} key={quote.id}>
-              <div className="ddQuoteTransporter"><TransporterAvatar name={name} url={transporter.profileImageUrl}/><div><h4>{name}</h4><div className="ddQuoteTrust"><span className={verified ? 'isVerified' : ''}>{verified && <Icon name="circleCheck"/>}{verified ? 'Verified' : 'Verification pending'}</span><span><Icon name="star"/>{rated ? `${rating.toFixed(1)} (${reviews} review${reviews === 1 ? '' : 's'})` : 'New transporter'}</span></div></div></div>
+              <div className="ddQuoteTransporter"><TransporterAvatar name={name} url={transporter.profileImageUrl}/><div><h4>{name}</h4><div className="ddQuoteTrust"><span><Icon name="star"/>{rated ? `${rating.toFixed(1)} (${reviews} review${reviews === 1 ? '' : 's'})` : 'New transporter'}</span></div></div></div>
               {!acceptedDate && <div className="ddQuoteOfferedDate"><Icon name="calendar"/><span><small>{proposed ? 'Proposed collection' : countered ? 'Awaiting date agreement' : 'Collection'}</small><strong>{mobileDate(schedule.date)}{schedule.from && schedule.until ? ` · ${schedule.from}–${schedule.until}` : ''}</strong>{(!schedule.from || !schedule.until) && <small>Time to be arranged</small>}</span></div>}
               {quote.message?.trim() && <p className="ddQuoteMessage">{quote.message}</p>}
               {acceptedDate && <AcceptedCollectionDates job={job} schedule={schedule}/>}

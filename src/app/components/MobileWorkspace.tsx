@@ -76,7 +76,7 @@ export default function MobileWorkspace({role, name}: {role: Role; name: string}
         <summary aria-label="Open account menu"><span className="ddAvatar">{role==='CUSTOMER'?<MobileCustomerPhoto name={name}/>:<TransporterPhoto name={name}/>}</span></summary>
         <div className="ddMenuPanel"><strong>{name}</strong><small>{transporter ? 'Transporter' : 'Customer'} account</small>
           <Link href="/account"><Icon name="user"/>Manage account</Link>
-          {transporter ? <><Link href="/transporter/proceeds"><Icon name="coins"/>Booked proceeds</Link><Link href="/transporter/verification"><Icon name="shield"/>Verification &amp; insurance</Link><Link href="/transporter/reviews"><Icon name="star"/>Reviews</Link></> : <Link href="/payments"><Icon name="wallet"/>Payments &amp; receipts</Link>}
+          {transporter ? <><Link href="/transporter/proceeds"><Icon name="coins"/>Booked proceeds</Link><Link href="/transporter/verification"><Icon name="shield"/>Insurance declaration</Link><Link href="/transporter/reviews"><Icon name="star"/>Reviews</Link></> : <Link href="/payments"><Icon name="wallet"/>Payments &amp; receipts</Link>}
           <Link href={`${root}?view=completed`}><Icon name="circleCheck"/>Completed deliveries</Link>
           <Link href={`${root}?view=cancelled`}><Icon name="ban"/>Cancelled deliveries</Link>
           <Link href="/help"><Icon name="help"/>Help &amp; support</Link>

@@ -26,7 +26,7 @@ export default function MobileTransporterProfile({name,businessName,createdAt,ve
     <Link href={backHref} className="ddPublicProfileBack"><Icon name="arrow"/>{backLabel}</Link>
     <h1>Transporter profile</h1>
     <section className="ddPublicProfileIdentity" aria-label="Transporter summary">
-      <div className="ddPublicProfilePerson"><ProfileImage url={imageUrl} alt={`${businessName} profile`} initials={initials} kind={imageKind}/><div><h2>{businessName}</h2><p>{name}</p><span className={`ddPublicProfileVerified${verified?' isVerified':''}`}>{verified&&<Icon name="circleCheck"/>}{verified?'MoveAMotor verified':label(verification?.status||'NOT_STARTED')}</span></div></div>
+      <div className="ddPublicProfilePerson"><ProfileImage url={imageUrl} alt={`${businessName} profile`} initials={initials} kind={imageKind}/><div><h2>{businessName}</h2><p>{name}</p></div></div>
       <dl className="ddPublicProfileStats">
         <div><dt>{reviews.length?`${reviews.length} review${reviews.length===1?'':'s'}`:'No reviews yet'}</dt><dd>{averageRating===null?'New':<>{averageRating.toFixed(1)}<Icon name="star"/></>}</dd></div>
         <div><dt>Completed deliveries</dt><dd>{deliveries.length}</dd></div>
@@ -41,7 +41,7 @@ export default function MobileTransporterProfile({name,businessName,createdAt,ve
         <details><summary>Business information<Icon name="chevronDown"/></summary><dl>
           <div><dt>Business name</dt><dd>{businessName}</dd></div>
           <div><dt>Transporter</dt><dd>{name}</dd></div>
-          <div><dt>Verification</dt><dd>{label(verification?.status||'NOT_STARTED')}</dd></div>
+
           {verification?.companyNumber&&<div><dt>Company number</dt><dd>{verification.companyNumber}</dd></div>}
           {website&&<div><dt>Website</dt><dd><a href={website} target="_blank" rel="noopener noreferrer">Visit website ↗</a></dd></div>}
         </dl></details>

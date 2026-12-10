@@ -1,7 +1,7 @@
 import {useState} from 'react';
 import type {DeliveryMapArea, DeliveryMapAreas} from '@/lib/delivery-map-areas';
 
-const height = 200;
+
 const tileSize = 256;
 
 function mercator({lat, lon}: DeliveryMapArea) {
@@ -9,11 +9,11 @@ function mercator({lat, lon}: DeliveryMapArea) {
   return {x: (lon + 180) / 360, y: (1 - Math.asinh(Math.tan(radians)) / Math.PI) / 2};
 }
 
-export default function DeliveryAreaMap({areas, width}: {areas: DeliveryMapAreas; width: number}) {
+export default function DeliveryAreaMap({areas, width, height=200}: {areas: DeliveryMapAreas; width: number; height?:number}) {
   const [tileFailed, setTileFailed] = useState(false);
   if (tileFailed) return <p className="ddMapNotice" role="status">The road map couldn’t load. Open in Maps for directions.</p>;
   const a = mercator(areas.collection), b = mercator(areas.delivery);
-  const scale = Math.min((width - 52) / Math.abs(b.x - a.x), (height - 72) / Math.abs(b.y - a.y));
+  const scale = Math.min(Math.max(12,width - 38) / Math.abs(b.x - a.x), Math.max(12,height - 56) / Math.abs(b.y - a.y));
   const zoom = Math.max(0, Math.min(15, Math.floor(Math.log2(scale / tileSize))));
   const world = tileSize * 2 ** zoom;
   const left = (a.x + b.x) * world / 2 - width / 2;
