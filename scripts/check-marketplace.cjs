@@ -123,6 +123,27 @@ async function testMarketplace(){
  console.log('QA PASS post, scrap, quote, edit, conversation, reports, block, withdraw, undo, admin')
  return {c,t,a}
 }
+async function checkFirstPage(roles){
+ const get=(api,ua='Desktop')=>fetch(base+'/account',{headers:{cookie:api?.cookie||'','user-agent':ua}})
+ const read=async api=>{
+  const response=await get(api)
+  assert.match(response.headers.get('cache-control'),/private, no-store/)
+  assert.match(response.headers.get('vary'),/Cookie/i)
+  const html=await response.text()
+  assert(!html.includes(testPassword))
+  assert(!html.includes('passwordHash'))
+  const raw=html.match(/<script type="application\/json" id="initialMarket">([\s\S]*?)<\/script>/)?.[1]
+  assert(raw&&!raw.includes('<'))
+  return JSON.parse(raw)
+ }
+ for(const account of [roles.c,roles.t,roles.a]){
+  const data=await read(account)
+  assert.deepEqual(data,await account())
+ }
+ assert.equal((await read(null)).me,null)
+ assert(!(await (await get(roles.c,'iPhone Mobile')).text()).includes('id="initialMarket"'))
+ console.log('QA PASS initial data matches the signed-in account, no guest leakage')
+}
 async function ui(roles){
  process.env.AWS_EXECUTION_ENV='AWS_Lambda_nodejs22.x'
  const chromium=(await import(require.resolve('@sparticuz/chromium',{paths:[tmp]}))).default
@@ -135,7 +156,22 @@ async function ui(roles){
  for(const width of [390,1440]){
   for(const [role,account] of Object.entries({guest:null,...roles})){
    const page=await browser.newPage({viewport:{width,height:850}})
-   page.setDefaultTimeout(4500)
+   page.setDefaultTimeout(6000)
+   if(width<=760)await page.setExtraHTTPHeaders({'sec-ch-ua-mobile':'?1','user-agent':'Mozilla/5.0 (iPhone) Mobile'})
+   let marketReads=0
+   page.on('request',r=>{if(r.method()==='GET'&&r.url()===base+'/api/market')marketReads++})
+   if(width>760){
+    await page.addInitScript(()=>{
+     // Sample every frame during page entry, including delayed downloads.
+     const check=()=>{
+      const main=document.getElementById('main')
+      if(main&&getComputedStyle(main).visibility==='visible'&&main.innerText.includes('Compare UK vehicle transport quotes and scrap offers. Agree the price and collection directly.'))console.error('Unexpected holding page')
+      requestAnimationFrame(check)
+     }
+     requestAnimationFrame(check)
+    })
+    page.on('console',m=>{if(m.text()==='Unexpected holding page')errors.push('Unexpected holding page')})
+   }
    page.on('response',r=>{if(r.request().method()==='POST')console.log('QA submit',r.status(),r.request().headers().origin)})
    page.on('requestfailed',r=>{if(r.method()==='POST')console.log('QA submission transport error',r.failure()?.errorText)})
    page.on('pageerror',e=>{console.log('QA JS error',e.stack.slice(0,270));errors.push(e.message)})
@@ -155,6 +191,16 @@ async function ui(roles){
      if(overflow>3)throw Error('Horizontal overflow '+overflow)
     }
     await inspect('home')
+    if(width>760){
+     assert.equal(marketReads,0,'Desktop entry must not wait on a second session fetch')
+     assert(!await page.locator('html.opening').count())
+    }
+    if(role==='c'||role==='t'){
+     assert.equal(await page.locator('#heading .links [data-a=scrap] svg,#heading .links [data-a=post] svg').count(),0)
+     assert.equal(await page.locator('#foot [data-a=scrap] svg').count(),1)
+     assert.equal(await page.locator('#foot button:has(svg)').count(),5)
+     if(width<=760)assert(await page.locator('#foot [data-a=scrap] svg').isVisible())
+    }
     const nav=async k=>{step=k;await click(k);await inspect(k)}
     if(role==='guest'){await nav('m29:login');await nav('join62');await nav('a62:1');await page.locator('[name=agree]').waitFor();await nav('z:terms')
      step='register and verify'
@@ -228,6 +274,39 @@ async function ui(roles){
      await click('close')
      for(const k of ['requests','support','centre'])await nav('z:'+k)
     }
+    if(width>760&&(role==='c'||role==='t')){
+     step='desktop refresh'
+     await nav('account')
+     const which=role==='c'?'customer':'transporter'
+     const header=page.locator('#heading .links')
+     const reads=marketReads
+     await page.reload()
+     await header.waitFor()
+     assert.equal(marketReads,reads)
+     assert.equal(new URL(page.url()).pathname,'/account')
+     assert(await page.locator('#heading .links [data-a=account].on').isVisible())
+     step='desktop sign out'
+     await click('profilepane:signout')
+     const logout=page.waitForResponse(r=>r.url()===base+'/api/auth/logout')
+     await click('logout')
+     assert.equal((await logout).status(),204)
+     await page.locator('[data-a="m29:login"]:visible').first().waitFor()
+     assert.equal(new URL(page.url()).pathname,'/')
+     assert.equal(await header.count(),0)
+     assert.equal((await (await page.request.get(base+'/api/market')).json()).me,null)
+     step='desktop sign in'
+     await click('m29:login')
+     if(role==='t')await click('a62:3')
+     await page.locator('#mail62').fill(which+'@example.test')
+     await page.locator('#pwd62').fill(testPassword)
+     await page.locator('.submit62').click()
+     await header.waitFor()
+     assert.equal(new URL(page.url()).pathname,'/'+which)
+     assert.equal(await header.locator('svg').count(),0)
+     assert.equal(await header.locator('[data-a=scrap]').innerText(),role==='c'?'Scrap vehicle':'Scrap vehicles')
+     if(role==='c')assert.equal(await header.locator('[data-a=post]').innerText(),'Get a quote')
+     console.log('QA PASS desktop sign out, sign in, refresh and text navigation',which)
+    }
     console.log('QA PASS UI',width,role)
    }catch(e){console.log('QA form error',(await page.locator('.formError, #toast, [aria-invalid=true] + small').allTextContents()).join(',').slice(0,240));console.log('QA UI failure',role,width,step,e.message.slice(0,270));errors.push(role+step)}
    await page.close()
@@ -238,7 +317,10 @@ async function ui(roles){
 async function main(){
  run('npm',['install','--prefix',tmp,'--no-audit','--no-fund','--ignore-scripts','--fetch-retries=1','@embedded-postgres/linux-x64@17.10.0-beta.17','playwright-core@1.55.0','@sparticuz/chromium@140.0.0'])
  await database()
+ const formLogout=await fetch(base+'/api/auth/logout',{method:'POST',redirect:'manual',headers:{origin:base}})
+ assert.equal(formLogout.status,303)
  const roles=await testMarketplace()
+ await checkFirstPage(roles)
  try{await ui(roles)}catch(e){console.error('QA UI ERROR',e.stack.slice(0,450));process.exitCode=1}
  const send=async d=>fetch(base+'/api/market',{method:'POST',headers:head,body:JSON.stringify(d)})
  for(const role of ['CUSTOMER','TRANSPORTER']){
