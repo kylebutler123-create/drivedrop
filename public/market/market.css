@@ -2054,3 +2054,12 @@ span.netValue,small.netValue{color:#08745c;font-weight:600}
  #site .vehicle26>.routeCanvas{width:85px;height:60px}
  #site .routeDialog{padding:15px}
 }
+
+/* Available jobs: wrap each icon with its address, aligned to the first line. */
+.newrow .jobinfo,.newrow .routeinfo{min-width:0}
+.newrow .addresses{display:flex;flex-wrap:wrap;gap:5px 8px;font-size:14px;color:#394f6a;min-width:0}
+.newrow .stopPair{display:grid;grid-template-columns:17px minmax(0,1fr);align-items:start;column-gap:6px;min-width:0;max-width:100%;flex:0 1 auto}
+.newrow .stopPair svg{width:17px;height:17px;margin-top:1.5px}
+.newrow .stopPair:first-child svg{color:#ed6b11}
+.newrow .stopPair bdi{min-width:0;overflow-wrap:anywhere}
+@container site (max-width:760px){.newrow .addresses{color:#102948}}

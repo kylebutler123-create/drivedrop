@@ -149,6 +149,47 @@ async function checkFirstPage(roles){
  }
  console.log('QA PASS initial data matches the signed-in account, no guest leakage')
 }
+// Measure actual text lines, not just the containing block. Reuse a synthetic
+// listing while checking long addresses, short places and unbroken input.
+async function checkAddressLayout(page,card,width){
+ await page.evaluate(()=>document.fonts.ready.then(()=>true))
+ const columns=width===1440?[320,820,1120,1440]:[width]
+ for(const w of columns){
+  if(w!==page.viewportSize().width)await page.setViewportSize({width:w,height:850})
+  const failures=await card.locator('.routeinfo .addresses').evaluate(row=>{
+   const pairs=[...row.querySelectorAll('.stopPair')]
+   const labels=pairs.map(pair=>pair.querySelector('bdi'))
+   const saved=labels.map(node=>node.textContent)
+   const issues=[]
+   if(pairs.length!==2||!saved.every(Boolean))return ['Missing route']
+   try{
+    for(const [type,a,b] of [
+     ['town','Reading','Newbury'],['postcode','RG1 1LZ','RG14 5AN'],
+     ['long','Unit 4, Westside Business Park, Worting Road, Basingstoke RG22 6NH','Station Road, Reading, Berkshire RG1 1LZ'],
+     ['unbroken','A'.repeat(100),'B'.repeat(100)]
+    ]){
+     labels[0].textContent=a;labels[1].textContent=b
+     const bounds=row.getBoundingClientRect()
+     const tops=[]
+     for(const [index,pair] of pairs.entries()){
+      const icon=pair.querySelector('svg').getBoundingClientRect()
+      const range=document.createRange()
+      range.selectNodeContents(labels[index])
+      const lines=[...range.getClientRects()]
+      const first=lines[0]
+      if(!first||first.left<=icon.right||Math.abs(first.top+first.height/2-icon.top-icon.height/2)>3)issues.push(type+' detached icon '+index)
+      if(lines.some(line=>Math.abs(line.left-first.left)>1||line.right>bounds.right+1))issues.push(type+' indentation or clipping '+index)
+      tops.push(icon.top)
+     }
+     if((type==='town'||type==='postcode')&&bounds.width>210&&Math.abs(tops[0]-tops[1])>1)issues.push(type+' unnecessary line break')
+    }
+   }finally{labels.forEach((node,i)=>{node.textContent=saved[i]})}
+   return issues
+  })
+  assert.deepEqual(failures,[],'Address alignment at '+w+': '+failures.join(', '))
+  console.log('QA PASS available job pin and delivery arrow',w)
+ }
+}
 async function ui(roles){
  process.env.AWS_EXECUTION_ENV='AWS_Lambda_nodejs22.x'
  const chromium=(await import(require.resolve('@sparticuz/chromium',{paths:[tmp]}))).default
@@ -239,8 +280,10 @@ async function ui(roles){
      await page.getByText('Test Model'+width,{exact:true}).first().waitFor()
     }
     if(role==='t'){
-     step='listing map'
      const card=page.locator('.newrow').first()
+     step='available job pin and address'
+     await checkAddressLayout(page,card,width)
+     step='listing map'
      const map=card.locator('[aria-label="Route map loaded"]')
      await map.waitFor()
      const box=await map.boundingBox()
