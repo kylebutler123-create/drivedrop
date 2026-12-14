@@ -322,7 +322,7 @@ const inbox=()=>quotes.filter(q=>!hiddenChat(q)&&(customer()?true:q.owner===user
 const unread=()=>inbox().filter(q=>q.unread===user).length;
 const day=s=>new Date(s+'T12:00:00Z').toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short',timeZone:'UTC'}).replace(',','');
 const later=(s,n)=>new Date(Date.parse(s+'T12:00:00Z')+n*86400000).toISOString().slice(0,10);
-const windowText=j=>day(j.date)+(j.end===j.date?'':' – '+day(j.end));
+const windowText=j=>day(j.date)+(j.end===j.date?'':' – '+day(j.end))+(j.hours?' · '+esc(j.hours):'');
 const spanLabel=j=>`<span class="spanlabel">${ic('cal')}${windowText(j)}</span>`;
 const unusedPeriodSummary=j=>j.date&&j.end&&j.end>=j.date?note(windowText(j),'Your advert stays live through '+day(j.end)+', even after you reply to a quote.','cal'):note('Choose a valid collection window','The latest date must be on or after the earliest date.','cal','warm');
 
@@ -558,7 +558,7 @@ function scrapFeed(){
  ${collectionSearch()}
  <div class="scrapSort"><b>${count}${filter.near?' near '+esc(filter.near):' available'}</b><select id="msort" aria-label="Sort scrap vehicles">${options(sortTypes,filter.sort)}</select></div>
 
- <div class="stack">${list.map(j=>scrapCard(j)).join('')||(filter.near?empty('No nearby vehicles','Try a wider area or a nearby postcode.','clear','Reset filters'):empty('No live scrap listings','All the sample date windows have ended.','reset','Reset preview'))}</div></section>`
+ <div class="stack">${list.map(j=>scrapCard(j)).join('')||(filter.near?empty('No nearby vehicles','Try a wider area or a nearby postcode.','clear','Reset filters'):empty('No live scrap listings','New vehicles for scrap will appear here.'))}</div></section>`
 }
 function scrapBid(j,q){
  const editing=!!q;

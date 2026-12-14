@@ -78,9 +78,11 @@ async function testMarketplace(){
  assert.equal(feed.jobs.length,2)
  const j=feed.jobs.find(j=>!j.scrap)
  const bid={action:'bid',id:j.id,amount:'120.50',msg:'Available today'}
+ await prisma.transportJob.update({where:{id:j.id},data:{collectionFrom:'12:30',collectionUntil:'13:00',windowEnd:null,marketDetails:require('@prisma/client').Prisma.DbNull}})
  await t(bid)
  let q=(await c()).quotes[0]
  assert.equal(q.price,120.50)
+ assert.equal((await c()).jobs.find(x=>x.id===j.id).hours,'12:30–13:00')
  await t({...bid,edit:q.id,revision:q.revisionIndex,amount:'110'})
  q=(await c()).quotes[0]
  await c({action:'reply',id:q.id,revision:q.revisionIndex,text:'When can you collect?'})
@@ -128,14 +130,39 @@ async function ui(roles){
     const inspect=async name=>{
      step=name
      const text=await page.locator('body').innerText()
-     assert(!/private preview|undefined|sample voice|demo email|Jamie Taylor/i.test(text))
+     assert(!/sample date|Reset preview|private preview|undefined|sample voice|demo email|Jamie Taylor/i.test(text))
      const overflow=await page.locator('#scroll').evaluate(el=>el.scrollWidth-el.clientWidth)
      if(overflow>3)throw Error('Horizontal overflow '+overflow)
     }
     await inspect('home')
     const nav=async k=>{step=k;await click(k);await inspect(k)}
-    if(role==='guest'){await nav('m29:login');await nav('join62');await nav('a62:1');await page.locator('[name=agree]').waitFor();await nav('z:terms')}
-    if(role==='c'){await nav('mine');await nav('inbox');await page.locator('.mailrows [data-a^="open:"]:visible').first().click();await inspect('thread');if(width<760)await click('back');await nav('account');await nav('profilepane:personal');await click('close');await nav('scrap');await nav('home');if(width>760)await nav('post')}
+    if(role==='guest'){await nav('m29:login');await nav('join62');await nav('a62:1');await page.locator('[name=agree]').waitFor();await nav('z:terms')
+     step='register and verify'
+     await page.goto(base+'/register')
+     if(width>760){await click('a62:1');await page.locator('#terms62').check()}
+     await page.locator('#name62').fill('User Example')
+     await page.locator('#mail62').fill('signup'+width+'@example.test')
+     await page.locator('#tel62').fill('07700900000')
+     await page.locator('#pwd62').fill(testPassword)
+     await page.locator('.submit62').click()
+     await page.locator('#inputCode').waitFor()
+     const value=fs.readFileSync(tmp+'/mail','utf8').match(/code is\s+([0-9]{6})/)[1]
+     await page.locator('#inputCode').fill(value)
+     await page.locator('#checkCode').click()
+     await click('finishJoin')
+     await page.locator('[data-a="account"]:visible').first().waitFor()
+    }
+    if(role==='c'){await nav('mine');await nav('inbox');await page.locator('.mailrows [data-a^="open:"]:visible').first().click();await inspect('thread');await click('back');await nav('account');await nav('profilepane:personal');await click('close');await nav('scrap');await nav('home');if(width>760)await nav('post')
+     step='post form'
+     const form=page.locator('#post')
+     await form.locator('[name=from]').fill('Reading')
+     await form.locator('[name=to]').fill('Newbury')
+     if(width<760)await click('expand56')
+     await form.locator('[name=make]').fill('Test')
+     await form.locator('[name=model]').fill('Model'+width)
+     await form.locator('button:not([type]),button[type=submit]').last().click()
+     await page.getByText('Test Model'+width,{exact:true}).first().waitFor()
+    }
     if(role==='t'){await page.locator('[data-a^="bid:"]:visible').first().click();await inspect('send quote');await click('close');for(const k of ['quotes','inbox','scrap','account'])await nav(k)}
     if(role==='a'){for(const k of ['users','requests','support','centre'])await nav('z:'+k)}
     console.log('QA PASS UI',width,role)
