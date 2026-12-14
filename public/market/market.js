@@ -2273,10 +2273,8 @@ async function signOut(button){
  if(desktop){button.disabled=true;button.textContent='Signing out…';warmDesktopImage('coast.webp')}
  try{
   await saveQueue
-  // The endpoint responds with a 303 to /. A fetch following that redirect
-  // would download the entire home page a second time before navigation.
-  const response=await fetch('/api/auth/logout',{method:'POST',redirect:desktop?'manual':'follow'})
-  if(!response.ok&&response.type!=='opaqueredirect')throw Error('Unable to sign out. Please try again.')
+  const response=await fetch('/api/auth/logout',{method:'POST',headers:desktop?{'x-moveamotor-return':'empty'}:{}})
+  if(!response.ok)throw Error('Unable to sign out. Please try again.')
   location.replace('/')
  }catch(error){
   if(desktop){button.disabled=false;button.textContent=label}

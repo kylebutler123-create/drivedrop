@@ -287,7 +287,9 @@ async function ui(roles){
      assert(await page.locator('#heading .links [data-a=account].on').isVisible())
      step='desktop sign out'
      await click('profilepane:signout')
+     const logout=page.waitForResponse(r=>r.url()===base+'/api/auth/logout')
      await click('logout')
+     assert.equal((await logout).status(),204)
      await page.locator('[data-a="m29:login"]:visible').first().waitFor()
      assert.equal(new URL(page.url()).pathname,'/')
      assert.equal(await header.count(),0)
@@ -315,6 +317,8 @@ async function ui(roles){
 async function main(){
  run('npm',['install','--prefix',tmp,'--no-audit','--no-fund','--ignore-scripts','--fetch-retries=1','@embedded-postgres/linux-x64@17.10.0-beta.17','playwright-core@1.55.0','@sparticuz/chromium@140.0.0'])
  await database()
+ const formLogout=await fetch(base+'/api/auth/logout',{method:'POST',redirect:'manual',headers:{origin:base}})
+ assert.equal(formLogout.status,303)
  const roles=await testMarketplace()
  await checkFirstPage(roles)
  try{await ui(roles)}catch(e){console.error('QA UI ERROR',e.stack.slice(0,450));process.exitCode=1}
