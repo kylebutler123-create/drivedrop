@@ -8,7 +8,7 @@ const {PrismaClient}=require('@prisma/client')
 const bcrypt=require('bcryptjs')
 const tmp=fs.mkdtempSync('/tmp/mam-tests-'),dir=tmp+'/pg',root=tmp+'/node_modules'
 const env={HOME:tmp,PATH:process.env.PATH,LANG:'C',NODE_ENV:'production',NEXT_TELEMETRY_DISABLED:'1'}
-const base='http://127.0.0.1:3517',db='postgresql://postgres@127.0.0.1:5517/postgres'
+const base='http://localhost:3517',db='postgresql://postgres@127.0.0.1:5517/postgres'
 const run=(bin,args,opts={})=>execFileSync(bin,args,{stdio:'inherit',env,...opts})
 let browser,pg,server,prisma
 const wait=ms=>new Promise(resolve=>setTimeout(resolve,ms))
@@ -49,7 +49,7 @@ async function database(){
    if(String(url).startsWith('https://'))throw Error('External network disabled for tests')
    return raw(url,opts)
  }`)
- server=spawn(process.execPath,['--require',tmp+'/mail.cjs','node_modules/next/dist/bin/next','start','-H','127.0.0.1','-p','3517'],{env:{...env,POSTGRES_PRISMA_URL:db,TRANSACTIONAL_EMAILS_ENABLED:'true',RESEND_API_KEY:'fixture-only'},stdio:'inherit'})
+ server=spawn(process.execPath,['--require',tmp+'/mail.cjs','node_modules/next/dist/bin/next','start','-H','localhost','-p','3517'],{env:{...env,POSTGRES_PRISMA_URL:db,VERCEL_ENV:'preview',TRANSACTIONAL_EMAILS_ENABLED:'true',RESEND_API_KEY:'fixture-only'},stdio:'inherit'})
  await ready(async()=> (await fetch(base+'/api/market')).ok)
  console.log('QA clean database ready')
 }
