@@ -26,7 +26,7 @@ stopAudio();if(el('overlay').hidden)oldFocus=document.activeElement;
 el('toast').hidden=true;el('overlay').hidden=false;
 el('dialog').className=isChat?'chat':'';
 el('dialog').innerHTML=`<div class="modalhead"><h2 id="dtitle">${title}</h2>${icon('close','close','Close')}</div>`+(isChat?content:`<div class="modalbody">${content}</div>`);
-['heading','scroll','foot'].forEach(k=>el(k).inert=true);el('dialog').querySelector('button').focus({preventScroll:true})
+['heading','scroll','foot'].forEach(k=>el(k).inert=true);el('dialog').querySelector('button').focus({preventScroll:true});paintMaps()
 }
 function closeModal(){
 if(typeof recorder!=='undefined'&&recorder)clearRecord();
@@ -342,12 +342,12 @@ function chatIdentity(dest,q){
 let returnFromProfile=null;
 function viewProfile(q){
  if(!customer()||!q||!inbox().includes(q))return;
- returnFromProfile={q:q.id,scroll:el('log')?.scrollTop||0,list:el('mailScroll')?.scrollTop||inboxY};
+ returnFromProfile={q:q.id,scroll:el('log')?.scrollTop||0,list:mailList()?.scrollTop||inboxY};
  mode='profile';focusId=q.id;thread=true;render()
 }
 function chatReturn(){
  const state=returnFromProfile;mode='inbox';focusId=state?.q||focusId;thread=true;render();
- if(state){inboxY=state.list;const list=el('mailScroll');if(list)list.scrollTop=state.list;const log=el('log');if(log)log.scrollTop=state.scroll}
+ if(state){inboxY=state.list;const list=mailList();if(list)list.scrollTop=state.list;const log=el('log');if(log)log.scrollTop=state.scroll}
 }
 function profile(){
  const q=quotes.find(q=>q.id===focusId),id=q.owner,[town,bio]=directory[id],rr=profileReviews26(id),rating=rr.length?rating26(id).split(' · '):['','No reviews yet'];
@@ -355,10 +355,10 @@ function profile(){
  ${btn('chatReturn','Back to conversation','goBack','backArrow')}
  <div class="profileLayout">
  <div class="publicIntro panel">
- <div class="transportCover"></div>
+ <div class="transportCover">${members[id].truck?imgTag(members[id].truck):''}</div>
  <div class="introContent">
  <div class="profilePortrait">${face(id)}${btn('chatReturn','Message','btn primary slim','chat')}</div>
- <h1>${people[id]}</h1>
+ <h1>${members[id].logo?imgTag(members[id].logo):''}${people[id]}</h1>
  <div class="rateSummary">${rr.length?'<span class="star">★</span> <b>'+rating[0]+'</b><span>·</span>'+btn('readReviews',rating[1],'readReviews'):'New transporter'}</div>
  <div class="townLine">${ic('pin')} ${town}</div>
  <p>${bio}</p>
@@ -492,9 +492,6 @@ function scrapVehicle(j){
  if(j.image)return `<div class="photo customScrap"><img alt="${esc(j.car)}" src="${j.image}"></div>`;
  return photoHtml(j)
 }
-function scrapThumb(j){
- return `<div class="thumb scrapThumb">${scrapVehicle(j)}<div class="recycleTile">${ic('recycle')}<b>Scrap</b></div></div>`
-}
 function rememberScrap(){
  const form=el('post');if(form?.dataset.scrap==='yes')scrapDraft=formdata(form)
 }
@@ -542,7 +539,7 @@ const v=Object.assign({from:'',date:today,end:later(today,2),make:'',model:'',ty
 function scrapCard(j){
  const q=byJob(j);
  let cta=z.restricted[user]&&!q?pill('Offers restricted'): (j.barred)?pill('Contact unavailable','','ban'):q?connection(q)?hiddenChat(q)?pill('Offer sent'):btn('open:'+q.id,'Messages','btn','chat'):btn('editQuote:'+q.id,'Edit offer · '+money(q.price),'btn','edit'):btn('bid:'+j.id,'Send offer','btn primary');
- return `<article class="scrapCard panel"><div class="scrapPic">${scrapVehicle(j)}<div>${ic('recycle')} Scrap</div></div>
+ return `<article class="scrapCard panel"><div class="scrapPic">${scrapVehicle(j)}${mapButton(j)}<div>${ic('recycle')} Scrap</div></div>
  <div class="scrapDescription">
  <div class="spread"><h2>${esc(j.car)}</h2>${filter.near?pill(Math.round(dist(j))+' mi away','','pin'):''}</div>
  <div class="scrapLine">${ic('pin')}<b>${esc(j.from)}</b></div><div class="scrapLine">${ic('cal')}${windowText(j)}</div>
@@ -563,7 +560,7 @@ function scrapFeed(){
 function scrapBid(j,q){
  const editing=!!q;
  modal(editing?'Edit purchase offer':'Offer to buy',`<form class="stack" id="bid" data-id="${j.id}" data-edit="${q?.id||''}">
- <div class="bidtitle buytitle">${scrapThumb(j)}<div><h3>${esc(j.car)}</h3><p>${esc(j.from)}</p>${spanLabel(j)}${v5Tag(j)}</div></div>
+ <div class="bidtitle buytitle">${thumb(j)}<div><h3>${esc(j.car)}</h3><p>${esc(j.from)}</p>${spanLabel(j)}${v5Tag(j)}</div></div>
  <label>Your offer for the vehicle<div class="priceinput"><span>£</span><input class="large" name="amount" type="number" inputmode="decimal" min="0.01" max="99999" step=".01" required value="${q?.price??''}"></div>
  <small class="offerHelp">You pay the seller and collect the vehicle. Follow local licensing and payment rules. No cash for vehicles scrapped in England or Wales.</small></label>
  <label>Message (optional)<textarea name="msg" maxlength="500">${esc(q?.msg??'')}</textarea></label>
@@ -620,12 +617,12 @@ const action=z.restricted[user]&&!q?pill('Quoting restricted'): (j.barred)?pill(
 return `<article class="job newrow">${thumb(j)}<div class="jobinfo">${infoRow(j)}<div class="jobmeta">${esc(j.run)} · ${showMethod31(j.method)}</div></div><div class="jobperiod"><small>Collection window</small>${spanLabel(j)}${ending?'<small class="ending">Last day</small>':''}</div><div class="jobcta">${action}</div></article>`;
 }
 const radii=[10,25,50,75,100,150,200].map(m=>m+' miles');
-const towns=[['Basingstoke','RG21',51.266,-1.087],['Reading','RG1',51.455,-.971],['Oxford','OX1',51.753,-1.259],['Swindon','SN1',51.557,-1.78],['Newbury','RG14',51.402,-1.323],['London','SW1A',51.5,-.14],['Southampton','SO14',50.91,-1.403],['Birmingham','B1',52.48,-1.905],['Winchester','SO23',51.06,-1.313],['Slough','SL1',51.51,-.59],['Bristol','BS1',51.454,-2.588],['Guildford','GU1',51.236,-.57],['Manchester','M1',53.48,-2.24],['Portsmouth','PO1',50.799,-1.089]];
+const towns=[['Belfast','BT1',54.597,-5.93],['Bedford','MK40',52.136,-.467],['Port Talbot','SA13',51.598,-3.782],['Beckton','E6',51.515,.062],['Cardiff','CF10',51.481,-3.179],['Edinburgh','EH1',55.95,-3.19],['Glasgow','G1',55.86,-4.25],['Leeds','LS1',53.8,-1.55],['Liverpool','L1',53.405,-2.98],['Newcastle upon Tyne','NE1',54.978,-1.615],['Basingstoke','RG21',51.266,-1.087],['Reading','RG1',51.455,-.971],['Oxford','OX1',51.753,-1.259],['Swindon','SN1',51.557,-1.78],['Newbury','RG14',51.402,-1.323],['London','SW1A',51.5,-.14],['Southampton','SO14',50.91,-1.403],['Birmingham','B1',52.48,-1.905],['Winchester','SO23',51.06,-1.313],['Slough','SL1',51.51,-.59],['Bristol','BS1',51.454,-2.588],['Guildford','GU1',51.236,-.57],['Manchester','M1',53.48,-2.24],['Portsmouth','PO1',50.799,-1.089]];
 const norm=s=>s.trim().toLowerCase().replaceAll(' ','');
 const originTown=s=>{
 let t=norm(s);if(!t)return;
 
-return towns.find(a=>norm(a[0])===t||norm(a[1])===t)||towns.slice().sort((a,b)=>b[1].length-a[1].length).find(a=>t.startsWith(norm(a[1]))||t.includes(norm(a[0])))||towns.find(a=>t.length>=3&&norm(a[0]).startsWith(t))
+return located.get(t)||towns.find(a=>norm(a[0])===t||norm(a[1])===t)||towns.slice().sort((a,b)=>b[1].length-a[1].length).find(a=>t.startsWith(norm(a[1]))||t.includes(norm(a[0])))||towns.find(a=>t.length>=3&&norm(a[0]).startsWith(t))
 };
 function dist(j){
 let t=norm(filter.near);if(!t||norm(j.from).includes(t))return 0;
@@ -728,6 +725,74 @@ return `<div class="title activityTitle"><h2>Your activity</h2></div><div class=
 const loginEmail=()=>esc(me?.email||'');
 const contactPhone=()=>esc(details64[user]?.phone||'Not provided');
 const displayName=()=>esc(details64[user]?.name||people[user]);
+Object.assign(paths,{phoneD:'M7 3H4.7A1.7 1.7 0 0 0 3 4.7C3 13.7 10.3 21 19.3 21a1.7 1.7 0 0 0 1.7-1.7V17a1.7 1.7 0 0 0-1.4-1.7l-3.1-.7a1.6 1.6 0 0 0-1.6.5l-1.5 1.6a15 15 0 0 1-6.4-6.4L8.6 9a1.6 1.6 0 0 0 .5-1.6l-.6-3A1.7 1.7 0 0 0 7 3Z',officeD:'M3 21h18M5 21V4h10v17m0-12h4v12M8 8h1m2 0h1m-4 4h1m2 0h1m-4 4h1m2 0h1'})
+const emailStatus=p=>p?.verified?`<span class="okD">${ic('checkPlain')} Verified</span>`:'Unverified'
+function trAccount(){
+ const who=members[user],biz=me.business||{},limited=!!z.restricted[user]
+ const val=x=>esc(String(x??'').trim()||'Not provided')
+ const info=(key,value)=>`<div><dt>${key}</dt><dd>${value}</dd></div>`
+ const heading=(i,k,h)=>`<header><span>${ic(i)}</span><div><h2>${k}</h2><p>${h}</p></div></header>`
+ const pref=(k,i,title,value)=>btn('profilepane:'+k,ic(i)+'<span><strong>'+title+'</strong><small>'+value+'</small></span>'+ic('right'),'optionD')
+ const media=(kind,name,sub,picture)=>`<div class="mediaSlot"><div class="imageD ${kind}">${picture?imgTag(picture):ic(kind==='truck'?'carCarrier':kind==='avatar'?'user':'officeD')}</div><div><b>${name}</b><small>${sub}</small>${btn('imageD:'+kind,picture?'Change photo':'Add photo','text')}</div></div>`
+ const ok=s=>`<span class="okD">${ic('checkPlain')} ${s}</span>`
+ return `<div class="transporterDesk">
+ <header class="headingD"><div><div class="rowTitleD"><h1>Your account information</h1><span class="statusD ${limited?'warnD':''}">${limited?'Restricted':'Active account'}</span></div><p>Manage your personal details, business profile and account settings.</p></div>${btn('editD','Edit account details','btn primary','pencil')}</header>
+ <div class="pairD">
+ <section>${heading('user','Personal details','Your private account and contact information')}
+ <div class="whoD">${face(user)}<div><h3>${esc(me.name)}</h3><small>Transporter</small></div>${emailStatus(who)}</div>
+ <dl>${info('Email address',esc(me.email))}${info('Mobile number',val(me.phone))}${info('Member since',me.joined?new Date(me.joined).toLocaleDateString('en-GB',{day:'numeric',month:'long',year:'numeric',timeZone:'Europe/London'}):'—')}${info('Quoting access',limited?'Restricted':me.declared?ok('Can quote'):'Declaration required')}</dl>
+ <div class="hintD">${ic('lock')} Your login email and mobile number are private.</div></section>
+ <section>${heading('officeD','Transporter business','Your business and service information')}
+ <dl>${info('Business name',val(biz.company))}${info('Company number',val(biz.number))}${info('Business address',val(biz.address))}${info('Years operating',val(biz.years))}${info('Website',val(biz.web))}${info('Insurance and licences',me.declared?ok('Declared'):'Not declared')}</dl>
+ <div class="businessD">${btn('manageD',ic('shield')+'Manage business and declaration'+ic('right'),'btn')}</div></section>
+ </div>
+ <section class="mediaD"><h2>${ic('picture')} Profile photos</h2><div class="threeD">
+ ${media('logo','Business logo','Your company branding',biz.logo)}
+ ${media('avatar','Your photo','Your profile picture',who?.photo)}
+ ${media('truck','Transport vehicle','Your truck or trailer',biz.truck)}
+ </div></section>
+ <div class="pairD belowD"><section><h2>${ic('lock')} Login & security</h2>
+ ${pref('email','mail','Change email',esc(me.email))}${pref('password','keyTag','Change password','Update your sign-in password')}</section>
+ <section><h2>${ic('bell')} Preferences & support</h2>
+ ${pref('alerts','bell','Job email alerts',me.daily?'Daily summary':'Off')}${btn('supportD',ic('help')+'<span><strong>Help & support</strong><small>View enquiries and get help</small></span>'+ic('right'),'optionD')}</section></div>
+ <div class="footD">${btn('profilepane:signout','Sign out','btn','exit')}<div>${btn('z:terms','Terms & Conditions','text')}${btn('z:privacy','Privacy Policy','text')}${btn('profilepane:delete','Delete account','text warnD')}</div></div>
+ </div>`
+}
+function accountEditor(){
+ const m=members[user],biz=me.business||{}
+ const item=(key,label,v,n,type='text',extra='')=>fieldInput(key,label,v||'',type,'maxlength="'+n+'" '+extra)
+ modal('Edit account details',liveForm('desktopProfile',`<div class="two">
+ ${item('name','Full name',me.name,56,'text','required minlength="2"')}${item('phone','Mobile number',me.phone,30,'tel',me.phone?'required':'')}
+ ${item('business','Business name',biz.company,80)}${item('companyNumber','Company number',biz.number,40)}
+ ${item('businessAddress','Business address',biz.address,280)}${item('yearsOperating','Years operating',String(biz.years??''),3,'text','inputmode="numeric" pattern="[0-9]{0,3}"')}
+ ${item('website','Website',biz.web,200)}${item('town','Town or service area',m.town,75)}</div>
+ <label>About your business<textarea name="bio" maxlength="600">${esc(m.bio)}</textarea></label>`))
+}
+function adminProfile(id){
+ const p=members[id],transporter=p.role==='TRANSPORTER',limited=!!z.restricted[id]
+ const field=(i,k,v)=>`<div class="rowD"><span>${ic(i)}${k}</span><b>${v}</b></div>`
+ const access=limited?'Restricted':transporter?(p.declared?'Can quote and send offers':'Browse only'):'Can post requests'
+ modal(transporter?'Transporter account':'Customer account',`<div class="adminDetailsD">
+ <div class="adminID">${face(id)}<div><h3>${esc(p.name)}</h3><small>${transporter?'Transporter':'Customer'}</small></div><span class="statusD ${limited?'warnD':''}">${limited?'Restricted':'Active'}</span></div>
+ <div id="privateContact" aria-live="polite">Loading contact details…</div>
+ ${field('shield','Email status',emailStatus(p))}
+ ${transporter?field('doc','Insurance declaration',p.declared?'Declared':'Required before quoting')+field('doc','Declaration version',esc(p.version||'—')):''}
+ ${field('lock','Access',access)}
+ ${limited?note('Reason for restriction',esc(z.restricted[id]),'flag'):''}
+ ${transporter?'<p>The transporter confirms their own cover. A declaration does not verify an insurance policy or identity.</p>':''}
+ <div class="adminEnd">${act26('ask:person:'+id,limited?'Restore access':transporter?'Restrict quoting':'Restrict posting',limited?'primary':'danger')}${btn('close','Back to users','btn')}</div></div>`)
+ el('dialog').classList.add('contactD')
+ const box=el('privateContact')
+ request(apiPath+'?contact='+encodeURIComponent(id)).then(person=>{
+  if(!box?.isConnected)return
+  box.innerHTML=field('user','Full name',esc(person.name))+field('mail','Email address',esc(person.email))+field('phoneD','Mobile number',person.phone?esc(person.phone):'<span class="missingD">Not provided</span>')
+ }).catch(()=>{if(box?.isConnected)box.innerHTML='Could not load contact details. '+btn('z:person:'+id,'Try again','text')})
+}
+function neutralPane(){
+ const waiting=!inbox().length,c=customer()
+ return `<section class="talkpane neutralPane"><div><span>${ic('newMessages')}</span><h2>${waiting?'Your conversations':'No conversation selected'}</h2><p>${waiting?(c?'When a transporter sends a quote or scrap offer, you’ll see it here.':'When a customer replies to a quote or scrap offer, you’ll see the conversation here.'):'Choose a different folder or clear your search to see more messages.'}</p>${waiting?(c?btn('mine','My requests','btn primary'):btn('quotes','My quotes','btn primary')):btn('showall','Show all messages','btn')}</div></section>`
+}
+
 function account(){
 const c=customer();
 const group=(t,rows)=>`<section class="agroup"><h2>${t}</h2><div>${rows.map(([key,i,l,s])=>btn('profilepane:'+key,`<span class="aicon">${ic(i)}</span><span class="grow"><strong>${l}</strong><small>${s}</small></span>${ic('right')}`,'arow '+(key==='delete'?'danger':''))).join('')}</div></section>`;
@@ -737,7 +802,7 @@ const security=[['security','lock','Login & security','Email and password']];
 if(!c)security.unshift(['alerts','bell','Job email alerts','Your email preferences']);
 const support=[['help','help','Help & support','Quotes, scrap offers and safety'],['tickets','ticket','My support enquiries','View replies from support'],['terms','doc','Terms & Conditions','Marketplace rules'],['privacy','shield','Privacy Policy','How we use your information'],['signout','exit','Sign out','End this session on this device'],['delete','bin','Delete account','Review permanent account deletion']];
 return `<div class="${c?'mobile':'transacc'}"><div class="accountIntro"><h1>Your account</h1><p>${c?'Everything in one place.':'Send quotes, make offers and chat for free.'}</p></div><div class="idaccount">${face(user)}<div class="grow"><strong>${displayName()}</strong><span>${roleName()} account</span><small>${z.restricted[user]?'Restricted':'Active'}</small></div>${icon('profilepane:personal','pencil','Edit personal details','orangeDisc')}</div>
-<div class="accountgroups">${group(c?'Your details':'Profile & business',personal)}${group('Preferences',security)}${group('Support & account',support)}</div></div>${c?desktopCustomer():''}`
+<div class="accountgroups">${group(c?'Your details':'Profile & business',personal)}${group('Preferences',security)}${group('Support & account',support)}</div></div>${c?desktopCustomer():trAccount()}`
 }
 function desktopCustomer(){
 const status=`<span class="customerAccountStatus isActive">${z.restricted[user]?'Restricted':'Active'}</span>`;
@@ -821,7 +886,7 @@ function deleteDialog(q){
 let recovery=null;
 function removeThread(q){
  const key=draftsKey(q);
- recovery={key,id:q.id,by:user,prior:removed.get(key),unread:q.unread,draft:typed[key],jobFilter,focusId,thread,voice,scroll:el('mailScroll')?.scrollTop||0};
+ recovery={key,id:q.id,by:user,prior:removed.get(key),unread:q.unread,draft:typed[key],jobFilter,focusId,thread,voice,scroll:mailList()?.scrollTop||0};
  removed.set(key,{last:q.last,count:q.log.length});
  if(q.unread===user){q.unread=null;markRead(q)}
  typed[key]='';
@@ -838,8 +903,8 @@ function restoreThread(){
  typed[key]=recovery.draft||'';
  ({jobFilter,focusId,thread,voice}=recovery);
  const pos=recovery.scroll;recovery=null;render(true);
- el('mailScroll').scrollTop=pos;
- if(!thread)el('mailScroll').querySelector('[data-a="open:'+id+'"]')?.focus({preventScroll:true})
+ mailList().scrollTop=pos;
+ if(!thread)mailList().querySelector('[data-a="open:'+id+'"]')?.focus({preventScroll:true})
 }
 function reportOptions(q){
  const rows=historyFor(q).map((m,i)=>({...m,idx:i+cut(q)})).filter(m=>m.from===peer(q)).reverse();
@@ -1064,11 +1129,15 @@ for(const name of ['pointerdown','focusin'])document.addEventListener(name,e=>{
  if(mode==='inbox')hideOtherActions(e.target.closest('.swipeSlot'))
 },true);
 
+function mailList(){
+ const panel=el('mailScroll')
+ return el('site').clientWidth>760?panel?.querySelector('.mailrows')||panel:panel
+}
 function setupPanel(keep){
  const panel=el('mailScroll'),rail=el('chips');
  if(!panel)return;
  if(!keep){inboxY=0;chipX=0}
- panel.scrollTop=inboxY;rail.scrollLeft=chipX;bindSwipes(panel);
+ mailList().scrollTop=inboxY;rail.scrollLeft=chipX;bindSwipes(panel);
  keepChipInView();
  rail.addEventListener('wheel',e=>{
    if(rail.scrollWidth<=rail.clientWidth||e.deltaX||!e.deltaY||e.ctrlKey)return;
@@ -1105,7 +1174,7 @@ function messages(){
  ${active?'<div class="spread listSummary"><strong>'+esc(active.name)+'</strong>'+btn('editList','Edit list','text','pencil')+'</div>':''}</div>
  <div class="mailrows">${list.map(a=>swipeItem(a,a.id===q.id)).join('')||noMail}</div>
  ${blockedList()}${list.length?`<div class="mailfoot">${ic('lock')} ${c?'Only the transporter you reply to sees your message.':'Only you and the customer can see your messages.'}</div>`:''}</div>
- ${q?`<section class="talkpane">${chatPane(q)}</section>`:''}</div></div>`
+ ${q?`<section class="talkpane">${chatPane(q)}</section>`:neutralPane()}</div></div>`
 }
 const editControl=q=>z.restricted[user]?btn('z:limit','Quoting restricted','btn slim','lock'):btn('editQuote:'+q.id,jobOf(q).scrap?'Edit offer':'Edit quote','btn slim editQuote','edit');
 const revisions=q=>q.revised?`<small class="revision">${q.previous!==q.price?(jobOf(q).scrap?'Previous offer · ':'Previous quote · ')+money(q.previous):jobOf(q).scrap?'Offer details updated':'Quote details updated'}</small>`:'';
@@ -1131,7 +1200,7 @@ function render(keep=false){ queueMicrotask(afterRender);
 if(z.area!=='app')return paint26(keep);
 el('aside26').innerHTML='';
 
-if(keep&&el('mailScroll')?.clientHeight){inboxY=el('mailScroll').scrollTop;chipX=el('chips').scrollLeft}
+if(keep&&mailList()?.clientHeight){inboxY=mailList().scrollTop;chipX=el('chips').scrollLeft}
 const y=keep?el('scroll').scrollTop:0;closeModal();el('toast').hidden=true;topBar();nav();
 el('main').className=mode==='inbox'?'mailmain':'';
 el('main').innerHTML=combined56()?post(true):({home,post,mine:myJobs,account,inbox:messages,jobs:listings,quotes:quotePage,profile,join:registration,login62:registration,verify:checkEmail,verified,scrap:customer()?scrapForm:scrapFeed})[mode]();
@@ -1312,6 +1381,7 @@ render(true)
 
 });
 document.addEventListener('keydown',e=>{
+if(e.target.closest('.routeDialog'))return
 if(e.key==='Enter'&&!e.isComposing&&e.target.closest('#journey56 input')){
  e.preventDefault();if(e.target.name==='from')el('post').elements.to.focus();else el('post').querySelector('.dates56').focus();
  return
@@ -1469,7 +1539,7 @@ function paint26(keep){
  el('main').className=admin26()?'adminBody26':'webBody26';
  if(admin26()){adminNav26();el('main').innerHTML=`<div class="adminWrap26">${adminPage26()}</div>`}
  else {publicNav26();el('main').innerHTML=publicPage26()+publicFooter26()}
- el('scroll').scrollTop=sy;
+ el('scroll').scrollTop=sy;paintMaps()
 }
 function adminNav26(){
  let p=z.page;const md=inbox26().length,notes=z.seen?0:open26().length;
@@ -1486,7 +1556,7 @@ const jobFlag26=j=>j.hiddenByAdmin?['Hidden','red']:j.withdrawn?['Removed','']:j
 function jobList26(list){
  return `<div class="tbl26"><div class="titles26"><span>Vehicle and route</span><span>Collection window</span><span>Live responses</span><span>Status</span><span></span></div>${list.map(j=>{
  const count=quotes.filter(q=>q.job===j.id&&q.active&&isLive(j)).length;
- return `<button class="jobRow26" data-a="z:job:${j.id}"><span class="vehicle26">${scrapVehicle(j)}<span><b>${esc(j.car)}</b><small>${route(j)}</small></span></span><span class="dates26">${windowText(j)}</span><span class="rightCount26">${count} ${j.scrap?'offer':'quote'}${count===1?'':'s'}</span>${flag26(...jobFlag26(j))}${ic('right')}</button>`}).join('')||empty26('No matching requests')}</div>`
+ return `<button class="jobRow26" data-a="z:job:${j.id}"><span class="vehicle26">${mapFrame(j)}<span><b>${esc(j.car)}</b><small>${route(j)}</small></span></span><span class="dates26">${windowText(j)}</span><span class="rightCount26">${count} ${j.scrap?'offer':'quote'}${count===1?'':'s'}</span>${flag26(...jobFlag26(j))}${ic('right')}</button>`}).join('')||empty26('No matching requests')}</div>`
 }
 const liveQ26=()=>quotes.filter(q=>q.active&&isLive(jobOf(q)));
 function dashboard26(){
@@ -1560,10 +1630,7 @@ function adminDetail26(k,id){
   const q=quotes.find(q=>q.id===id),j=jobOf(q);
   return card(j.scrap?'Purchase offer':'Transport quote',`<h3>${esc(j.car)}</h3><div>${line26('Transporter',people[q.owner])}${line26('Customer',people[j.client])}${line26(j.scrap?'Offered to seller':'Quoted to customer',money(q.price))}${line26('Status',connection(q)?'In Messages':'Awaiting reply')}${q.revised?line26('Previous price',money(q.previous)):''}</div>${act26('job:'+j.id,'View request','primary')}`)
  }
- if(k==='person'){
-  const c=members[id]?.role==='CUSTOMER',limited=!!z.restricted[id];
-  return card(c?'Customer account':'Transporter account',`<div class="flex">${face(id)}<h3>${people[id]}</h3></div><div>${line26('Email',members[id]?.verified?'Verified':'Unverified')}${line26('Access',limited?'Restricted':c?'Can post':members[id]?.declared?'Can quote and send offers':'Declaration required before quoting')}${c?'':line26('Licences and insurance',members[id]?.declared?'Declared':'Not declared')+line26('Declaration version',esc(members[id]?.version||'—'))}</div>${limited?note('Reason for restriction',esc(z.restricted[id]),'flag'):''}${!c?'<p>The transporter confirms their own cover. A declaration does not verify an insurance policy or identity.</p>':''}${act26('ask:person:'+id,limited?'Restore access':c?'Restrict posting':'Restrict quoting',limited?'primary':'danger')}`)
- }
+ if(k==='person')return adminProfile(id)
  if(k==='review'){
   const rr=rev26.find(r=>r.key===id),hide=z.hiddenReviews.has(id);
   return card('Review moderation',`<h3>${people[rr.id]}</h3><p>${rr.r[0]} · ${rr.r[1]} · ${rr.r[2]}</p>${stars(rr.r[3])}<p class="quote26">${esc(rr.r[4])}</p><small>Use the same checks for positive and negative reviews. Record a reason if a review appears misleading or breaks the rules.</small>${act26('ask:review:'+id,hide?'Restore review':'Hide review',hide?'primary':'danger')}`)
@@ -1753,8 +1820,8 @@ function cmd26(a){
 
 function syncExpand26(){let s=document.querySelector('[data-a="z:expand"]');if(s)s.textContent=document.querySelector('.clause26:not([open])')?'Expand all':'Collapse all'}
 document.addEventListener('toggle',e=>{if(e.target.classList?.contains('clause26'))syncExpand26()},true);
-document.addEventListener('input',e=>{if(e.target.id==='search26'){z.q=e.target.value;el('results26').innerHTML=results26()}});
-document.addEventListener('change',e=>{if(e.target.id==='filter26'){z.filter=e.target.value;el('results26').innerHTML=results26()}});
+document.addEventListener('input',e=>{if(e.target.id==='search26'){z.q=e.target.value;el('results26').innerHTML=results26();paintMaps()}});
+document.addEventListener('change',e=>{if(e.target.id==='filter26'){z.filter=e.target.value;el('results26').innerHTML=results26();paintMaps()}});
 const legalRow26=()=>`<div class="linksLegal26">${text26('help','Help & support')}${text26('tickets','My support enquiries')}${text26('terms','Terms & Conditions')}${text26('privacy','Privacy Policy')}${text26('erase','Deletion guide')}</div>`;
 
 function positionVehicles31(){
@@ -1915,41 +1982,132 @@ function face(id,size=''){
 function photoHtml(j){
  return `<div class="photo ${j.image?'customScrap':'blank'}" aria-label="${esc(j.car)}">${j.image?imgTag(j.image):ic('car')+'No vehicle photo'}</div>`
 }
+function mapFrame(j,large=false){
+ return `<span class="routeCanvas ${large?'routeLarge':''}" data-map="${esc(j.id)}" role="img" aria-label="Loading area map">${ic('pin')}</span>`
+}
+function mapButton(j){
+ return `<button type="button" class="map mapTap" data-a="road:${esc(j.id)}" aria-label="Enlarge ${j.scrap?'collection':'route'} map for ${esc(j.car)}">${mapFrame(j)}<i>${ic('expand')}</i></button>`
+}
 function thumb(j){
- if(j.scrap)return scrapThumb(j)
- return `<div class="thumb">${photoHtml(j)}<div class="map liveMap" data-map="${j.id}">${ic('pin')}<small>${esc(j.from)} → ${esc(j.to)}</small></div></div>`
+ return `<div class="thumb">${photoHtml(j)}${mapButton(j)}</div>`
 }
-const geoCache=new Map()
+const geoCache=new Map(),located=new Map()
+function locationTerms(raw){
+ const value=raw.trim().replace(/,\s*(?:UK|United Kingdom|Great Britain|England|Scotland|Wales|Northern Ireland)\s*$/i,'')
+ const code=value.match(/\b(?:GIR\s*0AA|[A-Z]{1,2}\d[A-Z\d]?\s*\d[A-Z]{2})\b/i)?.[0]||value.match(/\b[A-Z]{1,2}\d[A-Z\d]?$/i)?.[0]
+ const names=value.replace(code||'','').split(',').map(p=>p.trim()).filter(t=>/^[\p{L}][\p{L} .’'-]{1,69}$/u.test(t)&&!/(?:\s(?:road|lane|street|close|avenue|drive|house|way|park|court|rd|st)|^uk)$/i.test(t))
+ return [...new Set([...(code?[code.toUpperCase().replace(/\s/g,'')]:[]),...names.slice(-2)])]
+}
 async function coordinates(value){
- const key=norm(value)
+ const key=norm(value||'')
  if(!key)return
- if(geoCache.has(key))return geoCache.get(key)
- const existing=towns.find(t=>norm(t[0])===key||norm(t[1])===key)
- if(existing)return existing
- const postcode=value.match(/\b[A-Z]{1,2}\d[A-Z\d]?\s*\d[A-Z]{2}\b/i)
- const term=postcode?.[0]||value.split(',').filter(Boolean).at(-1)?.trim()||value
- const task=request(apiPath+'?near='+encodeURIComponent(term)).then(p=>{
-   const t=[value,'',p.lat,p.lon];towns.unshift(t);return t
- }).catch(()=>undefined)
- geoCache.set(key,task)
- return task
+ if(located.has(key))return located.get(key)
+ for(const term of locationTerms(value)){
+  const token=norm(term)
+  let point=towns.find(t=>norm(t[0])===token||norm(t[1])===token)
+  if(!point){
+   if(!geoCache.has(token)){
+    const task=request(apiPath+'?near='+encodeURIComponent(term)).then(p=>{
+     if(!Number.isFinite(p.lat)||!Number.isFinite(p.lon))throw Error()
+     return [term,'',p.lat,p.lon]
+    }).catch(()=>{geoCache.delete(token)})
+    geoCache.set(token,task)
+   }
+   point=await geoCache.get(token)
+  }
+  if(point){located.set(key,point);return point}
+ }
 }
+function enlargeMap(j){
+ const pop=document.createElement('dialog')
+ pop.className='routeDialog'
+ pop.setAttribute('aria-labelledby','routeTitle')
+ pop.innerHTML=`<header class="spread"><h2 id="routeTitle">${j.scrap?'Collection area':'Approximate route'}</h2><button type="button" aria-label="Close map">${ic('close')}</button></header>
+  <div class="routeLabel"><b>A</b>${esc(j.from)}</div>${j.scrap?'':`<div class="routeLabel destination"><b>B</b>${esc(j.to)}</div>`}
+  ${mapFrame(j,true)}
+  <p>${j.scrap?'Approximate collection area.':'The dotted line connects the two areas and does not follow roads.'}</p>
+  <div class="routeCredits"><a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">© OpenStreetMap contributors</a> · <a href="https://postcodes.io/docs/licences/" target="_blank" rel="noreferrer">Location data credits</a></div>`
+ pop.querySelector('button').onclick=()=>pop.close()
+ pop.onclick=e=>{if(e.target===pop)pop.close()}
+ pop.onclose=()=>{pop.remove();paintMaps()}
+ el('site').append(pop);pop.showModal();paintMaps()
+}
+function drawArea(target,j,a,b){
+ const w=target.clientWidth,h=target.clientHeight
+ if(!w||!h||!target.isConnected)return
+ const large=target.classList.contains('routeLarge')
+ const label=j.scrap?'Collection map':'Route map'
+ const compact=w<100||h<74
+ function fallback(){
+  target.classList.add('routeFallback')
+  target.setAttribute('aria-label',label+' unavailable')
+  target.innerHTML=ic('pin')+'<span>'+(compact?'Map':large?'Map unavailable. Check the locations above or try again.':'View area')+'</span>'
+ }
+ if(!a||!b)return fallback()
+ const project=p=>[(p[3]+180)/360,(1-Math.asinh(Math.tan(p[2]*Math.PI/180))/Math.PI)/2]
+ const [x,y]=project(a),[u,v]=project(b)
+ const margin=large?58:compact?12:22,credit=compact?9:14
+ const fit=Math.min(Math.max(6,w-2*margin)/Math.abs(u-x),Math.max(6,h-credit-2*margin)/Math.abs(v-y))
+ const zoom=Math.max(3,Math.min(large?13:11,Math.floor(Math.log2(fit/256))))
+ const scale=256*2**zoom,ox=Math.round((x+u)*scale/2-w/2),oy=Math.round((y+v)*scale/2-(h-credit)/2)
+ const ax=x*scale-ox,ay=y*scale-oy,bx=u*scale-ox,by=v*scale-oy
+ const together=Math.hypot(bx-ax,by-ay)<(large?31:compact?13:19)
+ const pin=(px,py,s)=>`<span class="areaPoint ${s==='B'?'endPoint':''}" style="left:${px}px;top:${py}px">${s}</span>`
+ const path=`<svg aria-hidden="true" class="routeLine" viewBox="0 0 ${w} ${h}"><path d="M${ax} ${ay}L${bx} ${by}" stroke="white" stroke-width="${large?6:4}"/><path d="M${ax} ${ay}L${bx} ${by}" stroke="#0a438c" stroke-width="${large?4:2.5}" stroke-linecap="round" stroke-dasharray="${large?'6 7':'3 4'}"/></svg>`
+ target.classList.remove('routeFallback')
+ target.classList.toggle('miniMap',compact)
+ target.setAttribute('aria-label','Loading '+label.toLowerCase())
+ target.innerHTML=`<span class="areaTiles"></span>${together?pin(w/2,(h-credit)/2,j.scrap?'A':'A/B'):path+pin(ax,ay,'A')+pin(bx,by,'B')}<span class="osmCredit">© OpenStreetMap</span>`
+ const layer=target.firstElementChild
+ let pending=0,failed=false
+ function ready(error){
+  if(!layer.isConnected)return
+  failed=failed||error
+  if(--pending)return
+  if(failed)return fallback()
+  target.setAttribute('aria-label',label+' loaded')
+ }
+ for(let ix=Math.floor(ox/256);ix*256<ox+w;ix++){
+  for(let iy=Math.floor(oy/256);iy*256<oy+h;iy++){
+   const img=new Image()
+   pending++;img.alt='';img.decoding='async';img.referrerPolicy='strict-origin-when-cross-origin'
+   img.style.left=ix*256-ox+'px';img.style.top=iy*256-oy+'px'
+   img.onload=()=>ready(false);img.onerror=()=>ready(true)
+   img.src=`https://tile.openstreetmap.org/${zoom}/${ix}/${iy}.png`
+   layer.append(img)
+  }
+ }
+ if(large){
+  const coords=p=>p.slice(2).map(n=>n.toFixed(3)).join(',')
+  const url=j.scrap?'https://www.openstreetmap.org/#map=12/'+coords(a).replace(',','/'):'https://www.openstreetmap.org/directions?engine=fossgis_osrm_car&route='+coords(a)+';'+coords(b)
+  const pop=target.closest('dialog')
+  pop.querySelector('.routeExternal')?.remove()
+  pop.querySelector('.routeCredits').insertAdjacentHTML('beforebegin',`<a class="btn primary routeExternal" href="${url}" target="_blank" rel="noreferrer">${j.scrap?'Explore collection area':'View road directions'}</a>`)
+ }
+}
+const mapSizes=new ResizeObserver(entries=>{
+ for(const {target} of entries)target.redrawMap?.()
+})
 const watchMaps=new IntersectionObserver(entries=>entries.filter(x=>x.isIntersecting).forEach(async({target})=>{
  watchMaps.unobserve(target)
  const j=jobs.find(x=>x.id===target.dataset.map)
  if(!j)return
- const [a,b]=await Promise.all([coordinates(j.from),coordinates(j.to)])
- if(!a||!b||!target.isConnected)return
- const lo=Math.min(a[3],b[3]),hi=Math.max(a[3],b[3]),south=Math.min(a[2],b[2]),north=Math.max(a[2],b[2])
- const pad=Math.max(.05,(hi-lo)*.15,(north-south)*.2)
- const box=[lo-pad,south-pad,hi+pad,north+pad].map(n=>n.toFixed(3)).join(',')
- const url='https://www.openstreetmap.org/directions?engine=fossgis_osrm_car&route='+[a,b].map(p=>p.slice(2).map(n=>n.toFixed(2)).join(',')).join(';')
- target.innerHTML=`<iframe title="Approximate area" tabindex="-1" loading="lazy" src="https://www.openstreetmap.org/export/embed.html?bbox=${box}&layer=mapnik"></iframe><a rel="noopener noreferrer" href="${url}" target="_blank" aria-label="View route"><small>View route · © OpenStreetMap</small></a>`
+ if(!target.redrawMap){
+  const [a,b]=await Promise.all([coordinates(j.from),coordinates(j.scrap?j.from:j.to)])
+  if(!target.isConnected)return
+  let size=''
+  target.redrawMap=()=>{
+   const next=target.clientWidth+'x'+target.clientHeight
+   if(next!==size){size=next;drawArea(target,j,a,b)}
+  }
+ }
+ mapSizes.observe(target);target.redrawMap()
 }))
 function paintMaps(){
- watchMaps.disconnect()
+ watchMaps.disconnect();mapSizes.disconnect()
  document.querySelectorAll('[data-map]').forEach(t=>watchMaps.observe(t))
 }
+
 async function findNear(){
  const near=filter.near
  if(!near)return
@@ -2043,7 +2201,7 @@ async function submitLive(f,d){
   const receipt=await request('/api/account/close',d)
   location.replace('/delete-account/receipt#'+encodeURIComponent(receipt.receiptToken));return
  }
- if(['profile','alerts','declare','details'].includes(f.id)){
+ if(['desktopProfile','profile','alerts','declare','details'].includes(f.id)){
   await send(f.id,f.id==='alerts'?{daily:d.daily==='Daily summary'}:d)
   await refresh();render(true);return toast('Saved.')
  }
@@ -2099,6 +2257,11 @@ async function replyLive(q,payload){
  clearRecord();await refresh();render(true)
 }
 function liveClick(k,id,q,j,b){
+ if(k==='road'&&j){enlargeMap(j);return true}
+ if(k==='editD'){accountEditor();return true}
+ if(k==='imageD'){chooseFile('newPhoto',id);return true}
+ if(k==='manageD'){modal('Business and declaration','<div class="stack">'+btn('editD','Edit business details','btn','officeD')+btn('profilepane:insurance','Insurance declaration','btn','shield')+'</div>');return true}
+ if(k==='supportD'){modal('Help & support','<div class="stack">'+btn('z:help','Help & support','btn','help')+btn('z:tickets','My support enquiries','btn','ticket')+btn('z:contact','Contact us','btn','mail')+'</div>');return true}
  if(k==='dismissNotice'){noticeDismissed=true;el('changeNotice')?.remove();try{localStorage.setItem('market-notice-'+user,'1')}catch{}return true}
  if(k==='finishJoin'){enter(nextMode);return true}
  if(k==='resend'){act(issue);return true}
@@ -2141,12 +2304,12 @@ function liveClick(k,id,q,j,b){
  return false
 }
 
-function chooseFile(kind){
+function chooseFile(kind,slot='avatar'){
  const input=document.createElement('input')
  input.type='file';input.accept='image/*'
  input.onchange=()=>act(async()=>{
   const image=await photoData(input.files?.[0])
-  if(kind==='newPhoto'){await send('profile',{image});await refresh()}
+  if(kind==='newPhoto'){await send('profile',{image,slot});await refresh()}
   if(kind==='photo')photo=image
   if(kind==='scrapImage'){scrapImage=image;scrapPic='custom'}
   render(true)

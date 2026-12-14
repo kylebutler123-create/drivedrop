@@ -71,6 +71,21 @@ async function auth(role){
 async function testMarketplace(){
  const c=await auth('customer'),t=await auth('transporter'),a=await auth('admin')
  const {today}=await c()
+ const tId=(await t()).me.id
+ const contact=api=>fetch(base+'/api/market?contact='+tId,{headers:{cookie:api.cookie}})
+ assert.equal((await contact(c)).status,403)
+ assert.equal((await contact(t)).status,403)
+ assert.equal((await contact(a)).status,200)
+ const details={action:'desktopProfile',name:'Transporter Test',business:'Example Logistics',phone:'07700900000',town:'Reading',businessAddress:'Private office',yearsOperating:'4',website:'example.test',companyNumber:'TEST',bio:'Transport in the UK'}
+ await c(details,400)
+ await t(details)
+ assert.equal((await t()).me.business.address,details.businessAddress)
+ const person=await (await contact(a)).json()
+ assert.equal(person.email,'transporter@example.test')
+ assert.equal(person.phone,details.phone)
+ assert(!(await a()).members.some(m=>m.email||m.phone))
+ console.log('QA PASS private contacts and desktop profile')
+ 
  const post={action:'post',from:'Reading',to:'Newbury',make:'Example',model:'Car',type:'Car',run:'Runs & drives',method:'Open transport',date:today,end:today,scrap:false}
  await c(post)
  await c({...post,to:'',scrap:true,model:'Van',v5:'yes',keys:'Keys available'})
@@ -80,6 +95,8 @@ async function testMarketplace(){
  const bid={action:'bid',id:j.id,amount:'120.50',msg:'Available today'}
  await prisma.transportJob.update({where:{id:j.id},data:{collectionFrom:'12:30',collectionUntil:'13:00',windowEnd:null,marketDetails:require('@prisma/client').Prisma.DbNull}})
  await t(bid)
+ assert(!JSON.stringify(await c()).includes('Private office'))
+ assert(!JSON.stringify(await c()).includes('transporter@example.test'))
  let q=(await c()).quotes[0]
  assert.equal(q.price,120.50)
  assert.equal((await c()).jobs.find(x=>x.id===j.id).hours,'12:30–13:00')
@@ -123,6 +140,7 @@ async function ui(roles){
    page.on('requestfailed',r=>{if(r.method()==='POST')console.log('QA submission transport error',r.failure()?.errorText)})
    page.on('pageerror',e=>{console.log('QA JS error',e.stack.slice(0,270));errors.push(e.message)})
    await page.route('**/*',route=>route.request().url().startsWith(base)?route.continue():route.abort())
+   await page.route('https://tile.openstreetmap.org/**',r=>r.fulfill({contentType:'image/png',body:fs.readFileSync('public/market/pin.png')}))
    if(account)await page.context().addCookies([{name:account.cookie.split('=')[0],value:account.cookie.split('=')[1],url:base}])
    const click=k=>page.locator('[data-a="'+k+'"]:visible').first().click()
    let step='opening'
@@ -154,7 +172,7 @@ async function ui(roles){
      await click('finishJoin')
      await page.locator('[data-a="account"]:visible').first().waitFor()
     }
-    if(role==='c'){await nav('mine');await nav('inbox');await page.locator('.mailrows [data-a^="open:"]:visible').first().click();await inspect('thread');await click('back');await nav('account');await nav('profilepane:personal');await click('close');await nav('scrap');await nav('home');if(width>760)await nav('post')
+    if(role==='c'){await nav('mine');await nav('inbox');await page.locator('.mailrows [data-a^="open:"]:visible').first().click();await inspect('thread');if(width<=760)await click('back');await nav('account');await nav('profilepane:personal');await click('close');await nav('scrap');await nav('home');if(width>760)await nav('post')
      step='post form'
      const form=page.locator('#post')
      await form.locator('[name=from]').fill('Reading')
@@ -166,8 +184,50 @@ async function ui(roles){
      await form.locator('button:not([type]),button[type=submit]').last().click()
      await page.getByText('Test Model'+width,{exact:true}).first().waitFor()
     }
-    if(role==='t'){await page.locator('[data-a^="bid:"]:visible').first().click();await inspect('send quote');await click('close');for(const k of ['quotes','inbox','scrap','account'])await nav(k)}
-    if(role==='a'){for(const k of ['users','requests','support','centre'])await nav('z:'+k)}
+    if(role==='t'){
+     step='listing map'
+     const card=page.locator('.newrow').first()
+     const map=card.locator('[aria-label="Route map loaded"]')
+     await map.waitFor()
+     const box=await map.boundingBox()
+     assert(box.width>70&&box.height>50)
+     await card.locator('.mapTap').click()
+     await page.locator('.routeLarge[aria-label="Route map loaded"]').waitFor()
+     await page.keyboard.press('Escape')
+     await page.locator('[data-a^="bid:"]:visible').first().click()
+     await inspect('send quote')
+     await page.locator('#bid .mapTap').click()
+     await page.locator('.routeDialog button').click()
+     assert(await page.locator('#bid').isVisible())
+     await click('close')
+     await nav('quotes')
+     await nav('inbox')
+     if(width>760){
+      await page.locator('.mailrows [data-a^="open:"]:visible').first().click()
+      for(const k of ['#heading','.mailpanel','.talkpane','.replybox'])assert(await page.locator(k).first().isVisible(),k)
+      await page.locator('#query').fill('non-existent')
+      await page.locator('.neutralPane').waitFor()
+     }
+     await nav('scrap')
+     await page.locator('.scrapPic [aria-label="Collection map loaded"]').first().waitFor()
+     await nav('account')
+     assert.equal(await page.locator('.transporterDesk').isVisible(),width>760)
+     assert.equal(await page.locator('.transacc').isVisible(),width<=760)
+     if(width>760){
+      await click('editD')
+      await page.locator('#desktopProfile [name=business]').fill('Example Transport')
+      await page.locator('#desktopProfile button').last().click()
+      await page.getByText('Example Transport',{exact:true}).last().waitFor()
+     }
+    }
+    if(role==='a'){
+     await nav('z:users')
+     await page.locator('[data-a^="z:person:"]:visible').filter({hasText:'Transporter'}).first().click()
+     await page.getByText('transporter@example.test',{exact:true}).waitFor()
+     await page.getByText('07700900000',{exact:true}).waitFor()
+     await click('close')
+     for(const k of ['requests','support','centre'])await nav('z:'+k)
+    }
     console.log('QA PASS UI',width,role)
    }catch(e){console.log('QA form error',(await page.locator('.formError, #toast, [aria-invalid=true] + small').allTextContents()).join(',').slice(0,240));console.log('QA UI failure',role,width,step,e.message.slice(0,270));errors.push(role+step)}
    await page.close()

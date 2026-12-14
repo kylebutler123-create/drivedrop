@@ -10,7 +10,7 @@ export const activeJob=(j:any)=>['OPEN','QUOTED'].includes(j.status)&&!j.marketH
 export const activeQuote=(q:any)=>q.status==='PENDING'&&(!q.expiresAt||q.expiresAt>new Date())
 const media=(id:string|null)=>id?'/api/market?file='+encodeURIComponent(id):null
 const methods:Record<string,string>={DRIVEN:'Driven',ANY:'Any',OPEN:'Open transport',ENCLOSED:'Enclosed transport'}
-const member={id:true,name:true,role:true,workRestricted:true,insuranceDeclaredAt:true,insuranceDeclarationVersion:true,marketProfile:true,emailVerifiedAt:true,transporterVerification:{select:{transporterPhotoPath:true,businessName:true}}} as const
+const member={id:true,name:true,role:true,workRestricted:true,insuranceDeclaredAt:true,insuranceDeclarationVersion:true,marketProfile:true,emailVerifiedAt:true,transporterVerification:{select:{transporterPhotoPath:true,businessName:true,profileImagePath:true,truckPhotoPath:true}}} as const
 
 // Only the two participants receive a conversation. Admin views see listing
 // and price metadata. Reading message content requires a submitted report.
@@ -61,15 +61,28 @@ export async function snapshot(u:User|null){
     log:admin?[]:q.thread.map(m=>({id:m.id,from:m.sender,text:m.body,picture:media(m.imageId),voice:media(m.audioId)}))})
   }
  }
- const [members,reviews]=await Promise.all([
+ const [members,reviews,legacy]=await Promise.all([
   prisma.user.findMany({where:{accountStatus:'ACTIVE',...(!admin?{id:{in:[...ids]}}:{})},select:member}),
-  prisma.review.findMany({where:admin?{}:{transporterId:{in:[...ids]},moderationStatus:'VISIBLE'},select:{id:true,rating:true,body:true,transporterId:true,moderationStatus:true,createdAt:true,booking:{select:{job:{select:{vehicleMake:true,vehicleModel:true}}}},customer:{select:{name:true}}},orderBy:{createdAt:'desc'}})
+  prisma.review.findMany({where:admin?{}:{transporterId:{in:[...ids]},moderationStatus:'VISIBLE'},select:{id:true,rating:true,body:true,transporterId:true,moderationStatus:true,createdAt:true,booking:{select:{job:{select:{vehicleMake:true,vehicleModel:true}}}},customer:{select:{name:true}}},orderBy:{createdAt:'desc'}}),
+  u.role==='TRANSPORTER'?prisma.transporterVerification.findUnique({where:{transporterId:uid},select:{
+   phone:true,businessName:true,companyNumber:true,businessAddress:true,yearsOperating:true,website:true,profileImagePath:true,truckPhotoPath:true
+  }}):null
  ])
- return {today,me:{id:uid,email:u.email,carried:u.emailVerificationSource==='existing-account',name:u.name,joined:u.createdAt,phone:u.phone,role:u.role,daily:u.dailyJobEmails,declared:hasDeclaration(u)},jobs:listings,quotes,
+ const p:any=u.marketProfile||{}
+ const business=u.role==='TRANSPORTER'?{
+  company:p.business??legacy?.businessName??'',number:p.companyNumber??legacy?.companyNumber??'',
+  address:p.businessAddress??legacy?.businessAddress??'',years:p.yearsOperating??legacy?.yearsOperating??'',
+  web:p.website??legacy?.website??'',logo:media(p.logoId)||profileImageUrl(legacy?.profileImagePath),
+  truck:media(p.truckId)||profileImageUrl(legacy?.truckPhotoPath)
+ }:undefined
+ return {today,me:{id:uid,email:u.email,carried:u.emailVerificationSource==='existing-account',name:u.name,joined:u.createdAt,phone:u.phone||legacy?.phone||null,business,role:u.role,daily:u.dailyJobEmails,declared:hasDeclaration(u)},jobs:listings,quotes,
   members:members.map(m=>{
    const p:any=m.marketProfile||{}
    const old=m.transporterVerification
-   return {id:m.id,role:m.role,restricted:m.workRestricted,declared:hasDeclaration(m),verified:!!m.emailVerifiedAt,version:m.insuranceDeclarationVersion,
+   const profilePhotos=m.role==='TRANSPORTER'&&(m.id===uid||customer)?{
+    logo:media(p.logoId)||profileImageUrl(old?.profileImagePath),truck:media(p.truckId)||profileImageUrl(old?.truckPhotoPath)
+   }:{}
+   return {...profilePhotos,id:m.id,role:m.role,restricted:m.workRestricted,declared:hasDeclaration(m),verified:!!m.emailVerifiedAt,version:m.insuranceDeclarationVersion,
     name:m.role==='TRANSPORTER'?(p.business||old?.businessName||m.name):m.name,photo:media(p.imageId)||profileImageUrl(old?.transporterPhotoPath),town:p.town||'',bio:p.bio||''}
   }),reviews:reviews.map(r=>({id:r.id,owner:r.transporterId,visible:r.moderationStatus==='VISIBLE',row:[r.customer.name.split(' ')[0],r.booking.job.vehicleMake+' '+r.booking.job.vehicleModel,dateKey(r.createdAt),r.rating,r.body||'']})),
   blocks:blocks.filter(b=>ids.has(b.blockerId)&&ids.has(b.blockedId)).map(b=>[b.blockerId,b.blockedId]),
@@ -83,7 +96,7 @@ export async function getFile(u:User,id:string){
  if(!file)return missing()
  let permitted=file.author===u.id
  if(!permitted&&file.kind==='profile'){
-  const owner=await prisma.user.findFirst({where:{id:file.author,accountStatus:'ACTIVE',marketProfile:{path:['imageId'],equals:id}},select:{id:true}})
+  const owner=await prisma.user.findFirst({where:{id:file.author,accountStatus:'ACTIVE',OR:['imageId','logoId','truckId'].map(key=>({marketProfile:{path:[key],equals:id}}))},select:{id:true}})
   permitted=!!owner&&(u.role==='ADMIN'||!!await prisma.quote.findFirst({where:{transporterId:file.author,job:{customerId:u.id}},select:{id:true}}))
  }
  if(!permitted&&file.kind==='listing'){
