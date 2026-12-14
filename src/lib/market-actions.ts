@@ -70,7 +70,7 @@ async function moderate(tx:Tx,u:User,d:any){
  return {reply}
 }
 
-async function run(tx:Tx,account:User,d:any){
+async function run(tx:Tx,account:User,d:any):Promise<{reply?:{to:string,subject:string,heading:string,body:string}}>{
  const uid=account.id
  const u=await tx.user.findUniqueOrThrow({where:{id:uid,accountStatus:'ACTIVE'}})
  const c=u.role==='CUSTOMER',t=u.role==='TRANSPORTER',a=d.action

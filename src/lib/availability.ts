@@ -75,7 +75,7 @@ export async function createCapturedBooking(tx:Tx,r:any,providerReference:string
    if(previous.status!=='CANCELLED')throw new AvailabilityError('This job already has an active booking');
    // Archive the original job and quote rather than deleting a cancelled booking's history.
    const {id:_j,customerId,...jobData}=previous.job;
-   const archivedJob=await tx.transportJob.create({data:{...jobData,customerId,status:'CANCELLED'}});
+   const archivedJob=await tx.transportJob.create({data:{...jobData,marketDetails:jobData.marketDetails??Prisma.DbNull,customerId,status:'CANCELLED'}});
    await tx.$executeRaw`UPDATE "TransportJob" SET "vehicleType"=(SELECT "vehicleType" FROM "TransportJob" WHERE "id"=${r.jobId}) WHERE "id"=${archivedJob.id}`;
    const {id:_q,jobId:_job,transporterId,...quoteData}=previous.quote;
    const archivedQuote=await tx.quote.create({data:{...quoteData,jobId:archivedJob.id,transporterId,status:'DECLINED'}});
