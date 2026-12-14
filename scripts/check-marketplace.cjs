@@ -22,6 +22,11 @@ async function database(){
  assert(init&&postgres)
  const bin=path.dirname(init)
  const libs=path.join(bin,'../lib')
+ for(const file of fs.readdirSync(libs)){
+  const base=file.match(/^(.+?\.so\.\d+)\./)?.[1]
+  if(base&&!fs.existsSync(libs+'/'+base))fs.symlinkSync(file,libs+'/'+base)
+ }
+ console.log('QA libs',fs.readdirSync(libs).filter(n=>n.includes('.so')).slice(0,28).join(','))
  const opts={env:{...env,LD_LIBRARY_PATH:libs},cwd:tmp,stdio:'inherit'}
  fs.chmodSync(tmp,0o755)
  fs.mkdirSync(dir)
@@ -35,7 +40,16 @@ async function database(){
  for(const role of ['CUSTOMER','TRANSPORTER','ADMIN']){
   await prisma.user.create({data:{email:role.toLowerCase()+'@example.test',name:role+' Test',role,passwordHash:pw,emailVerifiedAt:new Date(),emailVerificationSource:'existing-account',insuranceDeclaredAt:new Date(),insuranceDeclarationVersion:'2026-12-10'}})
  }
- server=spawn(process.execPath,['node_modules/next/dist/bin/next','start','-H','127.0.0.1','-p','3517'],{env:{...env,POSTGRES_PRISMA_URL:db},stdio:'inherit'})
+ fs.writeFileSync(tmp+'/mail.cjs',`const fs=require('node:fs'),raw=global.fetch;global.fetch=async function(url,opts){
+   if(String(url).startsWith('https://api.resend.com/')){
+    const body=JSON.parse(opts.body)
+    if(body.subject?.includes('verification code'))fs.writeFileSync(__dirname+'/mail',body.text)
+    return Response.json({id:'local'})
+   }
+   if(String(url).startsWith('https://'))throw Error('External network disabled for tests')
+   return raw(url,opts)
+ }`)
+ server=spawn(process.execPath,['--require',tmp+'/mail.cjs','node_modules/next/dist/bin/next','start','-H','127.0.0.1','-p','3517'],{env:{...env,POSTGRES_PRISMA_URL:db,TRANSACTIONAL_EMAILS_ENABLED:'true',RESEND_API_KEY:'fixture-only'},stdio:'inherit'})
  await ready(async()=> (await fetch(base+'/api/market')).ok)
  console.log('QA clean database ready')
 }
@@ -90,7 +104,7 @@ async function testMarketplace(){
  return {c,t,a}
 }
 async function ui(roles){
- const chromium=(await import(root+'/@sparticuz/chromium/build/esm/index.js')).default
+ const chromium=(await import(require.resolve('@sparticuz/chromium',{paths:[tmp]}))).default
  const pw=require(root+'/playwright-core')
  browser=await pw.chromium.launch({args:chromium.args,executablePath:await chromium.executablePath(),headless:true})
  const errors=[]
@@ -130,7 +144,24 @@ async function main(){
  run('npm',['install','--prefix',tmp,'--no-audit','--no-fund','--ignore-scripts','--fetch-retries=1','@embedded-postgres/linux-x64@17.10.0-beta.17','playwright-core@1.55.0','@sparticuz/chromium@140.0.0'])
  await database()
  const roles=await testMarketplace()
- await ui(roles)
+ try{await ui(roles)}catch(e){console.error('QA UI ERROR',e.stack.slice(0,440));process.exitCode=1}
+ const send=async d=>fetch(base+'/api/market',{method:'POST',headers:head,body:JSON.stringify(d)})
+ for(const role of ['CUSTOMER','TRANSPORTER']){
+  const email=role.toLowerCase()+'-join@example.test'
+  const form={action:'register',role,display:'QA User',email,password:testPassword,agree:true}
+  assert.equal((await send(form)).status,400)
+  const r=await send({...form,phone:'07700900000'})
+  const body=await r.json()
+  if(!r.ok)throw Error(body.error)
+  const code=fs.readFileSync(tmp+'/mail','utf8').match(/\b[0-9]{6}\b/)[0]
+  const verify={action:'verify',challenge:body.challenge,email,code}
+  assert.equal((await send({...verify,code:'000000'})).status,400)
+  assert.equal(await prisma.user.count({where:{email}}),0)
+  assert.equal((await send(verify)).status,200)
+  assert.equal((await send(verify)).status,400)
+  assert.equal(await prisma.user.count({where:{email,emailVerifiedAt:{not:null},role}}),1)
+  console.log('QA PASS verify',role,'mandatory phone, incorrect code, good code, no replay')
+ }
 }
 main().catch(e=>{console.error('QA FAILED',e.stack.slice(0,700));process.exitCode=1}).finally(async()=>{
  if(browser)await browser.close()
