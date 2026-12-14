@@ -89,13 +89,25 @@ async function run(tx:Tx,account:User,d:any):Promise<{reply?:{to:string,subject:
   await tx.user.update({where:{id:uid},data:a==='alerts'?{dailyJobEmails:z.boolean().parse(d.daily)}:{insuranceDeclaredAt:new Date(),insuranceDeclarationVersion:declarationVersion}})
   return {}
  }
+ if(a==='desktopProfile'){
+  ensure(t)
+  const p:any=u.marketProfile||{}
+  const fields=z.object({name:text(56),phone:z.union([contactNumber,z.literal('')]),business:optional(80),
+   companyNumber:optional(40),businessAddress:optional(280),yearsOperating:z.string().trim().regex(/^\d{0,3}$/),
+   website:optional(200),town:optional(75),bio:optional(600)}).parse(d)
+  const {name,phone,...profile}=fields
+  await tx.user.update({where:{id:uid},data:{name,phone:phone||null,marketProfile:{...p,...profile}}})
+  return {}
+ }
  if(a==='profile'){
   ensure(t)
   const p:any=u.marketProfile||{}
   if(d.image){
+   const slot=z.enum(['avatar','logo','truck']).default('avatar').parse(d.slot)
+   const key={avatar:'imageId',logo:'logoId',truck:'truckId'}[slot]
    const imageId=await attachment(tx,uid,'profile',d.image)
-   if(p.imageId)await tx.marketMedia.deleteMany({where:{id:p.imageId,author:uid}})
-   p.imageId=imageId
+   if(p[key])await tx.marketMedia.deleteMany({where:{id:p[key],author:uid,kind:'profile'}})
+   p[key]=imageId
   }else Object.assign(p,{business:text(80).parse(d.business),town:optional(75).parse(d.town),bio:optional(600).parse(d.bio)})
   await tx.user.update({where:{id:uid},data:{marketProfile:p}})
   return {}

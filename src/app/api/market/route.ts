@@ -6,30 +6,33 @@ import {ensure,verification,Problem} from '@/lib/market-verification'
 import {getFile,snapshot} from '@/lib/market-state'
 import {contact,mutate,notifySupport} from '@/lib/market-actions'
 import {sendTransactionalEmailSafely} from '@/lib/email'
-import {searchJobLocations,resolveJobOrigin,pointSchema,fullPostcode} from '@/lib/job-locations'
+import {prisma} from '@/lib/prisma'
+import {marketPoint} from '@/lib/market-point'
 export const dynamic='force-dynamic'
 const json=(data:unknown,status=200)=>Response.json(data,{status,headers:{'Cache-Control':'private, no-store','Vary':'Cookie'}})
 export async function GET(request:Request){
  try{
   const u=await currentUser()
   const params=new URL(request.url).searchParams
+  if(params.has('contact')){
+   if(u?.role!=='ADMIN')return json({error:'Administrator access required.'},403)
+   const id=params.get('contact')||''
+   if(!/^[a-z0-9-]{8,70}$/i.test(id))return json({error:'Invalid account.'},400)
+   const person=await prisma.user.findFirst({where:{id,role:{not:'ADMIN'},accountStatus:'ACTIVE'},
+    select:{name:true,email:true,phone:true,transporterVerification:{select:{phone:true}}}})
+   if(!person)return json({error:'Account unavailable.'},404)
+   return json({name:person.name,email:person.email,phone:person.phone?.trim()||person.transporterVerification?.phone?.trim()||null})
+  }
   const file=params.get('file')
   if(file)return u?getFile(u,file):json({error:'Sign in required.'},401)
   const query=params.get('near')
-  if(query&&u&&query.length>=2&&query.length<=80){
-   const limit=checkRateLimit(request,'near',60,60000,u.id)
+  if(query!==null){
+   if(!u)return json({error:'Sign in required.'},401)
+   if(query.length<2||query.length>80)return json({error:'Check the place name.'},400)
+   const limit=checkRateLimit(request,'near',120,60000,u.id)
    if(!limit.allowed)return rateLimitResponse(limit.retryAfterSeconds)
-   try{
-    if(fullPostcode.test(query)){
-     const value=encodeURIComponent(query.toUpperCase().replace(/\s/g,''))
-     const response=await fetch('https://api.postcodes.io/postcodes/'+value,{next:{revalidate:86400},signal:AbortSignal.timeout(5500)})
-     if(!response.ok)throw new Error('Postcode not found')
-     const data=(await response.json()).result
-     return json(pointSchema.parse({lat:data.latitude,lon:data.longitude}))
-    }
-    const hit=(await searchJobLocations(query))[0]
-    if(hit)return json((await resolveJobOrigin(hit.origin)).point)
-   }catch{}
+   const point=await marketPoint(query.trim()).catch(()=>null)
+   if(point)return json(point)
    return json({error:'Location unavailable. Try a nearby town or postcode.'},404)
   }
   return json(await snapshot(u))
