@@ -20,11 +20,11 @@ export const publicPages = {
   },
   '/for-transporters': {
     title: 'UK Vehicle Transport Jobs for Transporters | MoveAMotor',
-    description: 'Join MoveAMotor as an independent vehicle transporter. Declare your licences and insurance, quote for suitable UK transport jobs and manage your deliveries and proceeds.',
+    description: 'Join MoveAMotor as an independent vehicle transporter. Declare your licences and insurance, quote for suitable UK transport jobs and arrange collection directly.',
   },
   '/how-it-works': {
-    title: 'How Vehicle Transport Booking Works | MoveAMotor',
-    description: 'Learn how to request vehicle transport quotes, compare independent transporters and manage your booking from collection through to delivery.',
+    title: 'How Vehicle Transport Quotes Work | MoveAMotor',
+    description: 'Learn how to request vehicle transport quotes, compare independent transporters and agree the price and collection date directly.',
   },
   '/about': {
     title: 'About Our UK Vehicle Transport Marketplace | MoveAMotor',
@@ -32,19 +32,19 @@ export const publicPages = {
   },
   '/help': {
     title: 'Vehicle Transport Help & FAQs | MoveAMotor',
-    description: 'Find answers about MoveAMotor vehicle transport quotes, bookings, transporter verification, collection, delivery and getting help with your journey.',
+    description: 'Find answers about MoveAMotor vehicle transport quotes, scrap offers, messaging, collection, delivery and getting help with your journey.',
   },
   '/contact': {
     title: 'Contact MoveAMotor | Vehicle Transport Support',
-    description: 'Contact MoveAMotor for help with your account or vehicle transport booking. Find support for customers and transporters using the UK marketplace.',
+    description: 'Contact MoveAMotor for help with your account or vehicle transport request. Find support for customers and transporters using the UK marketplace.',
   },
   '/terms': {
     title: 'Terms & Conditions | MoveAMotor',
-    description: 'Read the terms for using the MoveAMotor UK vehicle transport marketplace, including customer and transporter responsibilities, bookings and payments.',
+    description: 'Read the terms for using the MoveAMotor UK vehicle transport marketplace, including customer and transporter responsibilities, scrap offers and direct arrangements.',
   },
   '/privacy': {
     title: 'Privacy Policy | MoveAMotor',
-    description: 'Read how MoveAMotor handles personal information when you use its UK vehicle transport marketplace, including account, booking and communication data.',
+    description: 'Read how MoveAMotor handles personal information when you use its UK vehicle transport marketplace, including account, listing and communication data.',
   },
 } as const;
 

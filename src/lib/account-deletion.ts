@@ -6,6 +6,7 @@ import {outstandingPayoutFines} from './outstanding-payout-fines';
 import {archivedStripeParticipantId} from './archived-participant';
 import {enqueueAccountErasureStorage} from './account-erasure-storage';
 
+import {openQuoteRequestsWhere} from './job-expiry';
 type Tx = Prisma.TransactionClient;
 
 async function blockers(db: Tx, userId: string) {
@@ -13,7 +14,7 @@ async function blockers(db: Tx, userId: string) {
   const [liveJobs, activeBookings, bookingDisputes, reviewDisputes, pendingAvailability, unsettledPayments,
     outstandingFees, pendingConnect] = await Promise.all([
     db.transportJob.count({where: {customerId: userId, OR: [
-      {status: {in: ['OPEN', 'QUOTED']}}, {status: 'BOOKED', booking: null},
+      openQuoteRequestsWhere(), {status: 'BOOKED', booking: null},
     ]}}),
     db.booking.count({where: {AND: [participant, {OR: [
       {status: {notIn: ['DELIVERED', 'CANCELLED']}},
@@ -99,7 +100,7 @@ async function erasePersonalContent(tx: Tx, userId: string, name: string) {
   await tx.quote.updateMany({where: {transporterId: userId}, data: {message: null}});
   await tx.transportJob.deleteMany({where: {customerId: userId, booking: null, quotes: {none: {}}, availabilityRequests: {none: {}}}});
   await tx.transportJob.updateMany({where: {customerId: userId}, data: {
-    registration: null, vehiclePhotoPath: null, collection: 'Address removed', delivery: 'Address removed',
+    registration: null, vehiclePhotoPath: null, marketDetails: Prisma.DbNull, marketHidden:true, collection: 'Address removed', delivery: 'Address removed',
   }});
   await tx.stripeConnectAccount.deleteMany({where: {userId, stripeAccountId: null, creationStartedAt: null, payouts: {none: {}}}});
 }
@@ -168,6 +169,11 @@ export async function deleteAccount(userId: string, password: string) {
         if (Object.values(state).some(value => value > 0)) return {status: 'blocked', blockers: state} as const;
 
         const receiptToken = await enqueueAccountErasureStorage(tx, userId);
+        await tx.marketCode.deleteMany({where:{OR:[{email:user.email},{data:{path:['account'],equals:userId}}]}});
+        await tx.marketInbox.deleteMany({where:{owner:userId}});
+        await tx.marketMedia.deleteMany({where:{author:userId}});
+        await tx.marketMessage.deleteMany({where:{sender:userId}});
+        await tx.marketTicket.deleteMany({where:{author:userId,kind:'support'}});
         await erasePersonalContent(tx, userId, user.name);
         await archiveHistory(tx, userId, user.role);
         // DB cascades remove this identity's sessions, password/email-change

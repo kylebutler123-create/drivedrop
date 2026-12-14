@@ -7,6 +7,7 @@ export const dynamic='force-dynamic';
 // Compatibility endpoint for the existing schedule. Expiry is evaluated on reads;
 // requests and quotes are retained, and no booking or financial record is changed.
 export async function GET(){
+ await prisma.marketCode.deleteMany({where:{expires:{lt:new Date()}}});
  const expired=await prisma.transportJob.count({where:{status:{in:['OPEN','QUOTED']},NOT:openQuoteRequestsWhere()}});
  return NextResponse.json({ok:true,expired,deleted:0,historyPreserved:true});
 }

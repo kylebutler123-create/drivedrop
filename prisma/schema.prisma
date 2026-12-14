@@ -127,6 +127,10 @@ enum FinanceEventType {
 }
 
 model User {
+  emailVerifiedAt DateTime?
+  emailVerificationSource String?
+  marketProfile Json?
+
   messageBlocks MessageBlock[] @relation("MessageBlockOwner")
   blockedBy MessageBlock[] @relation("MessageBlockTarget")
   messageReports BookingMessageReport[]
@@ -200,6 +204,12 @@ model PasswordResetToken {
 }
 
 model TransportJob {
+  vehicleType String?
+  windowEnd DateTime?
+  marketDetails Json?
+  marketHidden Boolean @default(false)
+  withdrawnAt DateTime?
+
   id             String      @id @default(cuid())
   customerId     String
   customer       User        @relation("CustomerJobs", fields: [customerId], references: [id])
@@ -225,6 +235,12 @@ model TransportJob {
 }
 
 model Quote {
+  marketRevision DateTime?
+  previousPence Int?
+  voiceId String?
+  withdrawnAt DateTime?
+  thread MarketMessage[]
+
   id                       String                @id @default(cuid())
   jobId                    String
   job                      TransportJob          @relation(fields: [jobId], references: [id])
@@ -771,4 +787,60 @@ model BookingMessageReport {
   @@id([reporterId, messageId])
   @@index([reviewedAt, createdAt])
   @@index([messageId])
+}
+
+model MarketCode {
+  email String @id
+  digest String
+  challenge String
+  attempts Int @default(0)
+  expires DateTime
+  sent DateTime @default(now())
+  data Json
+}
+
+model MarketMessage {
+  id String @id @default(cuid())
+  quoteId String
+  quote Quote @relation(fields:[quoteId],references:[id],onDelete:Cascade)
+  sender String
+  body String
+  imageId String?
+  audioId String?
+  createdAt DateTime @default(now())
+  @@index([quoteId,createdAt])
+}
+
+model MarketMedia {
+  id String @id @default(cuid())
+  author String
+  kind String
+  mime String
+  bytes Bytes
+  @@index([author])
+}
+
+model MarketInbox {
+  owner String @id
+  settings Json
+}
+
+model MarketTicket {
+  id String @id @default(cuid())
+  kind String
+  author String?
+  content Json
+  done Boolean @default(false)
+  response String?
+  createdAt DateTime @default(now())
+  @@index([author])
+}
+
+model MarketAudit {
+  id String @id @default(cuid())
+  actor String
+  action String
+  target String
+  reason String
+  createdAt DateTime @default(now())
 }

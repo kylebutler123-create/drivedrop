@@ -28,7 +28,8 @@ export function isQuoteRequestOpen(job:RequestDates,now=new Date()){
 // Shared by both dashboard lists and the customer quote-request list.
 export function openQuoteRequestsWhere(now=new Date()):Prisma.TransportJobWhereInput{
  const cutoff=collectionDateCutoff(now);
- return {status:{in:['OPEN','QUOTED']},OR:[
+ return {marketHidden:false,status:{in:['OPEN','QUOTED']},OR:[
+  {windowEnd:{gte:cutoff}},
   {collectionDate:{gte:cutoff}},
   {quotes:{some:{status:'PENDING',OR:[{expiresAt:null},{expiresAt:{gt:now}}],dateNegotiationStatus:{in:['PROPOSED','COUNTERED','ACCEPTED']},proposedCollectionDate:{gte:cutoff}}}}
  ]};

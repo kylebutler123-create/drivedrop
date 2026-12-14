@@ -32,6 +32,7 @@ export async function POST(request: Request) {
         : 'This account is no longer active.';
       return NextResponse.json({error}, {status:403});
     }
+    if (!user.emailVerifiedAt) return NextResponse.json({error:'Please contact support to verify your email.'},{status:403});
     if (data.expectedRole && user.role !== data.expectedRole) {
       return NextResponse.json({error:`Please sign in with a ${data.expectedRole.toLowerCase()} account to open this link.`}, {status:403});
     }
