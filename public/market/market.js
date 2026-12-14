@@ -1288,7 +1288,7 @@ document.addEventListener('change',e=>{
 const t=e.target;
 if(t.form?.id==='post'&&!t.form.dataset.scrap&&t.matches('.pick31 input')){
 
- update31(f);remember();return
+ update31(t.form);remember();return
 }
 if(t.form?.id==='find29'){
  remember29();
