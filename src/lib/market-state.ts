@@ -63,7 +63,7 @@ export async function snapshot(u:User|null){
   prisma.user.findMany({where:{accountStatus:'ACTIVE',...(!admin?{id:{in:[...ids]}}:{})},select:member}),
   prisma.review.findMany({where:admin?{}:{transporterId:{in:[...ids]},moderationStatus:'VISIBLE'},select:{id:true,rating:true,body:true,transporterId:true,moderationStatus:true,createdAt:true,booking:{select:{job:{select:{vehicleMake:true,vehicleModel:true}}}},customer:{select:{name:true}}},orderBy:{createdAt:'desc'}})
  ])
- return {today,me:{id:uid,email:u.email,carried:u.emailVerificationSource===\x27existing-account\x27,name:u.name,joined:u.createdAt,phone:u.phone,role:u.role,daily:u.dailyJobEmails,declared:hasDeclaration(u)},jobs:listings,quotes,
+ return {today,me:{id:uid,email:u.email,carried:u.emailVerificationSource==='existing-account',name:u.name,joined:u.createdAt,phone:u.phone,role:u.role,daily:u.dailyJobEmails,declared:hasDeclaration(u)},jobs:listings,quotes,
   members:members.map(m=>{
    const p:any=m.marketProfile||{}
    const old=m.transporterVerification
