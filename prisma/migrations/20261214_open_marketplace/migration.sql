@@ -4,6 +4,9 @@ ALTER TABLE public."User" ADD COLUMN "emailVerifiedAt" timestamp(3), ADD COLUMN 
 UPDATE public."User" SET "emailVerifiedAt"=now(), "emailVerificationSource"='existing-account' WHERE "accountStatus"='ACTIVE' AND "emailVerifiedAt" IS NULL;
 ALTER TABLE public."TransportJob" ADD COLUMN IF NOT EXISTS "vehicleType" text;
 ALTER TABLE public."TransportJob" ADD COLUMN "windowEnd" timestamp(3), ADD COLUMN "marketDetails" jsonb, ADD COLUMN "marketHidden" boolean NOT NULL DEFAULT false, ADD COLUMN "withdrawnAt" timestamp(3);
+-- Keep all four valid transport types and allow a fifth for scrap sales.
+ALTER TABLE public."TransportJob" DROP CONSTRAINT IF EXISTS "TransportJob_transportType_check",
+ ADD CONSTRAINT "TransportJob_transportType_check" CHECK ("transportType" IN ('ANY','DRIVEN','OPEN','ENCLOSED','SCRAP'));
 ALTER TABLE public."Quote" ADD COLUMN "marketRevision" timestamp(3), ADD COLUMN "previousPence" integer, ADD COLUMN "voiceId" text, ADD COLUMN "withdrawnAt" timestamp(3);
 CREATE TABLE public."MarketCode" (email text PRIMARY KEY, digest text NOT NULL, challenge text NOT NULL, attempts integer NOT NULL DEFAULT 0, expires timestamp(3) NOT NULL, sent timestamp(3) NOT NULL DEFAULT now(), data jsonb NOT NULL);
 CREATE TABLE public."MarketMessage" (id text PRIMARY KEY, "quoteId" text NOT NULL REFERENCES public."Quote"(id) ON DELETE CASCADE, sender text NOT NULL, body text NOT NULL, "imageId" text, "audioId" text, "createdAt" timestamp(3) NOT NULL DEFAULT now());

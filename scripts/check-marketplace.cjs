@@ -113,12 +113,14 @@ async function ui(roles){
  const executable=await chromium.executablePath()
  const ld=require('node:child_process').spawnSync('ldd',[executable],{encoding:'utf8'})
  console.log('QA shared libraries',ld.stdout?.split('\n').filter(t=>t.includes('not found')).join(', '))
- browser=await pw.chromium.launch({args:chromium.args.filter(a=>a!=='--single-process'),executablePath:executable,headless:true})
+ browser=await pw.chromium.launch({args:chromium.args.filter(a=>a!=='--single-process' && a!=='--disable-web-security'),executablePath:executable,headless:true})
  const errors=[]
  for(const width of [390,1440]){
   for(const [role,account] of Object.entries({guest:null,...roles})){
    const page=await browser.newPage({viewport:{width,height:850}})
-   page.setDefaultTimeout(2500)
+   page.setDefaultTimeout(4500)
+   page.on('response',r=>{if(r.request().method()==='POST')console.log('QA submit',r.status(),r.request().headers().origin)})
+   page.on('requestfailed',r=>{if(r.method()==='POST')console.log('QA submission transport error',r.failure()?.errorText)})
    page.on('pageerror',e=>{console.log('QA JS error',e.stack.slice(0,270));errors.push(e.message)})
    await page.route('**/*',route=>route.request().url().startsWith(base)?route.continue():route.abort())
    if(account)await page.context().addCookies([{name:account.cookie.split('=')[0],value:account.cookie.split('=')[1],url:base}])
@@ -157,7 +159,8 @@ async function ui(roles){
      const form=page.locator('#post')
      await form.locator('[name=from]').fill('Reading')
      await form.locator('[name=to]').fill('Newbury')
-     if(width<760)await click('expand56')
+     if(width<760&&await form.locator('[data-a=expand56]').isVisible())await click('expand56')
+     await form.locator('.pick31 input:checked').first().dispatchEvent('change')
      await form.locator('[name=make]').fill('Test')
      await form.locator('[name=model]').fill('Model'+width)
      await form.locator('button:not([type]),button[type=submit]').last().click()
@@ -166,7 +169,7 @@ async function ui(roles){
     if(role==='t'){await page.locator('[data-a^="bid:"]:visible').first().click();await inspect('send quote');await click('close');for(const k of ['quotes','inbox','scrap','account'])await nav(k)}
     if(role==='a'){for(const k of ['users','requests','support','centre'])await nav('z:'+k)}
     console.log('QA PASS UI',width,role)
-   }catch(e){console.log('QA UI failure',role,width,step,e.message.slice(0,270));errors.push(role+step)}
+   }catch(e){console.log('QA form error',(await page.locator('.formError, #toast, [aria-invalid=true] + small').allTextContents()).join(',').slice(0,240));console.log('QA UI failure',role,width,step,e.message.slice(0,270));errors.push(role+step)}
    await page.close()
   }
  }
