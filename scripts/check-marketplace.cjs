@@ -41,12 +41,13 @@ async function database(){
   await prisma.user.create({data:{email:role.toLowerCase()+'@example.test',name:role+' Test',role,passwordHash:pw,emailVerifiedAt:new Date(),emailVerificationSource:'existing-account',insuranceDeclaredAt:new Date(),insuranceDeclarationVersion:'2026-12-10'}})
  }
  fs.writeFileSync(tmp+'/mail.cjs',`const fs=require('node:fs'),raw=global.fetch;global.fetch=async function(url,opts){
-   if(String(url).startsWith('https://api.resend.com/')){
-    const body=JSON.parse(opts.body)
+   if(String(url.url||url).startsWith('https://api.resend.com/')){
+    console.log('QA email delivery to local outbox')
+    const body=await new Request(url,opts).json()
     if(body.subject?.includes('verification code'))fs.writeFileSync(__dirname+'/mail',body.text)
     return Response.json({id:'local'})
    }
-   if(String(url).startsWith('https://'))throw Error('External network disabled for tests')
+   if(String(url.url||url).startsWith('https://'))throw Error('External network disabled for tests')
    return raw(url,opts)
  }`)
  server=spawn(process.execPath,['--require',tmp+'/mail.cjs','node_modules/next/dist/bin/next','start','-H','localhost','-p','3517'],{env:{...env,POSTGRES_PRISMA_URL:db,VERCEL_ENV:'preview',TRANSACTIONAL_EMAILS_ENABLED:'true',RESEND_API_KEY:'fixture-only'},stdio:'inherit'})
@@ -104,9 +105,13 @@ async function testMarketplace(){
  return {c,t,a}
 }
 async function ui(roles){
+ process.env.AWS_EXECUTION_ENV='AWS_Lambda_nodejs22.x'
  const chromium=(await import(require.resolve('@sparticuz/chromium',{paths:[tmp]}))).default
  const pw=require(root+'/playwright-core')
- browser=await pw.chromium.launch({args:chromium.args,executablePath:await chromium.executablePath(),headless:true})
+ const executable=await chromium.executablePath()
+ const ld=require('node:child_process').spawnSync('ldd',[executable],{encoding:'utf8'})
+ console.log('QA shared libraries',ld.stdout?.split('\n').filter(t=>t.includes('not found')).join(', '))
+ browser=await pw.chromium.launch({args:chromium.args,executablePath:executable,headless:true})
  const errors=[]
  for(const width of [390,1440]){
   for(const [role,account] of Object.entries({guest:null,...roles})){
@@ -144,7 +149,7 @@ async function main(){
  run('npm',['install','--prefix',tmp,'--no-audit','--no-fund','--ignore-scripts','--fetch-retries=1','@embedded-postgres/linux-x64@17.10.0-beta.17','playwright-core@1.55.0','@sparticuz/chromium@140.0.0'])
  await database()
  const roles=await testMarketplace()
- try{await ui(roles)}catch(e){console.error('QA UI ERROR',e.stack.slice(0,440));process.exitCode=1}
+ try{await ui(roles)}catch(e){console.error('QA UI ERROR',e.stack.slice(-1800));process.exitCode=1}
  const send=async d=>fetch(base+'/api/market',{method:'POST',headers:head,body:JSON.stringify(d)})
  for(const role of ['CUSTOMER','TRANSPORTER']){
   const email=role.toLowerCase()+'-join@example.test'

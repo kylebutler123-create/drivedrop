@@ -29,6 +29,7 @@ el('dialog').innerHTML=`<div class="modalhead"><h2 id="dtitle">${title}</h2>${ic
 ['heading','scroll','foot'].forEach(k=>el(k).inert=true);el('dialog').querySelector('button').focus({preventScroll:true})
 }
 function closeModal(){
+if(typeof recorder!=='undefined'&&recorder)clearRecord();
 stopAudio();staged=null;el('overlay').hidden=true;el('dialog').innerHTML='';['heading','scroll','foot'].forEach(k=>el(k).inert=false);
 if(oldFocus?.isConnected)oldFocus.focus({preventScroll:true});oldFocus=null;
 const s=el('jump');if(s)s.value=mode
@@ -364,7 +365,7 @@ function profile(){
  </div>
  </div>
  <div class="publicReviews" id="reviewSection"><div class="spread"><h2>Customer reviews</h2>${rr.length?'<small>Most recent</small>':''}</div>
- ${rr.map(([name,car,date,n,copy])=>`<article class="panel reviewCard"><div class="spread"><div class="flex"><span class="initials">${name[0]}</span><div><b>${name}</b><small>${car}</small></div></div><div class="endDate">${stars(n)}<small>${date}</small></div></div><p>${copy}</p></article>`).join('')||'<div class="panel reviewCard"><p>This transporter hasn’t received a review yet.</p></div>'}
+ ${rr.map(([name,car,date,n,copy])=>`<article class="panel reviewCard"><div class="spread"><div class="flex"><span class="initials">${name[0]}</span><div><b>${name}</b><small>${car}</small></div></div><div class="endDate">${stars(n)}<small>${date}</small></div></div><p>${esc(copy)}</p></article>`).join('')||'<div class="panel reviewCard"><p>This transporter hasn’t received a review yet.</p></div>'}
 
  </div></div></div>`
 }
@@ -408,9 +409,9 @@ function registration(){
  '<form id="'+(login?'loginForm62':'registerForm')+'" class="form62" autocomplete="off" novalidate>'+
  (login?'':hints+
  '<div class="f62"><label for="name62">'+nameLabel+'</label><input id="name62" type="text" name="display" autocomplete="off" placeholder="'+(isD?'Your name or business name':'Your full name')+'" required maxlength="56" value="'+esc(signup.name)+'" aria-describedby="warnName62"><small id="warnName62"></small></div>')+
- '<div class="f62"><label for="mail62">Email address</label><input id="mail62" type="email" name="email" autocomplete="off" autocapitalize="none" spellcheck="false" required maxlength="125" placeholder="you@example.com" value="'+esc(signup.email)+'" aria-describedby="warnMail62"><small id="warnMail62"></small></div>'+
- (login?'':'<div class="f62"><label for="tel62">Contact number</label><input name="phone" type="tel" inputmode="tel" id="tel62" autocomplete="off" placeholder="Your contact number" maxlength="30" required value="'+esc(signup.phone||'')+'" aria-describedby="warnPhone62"><small id="warnPhone62"></small></div>')+
- '<div class="f62"><div class="pr62"><label for="pwd62">Password</label>'+(login?btn('forgot62','Forgot password?','link62'):'')+'</div><div class="pw62"><input id="pwd62" name="password" type="password" required '+(login?'':'minlength="8" ')+'autocomplete="new-password" placeholder="'+(login?'Your password':'Minimum 8 characters')+'" aria-describedby="warnPass62"><button type="button" data-a="toggle62" aria-label="Show password">Show</button></div><small id="warnPass62"></small></div>'+
+ '<div class="f62"><label for="mail62">Email address</label><input id="mail62" type="email" name="email" autocomplete="email" autocapitalize="none" spellcheck="false" required maxlength="125" placeholder="you@example.com" value="'+esc(signup.email)+'" aria-describedby="warnMail62"><small id="warnMail62"></small></div>'+
+ (login?'':'<div class="f62"><label for="tel62">Contact number</label><input name="phone" type="tel" inputmode="tel" id="tel62" autocomplete="tel" placeholder="Your contact number" maxlength="30" required value="'+esc(signup.phone||'')+'" aria-describedby="warnPhone62"><small id="warnPhone62"></small></div>')+
+ '<div class="f62"><div class="pr62"><label for="pwd62">Password</label>'+(login?btn('forgot62','Forgot password?','link62'):'')+'</div><div class="pw62"><input id="pwd62" name="password" type="password" required '+(login?'':'minlength="8" ')+'autocomplete="'+(login?'current-password':'new-password')+'" placeholder="'+(login?'Your password':'Minimum 8 characters')+'" aria-describedby="warnPass62"><button type="button" data-a="toggle62" aria-label="Show password">Show</button></div><small id="warnPass62"></small></div>'+
  (isD&&!login?'<div class="f62"><label class="decl62"><input name="agree" id="terms62" type="checkbox" required '+(signup.terms?'checked':'')+' aria-describedby="warnTerms62"><span>I confirm I hold and will maintain the licences and insurance needed for each job I accept, including cover for the customer’s vehicle while I drive or carry it.</span></label><small id="warnTerms62"></small></div>':'')+
  (login?'':'<p class="legal62">By creating an account, you agree to our '+text26('terms','Terms & Conditions')+'. Read our '+text26('privacy','Privacy Policy')+'.</p>')+
  '<button type="submit" class="submit62">'+(login?'Sign in securely':'Create '+r.toLowerCase()+' account')+'</button></form>'+
@@ -557,7 +558,7 @@ function scrapFeed(){
  ${collectionSearch()}
  <div class="scrapSort"><b>${count}${filter.near?' near '+esc(filter.near):' available'}</b><select id="msort" aria-label="Sort scrap vehicles">${options(sortTypes,filter.sort)}</select></div>
 
- <div class="stack">${list.map(j=>scrapCard(j)).join('')||(filter.near?empty('No nearby vehicles','Try a wider area or search near Reading.','clear','Reset filters'):empty('No live scrap listings','All the sample date windows have ended.','reset','Reset preview'))}</div></section>`
+ <div class="stack">${list.map(j=>scrapCard(j)).join('')||(filter.near?empty('No nearby vehicles','Try a wider area or a nearby postcode.','clear','Reset filters'):empty('No live scrap listings','All the sample date windows have ended.','reset','Reset preview'))}</div></section>`
 }
 function scrapBid(j,q){
  const editing=!!q;
@@ -622,7 +623,8 @@ const radii=[10,25,50,75,100,150,200].map(m=>m+' miles');
 const towns=[['Basingstoke','RG21',51.266,-1.087],['Reading','RG1',51.455,-.971],['Oxford','OX1',51.753,-1.259],['Swindon','SN1',51.557,-1.78],['Newbury','RG14',51.402,-1.323],['London','SW1A',51.5,-.14],['Southampton','SO14',50.91,-1.403],['Birmingham','B1',52.48,-1.905],['Winchester','SO23',51.06,-1.313],['Slough','SL1',51.51,-.59],['Bristol','BS1',51.454,-2.588],['Guildford','GU1',51.236,-.57],['Manchester','M1',53.48,-2.24],['Portsmouth','PO1',50.799,-1.089]];
 const norm=s=>s.trim().toLowerCase().replaceAll(' ','');
 const originTown=s=>{
-let t=norm(s);
+let t=norm(s);if(!t)return;
+
 return towns.find(a=>norm(a[0])===t||norm(a[1])===t)||towns.slice().sort((a,b)=>b[1].length-a[1].length).find(a=>t.startsWith(norm(a[1]))||t.includes(norm(a[0])))||towns.find(a=>t.length>=3&&norm(a[0]).startsWith(t))
 };
 function dist(j){
@@ -1401,7 +1403,7 @@ const head26=(s,link='')=>`<div class="section26"><h2>${s}</h2>${link?btn('z:'+l
 const summary26=(h,p)=>`<header class="intro26"><h1>${h}</h1><p>${p}</p></header>`;
 const mark26=(name,kind='blue')=>`<span class="mark26 ${kind}">${ic(name)}</span>`;
 const line26=(a,b)=>`<div class="line26"><span>${a}</span><b>${b}</b></div>`;
-const log26=s=>z.log.unshift({what:s,when:newTime().slice(-5)});
+
 const empty26=t=>`<p class="zero26">${t}</p>`;
 const queue26=(target,i,title,info,c='blue',flag='')=>btn('z:'+target,(i.startsWith('@')?face(i.slice(1)):mark26(i,c))+`<span class="grow"><b>${title}</b><small>${info}</small></span>${flag}`+ic('right'),'row26');
 
@@ -1540,10 +1542,8 @@ function adminPage26(){
 
 function profileReviews26(id){return directory[id][2].filter((_,i)=>!z.hiddenReviews.has(id+i))}
 function rating26(id){
- const gone=rev26.filter(x=>x.id===id&&z.hiddenReviews.has(x.key));
- if(!gone.length)return ratings[id]||'New transporter';
- const [old,n]=ratings[id].split(' · '),num=parseInt(n)-gone.length;
- return (Math.min(5,(Number(old)*parseInt(n)-gone.reduce((s,t)=>s+t.r[3],0))/num)).toFixed(1)+' · '+num+' reviews'
+ const rr=profileReviews26(id)
+ return rr.length?(rr.reduce((n,r)=>n+r[3],0)/rr.length).toFixed(1)+' · '+rr.length+(rr.length===1?' review':' reviews'):'New transporter'
 }
 function adminDetail26(k,id){
  const card=(t,c)=>modal(t,'<div class="stack detail26">'+c+'</div>');
@@ -1653,7 +1653,7 @@ function footer29(){
 function remember29(){
  const f=el('find29');if(f){
   const v=formdata(f);
-  if(f.dataset.task==='work'&&v.near==='Reading'&&landing29.work.sample)v.sample=true;
+  
   landing29[f.dataset.task]=v
  }
 }
@@ -1693,7 +1693,7 @@ const anchors26=()=>`<div class="refs26"><b>Official guidance</b><a href="https:
 function legal26(k){
  const [title,sub,sections]=policy26[k],terms=k==='terms';
  const tabs=`<div class="docnav26">${btn('z:terms','Terms & Conditions',terms?'selected26':'')}${btn('z:privacy','Privacy Policy',terms?'':'selected26')}</div>`;
- return `<div class="paper26"><div class="docTop26">${back26()}<div class="spread"><span class="cap26">MoveAMotor legal</span>${flag26('Draft · 14 Dec 2026','orange')}</div><h1>${title}</h1><p>${sub}</p>${tabs}</div>
+ return `<div class="paper26"><div class="docTop26">${back26()}<div class="spread"><span class="cap26">MoveAMotor legal</span>${flag26('Effective 14 December 2026','orange')}</div><h1>${title}</h1><p>${sub}</p>${tabs}</div>
  <div class="docGrid26"><aside><h3>On this page</h3>${sections.map(([name],i)=>btn('z:read:'+i,`<span>${i+1}</span>${name}`,'index26')).join('')}</aside>
  <div class="article26"><div class="key26">${mark26(terms?'ok':'shield','green')}<div><h2>${terms?'Free for customers and transporters':'Your information'}</h2><p>${terms?'No subscriptions, commission or cancellation fines. You agree the price and pay each other directly. MoveAMotor never handles the money.':'We use your details to connect you with other members, manage your account and investigate reports. There is no payment account to set up.'}</p></div></div>
  <div class="spread summary26"><b>${terms?'Marketplace terms':'Privacy notice'}</b>${btn('z:expand','Expand all','link26')}</div>${sections.map(([name,...copy],i)=>`<details class="clause26" id="section26-${i}" ${i===(terms?1:0)?'open':''}><summary><span>${i+1}.</span>${name}${ic('down')}</summary><div>${copy.map(v=>'<p>'+v+'</p>').join('')}${terms&&i===6?anchors26():!terms&&i===8?'<a href="https://ico.org.uk/make-a-complaint/" target="_blank" rel="noopener noreferrer">Contact the ICO</a>':''}</div></details>`).join('')}
@@ -1800,6 +1800,7 @@ function hydrate(s){
  me=s.me
  if(!me)return
  user=me.id
+ try{noticeDismissed=localStorage.getItem('market-notice-'+user)==='1'}catch{}
  details64[user]=me
  members=Object.fromEntries(s.members.map(m=>[m.id,m]))
  people=Object.fromEntries(s.members.map(m=>[m.id,esc(m.name)]))
@@ -1811,7 +1812,7 @@ function hydrate(s){
   const group=directory[r.owner]?.[2];if(!group)continue
   const row=r.row.map((s,i)=>i<3?esc(s):s),index=group.length
   group.push(row)
-  if(!r.visible)z.hiddenReviews.add(r.owner+index)
+  if(!r.visible){z.hiddenReviews.add(r.owner+index);z.hiddenReviews.add(r.id)}
   rev26.push({id:r.owner,r:row,i:index,key:r.id})
  }
  z.cases=s.tickets.filter(t=>t.kind==='report')
@@ -1859,6 +1860,7 @@ function enter(k){
  z.area='app';z.page='app';z.history=[]
  const screens=customer()?['home','mine','account','post','scrap','inbox']:['jobs','quotes','inbox','account','scrap']
  jump(screens.includes(k)?k:screens[0])
+ if(!customer()&&filter.near)findNear()
 }
 function route29(tab,kind){
  remember29()
@@ -1880,7 +1882,7 @@ function routeIn(){
  const role=(params.get('role')||'').toLowerCase()==='transporter'||path.startsWith('/transporter')?'driver':'customer'
  if(path==='/reset-password'||path==='/forgot-password'){
   if(me)go26('start');else showAccess(role,true)
-  if(path==='/forgot-password')return action62('forgot62')
+  if(path==='/forgot-password')return me?enter('account'):action62('forgot62')
   return modal('Choose a new password',`<form id="newPass" class="stack"><label>New password<input name="password" type="password" autocomplete="new-password" required minlength="8"></label><button class="btn primary">Save password</button></form>`)
  }
  if(publicRoutes[path]&&(path!=='/'||!me))return go26(publicRoutes[path])
@@ -1889,6 +1891,15 @@ function routeIn(){
  showAccess(role,!['/register','/get-quotes','/signup','/scrap'].includes(path))
 }
 function afterRender(){
+ const p=location.pathname
+ if(p!=='/reset-password'&&p!=='/forgot-password'&&typeof history!=='undefined'){
+   const url=web26()?Object.keys(publicRoutes).find(path=>publicRoutes[path]===z.page):admin26()?'/admin':inSignup()?(mode==='login62'?'/login':'/register'):({mine:'/customer/requests',home:'/customer',post:'/get-quotes',inbox:'/messages',profile:'/messages',account:'/account',jobs:'/transporter',quotes:'/transporter/quotes',scrap:'/scrap'})[mode]
+   if(url&&p!==url){if(navigating)history.replaceState(null,'',url);else history.pushState(null,'',url)}
+   navigating=false
+ }
+ if(me?.carried&&me.role!=='ADMIN'&&z.area==='app'&&['jobs','home','mine','quotes'].includes(mode)&&!noticeDismissed&&!el('changeNotice')){
+  el('main').insertAdjacentHTML('afterbegin',`<div id="changeNotice" class="block26 prose26"><strong>MoveAMotor is now free to use</strong><p>From 14 December, arrange payment directly with the other party. MoveAMotor no longer takes payment or provides checkout protection. Your existing requests and quotes keep their original dates and prices.</p><div class="flex">${text26('terms','Terms')}${text26('privacy','Privacy')}${btn('dismissNotice','Got it','btn slim')}</div></div>`)
+ }
  if(me&&z.area==='app'&&mode==='inbox'){
   const q=quotes.find(x=>x.id===focusId)
   if(q?.unread===user&&(thread||el('site').clientWidth>760)&&el('log')&&folder!=='unread')markRead(q)
@@ -2088,6 +2099,7 @@ async function replyLive(q,payload){
  clearRecord();await refresh();render(true)
 }
 function liveClick(k,id,q,j,b){
+ if(k==='dismissNotice'){noticeDismissed=true;el('changeNotice')?.remove();try{localStorage.setItem('market-notice-'+user,'1')}catch{}return true}
  if(k==='finishJoin'){enter(nextMode);return true}
  if(k==='resend'){act(issue);return true}
  if(k==='logout'){act(async()=>{await saveQueue;await fetch('/api/auth/logout',{method:'POST'});location.replace('/')});return true}
@@ -2192,6 +2204,8 @@ async function startRecord(){
  }catch{stream?.getTracks().forEach(t=>t.stop());toast('Microphone unavailable. Check your browser permissions.')}
  finally{b.disabled=false}
 }
+let navigating=true,noticeDismissed=false
+window.addEventListener('popstate',()=>{navigating=true;remember();routeIn()})
 window.addEventListener('pagehide',clearRecord)
 window.addEventListener('pageshow',e=>{if(e.persisted)location.reload()})
 outside()
