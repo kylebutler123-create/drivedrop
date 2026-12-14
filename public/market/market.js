@@ -610,11 +610,17 @@ el('foot').innerHTML=mobileTabs.map(x=>link(x,true)).join('');
 function hero(){
 let c=customer();return `<section class="hero ${c?'customer':''}"><div><div class="eyebrow">${c?'Customer account':'Transporter account'}</div><h1>${c?'Welcome back, '+firstName()+'.':'Your delivery workspace'}</h1><p>${c?'Get quotes for your vehicle transport. Compare prices and reply in Messages.':'It’s free to quote on jobs. When a customer replies, arrange collection and delivery in Messages.'}</p>${c?btn('post','Get quotes'+ic('arrow'),'btn primary'):btn('quotes','My quotes','btn glass','doc')+' '+btn('inbox','Messages','btn glass','chat')}</div></section>`
 }
-function infoRow(j){if(j.scrap)return `<div class="routeinfo"><h3>${esc(j.car)}</h3><span>${ic('recycle')} Scrap · ${esc(j.from)}</span>${v5Tag(j)}</div>`;return `<div class="routeinfo"><h3>${esc(j.car)}</h3><span>${ic('pin')}${esc(j.from)} ${ic('arrow')} ${esc(j.to)}</span></div>`}
+function infoRow(j,pairAddresses=false){
+ if(j.scrap)return `<div class="routeinfo"><h3>${esc(j.car)}</h3><span>${ic('recycle')} Scrap · ${esc(j.from)}</span>${v5Tag(j)}</div>`
+ const addresses=pairAddresses
+  ? `<div class="addresses"><div class="stopPair">${ic('pin')}<bdi>${esc(j.from)}</bdi></div><div class="stopPair">${ic('arrow')}<bdi>${esc(j.to)}</bdi></div></div>`
+  : `<span>${ic('pin')}${esc(j.from)} ${ic('arrow')} ${esc(j.to)}</span>`
+ return `<div class="routeinfo"><h3>${esc(j.car)}</h3>${addresses}</div>`
+}
 function job(j){
 const q=byJob(j),ending=j.end===today;
 const action=z.restricted[user]&&!q?pill('Quoting restricted'): (j.barred)?pill('Contact unavailable','','ban'):q?pill(connection(q)?'In messages':'Quote sent · '+money(q.price),'green','ok'):btn('bid:'+j.id,'Send quote','btn primary sendbid');
-return `<article class="job newrow">${thumb(j)}<div class="jobinfo">${infoRow(j)}<div class="jobmeta">${esc(j.run)} · ${showMethod31(j.method)}</div></div><div class="jobperiod"><small>Collection window</small>${spanLabel(j)}${ending?'<small class="ending">Last day</small>':''}</div><div class="jobcta">${action}</div></article>`;
+return `<article class="job newrow">${thumb(j)}<div class="jobinfo">${infoRow(j,true)}<div class="jobmeta">${esc(j.run)} · ${showMethod31(j.method)}</div></div><div class="jobperiod"><small>Collection window</small>${spanLabel(j)}${ending?'<small class="ending">Last day</small>':''}</div><div class="jobcta">${action}</div></article>`;
 }
 const radii=[10,25,50,75,100,150,200].map(m=>m+' miles');
 const towns=[['Belfast','BT1',54.597,-5.93],['Bedford','MK40',52.136,-.467],['Port Talbot','SA13',51.598,-3.782],['Beckton','E6',51.515,.062],['Cardiff','CF10',51.481,-3.179],['Edinburgh','EH1',55.95,-3.19],['Glasgow','G1',55.86,-4.25],['Leeds','LS1',53.8,-1.55],['Liverpool','L1',53.405,-2.98],['Newcastle upon Tyne','NE1',54.978,-1.615],['Basingstoke','RG21',51.266,-1.087],['Reading','RG1',51.455,-.971],['Oxford','OX1',51.753,-1.259],['Swindon','SN1',51.557,-1.78],['Newbury','RG14',51.402,-1.323],['London','SW1A',51.5,-.14],['Southampton','SO14',50.91,-1.403],['Birmingham','B1',52.48,-1.905],['Winchester','SO23',51.06,-1.313],['Slough','SL1',51.51,-.59],['Bristol','BS1',51.454,-2.588],['Guildford','GU1',51.236,-.57],['Manchester','M1',53.48,-2.24],['Portsmouth','PO1',50.799,-1.089]];
