@@ -2273,8 +2273,8 @@ async function signOut(button){
  if(desktop){button.disabled=true;button.textContent='Signing out…';warmDesktopImage('coast.webp')}
  try{
   await saveQueue
-  const response=await fetch('/api/auth/logout',{method:'POST',headers:desktop?{'x-moveamotor-return':'empty'}:{}})
-  if(!response.ok)throw Error('Unable to sign out. Please try again.')
+  const response=await fetch('/api/auth/logout',{method:'POST',headers:desktop?{'x-moveamotor-return':'json'}:{}})
+  if(!response.ok||(desktop&&!(await response.json()).signedOut))throw Error('Unable to sign out. Please try again.')
   location.replace('/')
  }catch(error){
   if(desktop){button.disabled=false;button.textContent=label}

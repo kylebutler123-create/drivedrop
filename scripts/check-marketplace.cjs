@@ -173,7 +173,7 @@ async function ui(roles){
     page.on('console',m=>{if(m.text()==='Unexpected holding page')errors.push('Unexpected holding page')})
    }
    page.on('response',r=>{if(r.request().method()==='POST')console.log('QA submit',r.status(),r.request().headers().origin)})
-   page.on('requestfailed',r=>{if(r.method()==='POST')console.log('QA submission transport error',r.failure()?.errorText)})
+   page.on('requestfailed',r=>{if(r.method()==='POST')console.log('QA submission transport error',new URL(r.url()).pathname,r.failure()?.errorText)})
    page.on('pageerror',e=>{console.log('QA JS error',e.stack.slice(0,270));errors.push(e.message)})
    await page.route('**/*',route=>route.request().url().startsWith(base)?route.continue():route.abort())
    await page.route('https://tile.openstreetmap.org/**',r=>r.fulfill({contentType:'image/png',body:fs.readFileSync('public/market/pin.png')}))
@@ -289,7 +289,7 @@ async function ui(roles){
      await click('profilepane:signout')
      const logout=page.waitForResponse(r=>r.url()===base+'/api/auth/logout')
      await click('logout')
-     assert.equal((await logout).status(),204)
+     assert.equal((await logout).status(),200)
      await page.locator('[data-a="m29:login"]:visible').first().waitFor()
      assert.equal(new URL(page.url()).pathname,'/')
      assert.equal(await header.count(),0)

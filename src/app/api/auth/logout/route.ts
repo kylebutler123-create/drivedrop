@@ -5,8 +5,8 @@ export async function POST(request: Request){
   await clearSession();
   // Desktop navigates after acknowledgement. Other clients still follow
   // the normal form redirect and retain their existing behaviour.
-  if(request.headers.get('x-moveamotor-return')==='empty'){
-    return new NextResponse(null,{status:204,headers:{'Cache-Control':'private, no-store'}});
+  if(request.headers.get('x-moveamotor-return')==='json'){
+    return NextResponse.json({signedOut:true},{headers:{'Cache-Control':'private, no-store'}});
   }
   return NextResponse.redirect(new URL('/', request.url), { status: 303 });
 }
