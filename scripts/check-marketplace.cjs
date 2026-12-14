@@ -1,0 +1,203 @@
+// Offline integration tests. Start a fresh disposable PostgreSQL and local Next
+// server with synthetic users only. External mail and map requests are disabled.
+// Run after a production build in a disposable Linux x64 test runner.
+const {execFileSync,spawn}=require('node:child_process')
+const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict')
+const {randomUUID}=require('node:crypto')
+const {PrismaClient}=require('@prisma/client')
+const bcrypt=require('bcryptjs')
+const tmp=fs.mkdtempSync('/tmp/mam-tests-'),dir=tmp+'/pg',root=tmp+'/node_modules'
+const env={HOME:tmp,PATH:process.env.PATH,LANG:'C',NODE_ENV:'production',NEXT_TELEMETRY_DISABLED:'1'}
+const base='http://localhost:3517',db='postgresql://postgres@127.0.0.1:5517/postgres'
+const run=(bin,args,opts={})=>execFileSync(bin,args,{stdio:'inherit',env,...opts})
+let browser,pg,server,prisma
+const wait=ms=>new Promise(resolve=>setTimeout(resolve,ms))
+async function ready(fn){for(let i=0;i<60;i++){try{if(await fn())return}catch{}await wait(250)}throw Error('Service did not start')}
+const testPassword=randomUUID()
+async function database(){
+ const folder=root+'/@embedded-postgres/linux-x64'
+ const find=name=>execFileSync('find',[folder,'-type','f','-name',name],{encoding:'utf8'}).trim().split('\n')[0]
+ const init=find('initdb'),postgres=find('postgres')
+ console.log('QA PostgreSQL',init)
+ assert(init&&postgres)
+ const bin=path.dirname(init)
+ const libs=path.join(bin,'../lib')
+ for(const file of fs.readdirSync(libs)){
+  const base=file.match(/^(.+?\.so\.\d+)\./)?.[1]
+  if(base&&!fs.existsSync(libs+'/'+base))fs.symlinkSync(file,libs+'/'+base)
+ }
+ console.log('QA libs',fs.readdirSync(libs).filter(n=>n.includes('.so')).slice(0,28).join(','))
+ const opts={env:{...env,LD_LIBRARY_PATH:libs},cwd:tmp,stdio:'inherit'}
+ fs.chmodSync(tmp,0o755)
+ fs.mkdirSync(dir)
+ if(process.getuid()===0){fs.chownSync(dir,65534,65534);opts.uid=65534;opts.gid=65534}
+ run(init,['-D',dir+'/data','-A','trust','-U','postgres','--no-locale','-E','UTF8'],opts)
+ pg=spawn(postgres,['-D',dir+'/data','-k',dir,'-p','5517','-h','127.0.0.1','-F'],opts)
+ prisma=new PrismaClient({datasources:{db:{url:db}}})
+ await ready(()=>prisma.$queryRawUnsafe('SELECT 1'))
+ run('node_modules/.bin/prisma',['db','push','--skip-generate'],{env:{...env,POSTGRES_PRISMA_URL:db}})
+ const pw=await bcrypt.hash(testPassword,10)
+ for(const role of ['CUSTOMER','TRANSPORTER','ADMIN']){
+  await prisma.user.create({data:{email:role.toLowerCase()+'@example.test',name:role+' Test',role,passwordHash:pw,emailVerifiedAt:new Date(),emailVerificationSource:'existing-account',insuranceDeclaredAt:new Date(),insuranceDeclarationVersion:'2026-12-10'}})
+ }
+ fs.writeFileSync(tmp+'/mail.cjs',`const fs=require('node:fs'),raw=global.fetch;global.fetch=async function(url,opts){
+   if(String(url.url||url).startsWith('https://api.resend.com/')){
+    console.log('QA email delivery to local outbox')
+    const body=await new Request(url,opts).json()
+    if(body.subject?.includes('verification code'))fs.writeFileSync(__dirname+'/mail',body.html)
+    return Response.json({id:'local'})
+   }
+   if(String(url.url||url).startsWith('https://'))throw Error('External network disabled for tests')
+   return raw(url,opts)
+ }`)
+ server=spawn(process.execPath,['--require',tmp+'/mail.cjs','node_modules/next/dist/bin/next','start','-H','localhost','-p','3517'],{env:{...env,POSTGRES_PRISMA_URL:db,VERCEL_ENV:'preview',TRANSACTIONAL_EMAILS_ENABLED:'true',RESEND_API_KEY:'fixture-only'},stdio:'inherit'})
+ await ready(async()=> (await fetch(base+'/api/market')).ok)
+ console.log('QA clean database ready')
+}
+const head={'content-type':'application/json','x-moveamotor':'web',origin:base}
+async function auth(role){
+ const r=await fetch(base+'/api/auth/login',{method:'POST',headers:head,body:JSON.stringify({email:role+'@example.test',password:testPassword})})
+ assert.equal(r.status,200,'Login '+role+' '+await r.text())
+ const cookie=r.headers.get('set-cookie').split(';')[0]
+ const api=async(d,expected=200)=>{
+  const res=await fetch(base+'/api/market',{method:d?'POST':'GET',headers:{...head,cookie},body:d?JSON.stringify(d):undefined})
+  const data=await res.json()
+  if(res.status!==expected)throw Error('QA '+role+' '+d?.action+' '+res.status+' '+data.error)
+  return data
+ }
+ api.cookie=cookie
+ return api
+}
+async function testMarketplace(){
+ const c=await auth('customer'),t=await auth('transporter'),a=await auth('admin')
+ const {today}=await c()
+ const post={action:'post',from:'Reading',to:'Newbury',make:'Example',model:'Car',type:'Car',run:'Runs & drives',method:'Open transport',date:today,end:today,scrap:false}
+ await c(post)
+ await c({...post,to:'',scrap:true,model:'Van',v5:'yes',keys:'Keys available'})
+ const feed=await t()
+ assert.equal(feed.jobs.length,2)
+ const j=feed.jobs.find(j=>!j.scrap)
+ const bid={action:'bid',id:j.id,amount:'120.50',msg:'Available today'}
+ await prisma.transportJob.update({where:{id:j.id},data:{collectionFrom:'12:30',collectionUntil:'13:00',windowEnd:null,marketDetails:require('@prisma/client').Prisma.DbNull}})
+ await t(bid)
+ let q=(await c()).quotes[0]
+ assert.equal(q.price,120.50)
+ assert.equal((await c()).jobs.find(x=>x.id===j.id).hours,'12:30–13:00')
+ await t({...bid,edit:q.id,revision:q.revisionIndex,amount:'110'})
+ q=(await c()).quotes[0]
+ await c({action:'reply',id:q.id,revision:q.revisionIndex,text:'When can you collect?'})
+ await t({action:'reply',id:q.id,text:'At four.'})
+ await c({action:'report',id:q.id,message:(await c()).quotes[0].log[1].id,reason:'Other'})
+ await c({action:'block',id:q.id})
+ await t({action:'reply',id:q.id,text:'Message should be blocked'},400)
+ await c({action:'unblock',id:q.owner})
+ const scrap=feed.jobs.find(j=>j.scrap)
+ await t({...bid,id:scrap.id})
+ const offer=(await t()).quotes.find(q=>q.job===scrap.id)
+ await t({action:'withdrawBid',id:offer.id})
+ await t({action:'restoreBid',id:offer.id})
+ assert.equal((await a()).tickets.length,1)
+ assert.equal((await a()).quotes.find(v=>v.id===q.id).log.length,0)
+ assert.equal((await t()).quotes.find(v=>v.id===q.id).log.length,2)
+ await c({action:'withdraw',id:j.id})
+ assert((await c()).quotes.find(v=>v.id===q.id).connected)
+ await c({action:'restore',id:j.id})
+ await c({...post,model:'Other'})
+ console.log('QA PASS post, scrap, quote, edit, conversation, reports, block, withdraw, undo, admin')
+ return {c,t,a}
+}
+async function ui(roles){
+ process.env.AWS_EXECUTION_ENV='AWS_Lambda_nodejs22.x'
+ const chromium=(await import(require.resolve('@sparticuz/chromium',{paths:[tmp]}))).default
+ const pw=require(root+'/playwright-core')
+ const executable=await chromium.executablePath()
+ const ld=require('node:child_process').spawnSync('ldd',[executable],{encoding:'utf8'})
+ console.log('QA shared libraries',ld.stdout?.split('\n').filter(t=>t.includes('not found')).join(', '))
+ browser=await pw.chromium.launch({args:chromium.args.filter(a=>a!=='--single-process'),executablePath:executable,headless:true})
+ const errors=[]
+ for(const width of [390,1440]){
+  for(const [role,account] of Object.entries({guest:null,...roles})){
+   const page=await browser.newPage({viewport:{width,height:850}})
+   page.setDefaultTimeout(2500)
+   page.on('pageerror',e=>{console.log('QA JS error',e.stack.slice(0,270));errors.push(e.message)})
+   await page.route('**/*',route=>route.request().url().startsWith(base)?route.continue():route.abort())
+   if(account)await page.context().addCookies([{name:account.cookie.split('=')[0],value:account.cookie.split('=')[1],url:base}])
+   const click=k=>page.locator('[data-a="'+k+'"]:visible').first().click()
+   let step='opening'
+   try{
+    await page.goto(base)
+    await page.locator('#heading > *').first().waitFor({state:'attached'})
+    const inspect=async name=>{
+     step=name
+     const text=await page.locator('body').innerText()
+     assert(!/sample date|Reset preview|private preview|undefined|sample voice|demo email|Jamie Taylor/i.test(text))
+     const overflow=await page.locator('#scroll').evaluate(el=>el.scrollWidth-el.clientWidth)
+     if(overflow>3)throw Error('Horizontal overflow '+overflow)
+    }
+    await inspect('home')
+    const nav=async k=>{step=k;await click(k);await inspect(k)}
+    if(role==='guest'){await nav('m29:login');await nav('join62');await nav('a62:1');await page.locator('[name=agree]').waitFor();await nav('z:terms')
+     step='register and verify'
+     await page.goto(base+'/register')
+     if(width>760){await click('a62:1');await page.locator('#terms62').check()}
+     await page.locator('#name62').fill('User Example')
+     await page.locator('#mail62').fill('signup'+width+'@example.test')
+     await page.locator('#tel62').fill('07700900000')
+     await page.locator('#pwd62').fill(testPassword)
+     await page.locator('.submit62').click()
+     await page.locator('#inputCode').waitFor()
+     const value=fs.readFileSync(tmp+'/mail','utf8').match(/code is\s+([0-9]{6})/)[1]
+     await page.locator('#inputCode').fill(value)
+     await page.locator('#checkCode').click()
+     await click('finishJoin')
+     await page.locator('[data-a="account"]:visible').first().waitFor()
+    }
+    if(role==='c'){await nav('mine');await nav('inbox');await page.locator('.mailrows [data-a^="open:"]:visible').first().click();await inspect('thread');await click('back');await nav('account');await nav('profilepane:personal');await click('close');await nav('scrap');await nav('home');if(width>760)await nav('post')
+     step='post form'
+     const form=page.locator('#post')
+     await form.locator('[name=from]').fill('Reading')
+     await form.locator('[name=to]').fill('Newbury')
+     if(width<760)await click('expand56')
+     await form.locator('[name=make]').fill('Test')
+     await form.locator('[name=model]').fill('Model'+width)
+     await form.locator('button:not([type]),button[type=submit]').last().click()
+     await page.getByText('Test Model'+width,{exact:true}).first().waitFor()
+    }
+    if(role==='t'){await page.locator('[data-a^="bid:"]:visible').first().click();await inspect('send quote');await click('close');for(const k of ['quotes','inbox','scrap','account'])await nav(k)}
+    if(role==='a'){for(const k of ['users','requests','support','centre'])await nav('z:'+k)}
+    console.log('QA PASS UI',width,role)
+   }catch(e){console.log('QA UI failure',role,width,step,e.message.slice(0,270));errors.push(role+step)}
+   await page.close()
+  }
+ }
+ assert.equal(errors.length,0)
+}
+async function main(){
+ run('npm',['install','--prefix',tmp,'--no-audit','--no-fund','--ignore-scripts','--fetch-retries=1','@embedded-postgres/linux-x64@17.10.0-beta.17','playwright-core@1.55.0','@sparticuz/chromium@140.0.0'])
+ await database()
+ const roles=await testMarketplace()
+ try{await ui(roles)}catch(e){console.error('QA UI ERROR',e.stack.slice(0,450));process.exitCode=1}
+ const send=async d=>fetch(base+'/api/market',{method:'POST',headers:head,body:JSON.stringify(d)})
+ for(const role of ['CUSTOMER','TRANSPORTER']){
+  const email=role.toLowerCase()+'-join@example.test'
+  const form={action:'register',role,display:'QA User',email,password:testPassword,agree:true}
+  assert.equal((await send(form)).status,400)
+  const r=await send({...form,phone:'07700900000'})
+  const body=await r.json()
+  if(!r.ok)throw Error(body.error)
+  const code=fs.readFileSync(tmp+'/mail','utf8').match(/code is\s+([0-9]{6})/)[1]
+  const verify={action:'verify',challenge:body.challenge,email,code}
+  assert.equal((await send({...verify,code:'000000'===code?'111111':'000000'})).status,400)
+  assert.equal(await prisma.user.count({where:{email}}),0)
+  assert.equal((await send(verify)).status,200)
+  assert.equal((await send(verify)).status,400)
+  assert.equal(await prisma.user.count({where:{email,emailVerifiedAt:{not:null},role}}),1)
+  console.log('QA PASS verify',role,'mandatory phone, incorrect code, good code, no replay')
+ }
+}
+main().catch(e=>{console.error('QA FAILED',e.stack.slice(0,700));process.exitCode=1}).finally(async()=>{
+ if(browser)await browser.close()
+ if(server)server.kill()
+ if(prisma)await prisma.$disconnect()
+ if(pg)pg.kill()
+})

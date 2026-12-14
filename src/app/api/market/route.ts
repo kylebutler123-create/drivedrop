@@ -6,7 +6,7 @@ import {ensure,verification,Problem} from '@/lib/market-verification'
 import {getFile,snapshot} from '@/lib/market-state'
 import {contact,mutate,notifySupport} from '@/lib/market-actions'
 import {sendTransactionalEmailSafely} from '@/lib/email'
-import {searchJobLocations,resolveJobOrigin} from '@/lib/job-locations'
+import {searchJobLocations,resolveJobOrigin,pointSchema,fullPostcode} from '@/lib/job-locations'
 export const dynamic='force-dynamic'
 const json=(data:unknown,status=200)=>Response.json(data,{status,headers:{'Cache-Control':'private, no-store','Vary':'Cookie'}})
 export async function GET(request:Request){
@@ -20,6 +20,13 @@ export async function GET(request:Request){
    const limit=checkRateLimit(request,'near',60,60000,u.id)
    if(!limit.allowed)return rateLimitResponse(limit.retryAfterSeconds)
    try{
+    if(fullPostcode.test(query)){
+     const value=encodeURIComponent(query.toUpperCase().replace(/\s/g,''))
+     const response=await fetch('https://api.postcodes.io/postcodes/'+value,{next:{revalidate:86400},signal:AbortSignal.timeout(5500)})
+     if(!response.ok)throw new Error('Postcode not found')
+     const data=(await response.json()).result
+     return json(pointSchema.parse({lat:data.latitude,lon:data.longitude}))
+    }
     const hit=(await searchJobLocations(query))[0]
     if(hit)return json((await resolveJobOrigin(hit.origin)).point)
    }catch{}

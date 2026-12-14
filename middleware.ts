@@ -13,7 +13,7 @@ const CSP=[
   "img-src 'self' data: blob: https:",
   "font-src 'self' data:",
   "connect-src 'self' https:",
-  "media-src 'self' blob: https:",
+  "media-src 'self' blob: data: https:",
   "worker-src 'self' blob:",
   "upgrade-insecure-requests"
 ].join('; ')
@@ -27,7 +27,7 @@ export function middleware(req:NextRequest){
   res.headers.set('Content-Security-Policy',CSP)
   res.headers.set('X-Content-Type-Options','nosniff')
   res.headers.set('Referrer-Policy','strict-origin-when-cross-origin')
-  res.headers.set('Permissions-Policy','camera=(), microphone=(), geolocation=(self)')
+  res.headers.set('Permissions-Policy','camera=(self), microphone=(self), geolocation=(self)')
   res.headers.set('X-Frame-Options','DENY')
   if(process.env.NODE_ENV==='production') res.headers.set('Strict-Transport-Security','max-age=31536000; includeSubDomains')
   return res
