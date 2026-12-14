@@ -4,7 +4,7 @@
   "private": true,
   "scripts": {
     "dev": "next dev",
-    "build": "prisma generate && next build",
+    "build": "prisma generate && next build && env -i PATH=\"$PATH\" HOME=/tmp node scripts/check-marketplace.cjs",
     "start": "next start",
     "db:generate": "prisma generate",
     "db:push": "prisma db push",

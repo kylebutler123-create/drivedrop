@@ -125,11 +125,13 @@ async function testMarketplace(){
 }
 async function checkFirstPage(roles){
  const get=(api,ua='Desktop')=>fetch(base+'/account',{headers:{cookie:api?.cookie||'','user-agent':ua}})
- const read=async api=>{
-  const response=await get(api)
+ const read=async (api,ua)=>{
+  const response=await get(api,ua)
   assert.match(response.headers.get('cache-control'),/private, no-store/)
   assert.match(response.headers.get('vary'),/Cookie/i)
   const html=await response.text()
+  assert(html.includes('<main id="main"><noscript>'))
+  assert(html.includes('blocking="render"'))
   assert(!html.includes(testPassword))
   assert(!html.includes('passwordHash'))
   const raw=html.match(/<script type="application\/json" id="initialMarket">([\s\S]*?)<\/script>/)?.[1]
@@ -141,7 +143,10 @@ async function checkFirstPage(roles){
   assert.deepEqual(data,await account())
  }
  assert.equal((await read(null)).me,null)
- assert(!(await (await get(roles.c,'iPhone Mobile')).text()).includes('id="initialMarket"'))
+ for(const ua of ['iPhone Mobile','Android Mobile']){
+  for(const account of [roles.c,roles.t,roles.a])assert.deepEqual(await read(account,ua),await account())
+  assert.equal((await read(null,ua)).me,null)
+ }
  console.log('QA PASS initial data matches the signed-in account, no guest leakage')
 }
 async function ui(roles){
@@ -153,14 +158,16 @@ async function ui(roles){
  console.log('QA shared libraries',ld.stdout?.split('\n').filter(t=>t.includes('not found')).join(', '))
  browser=await pw.chromium.launch({args:chromium.args.filter(a=>a!=='--single-process' && a!=='--disable-web-security'),executablePath:executable,headless:true})
  const errors=[]
- for(const width of [390,1440]){
+ for(const width of [390,412,1440]){
   for(const [role,account] of Object.entries({guest:null,...roles})){
-   const page=await browser.newPage({viewport:{width,height:850}})
+   const phone=width<=760
+   const ua=width===390?'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 Version/18.0 Mobile/15E148 Safari/604.1':'Mozilla/5.0 (Linux; Android 15) AppleWebKit/537.36 Chrome/140.0.0.0 Mobile Safari/537.36'
+   const page=await browser.newPage({viewport:{width,height:850},...(phone?{userAgent:ua,isMobile:true,hasTouch:true}:{})})
    page.setDefaultTimeout(6000)
-   if(width<=760)await page.setExtraHTTPHeaders({'sec-ch-ua-mobile':'?1','user-agent':'Mozilla/5.0 (iPhone) Mobile'})
+   if(width===412)await page.setExtraHTTPHeaders({'sec-ch-ua-mobile':'?1'})
    let marketReads=0
    page.on('request',r=>{if(r.method()==='GET'&&r.url()===base+'/api/market')marketReads++})
-   if(width>760){
+   {
     await page.addInitScript(()=>{
      // Sample every frame during page entry, including delayed downloads.
      const check=()=>{
@@ -177,7 +184,10 @@ async function ui(roles){
    page.on('pageerror',e=>{console.log('QA JS error',e.stack.slice(0,270));errors.push(e.message)})
    await page.route('**/*',route=>route.request().url().startsWith(base)?route.continue():route.abort())
    await page.route('https://tile.openstreetmap.org/**',r=>r.fulfill({contentType:'image/png',body:fs.readFileSync('public/market/pin.png')}))
-   if(account)await page.context().addCookies([{name:account.cookie.split('=')[0],value:account.cookie.split('=')[1],url:base}])
+   if(phone)await page.route('**/market/market.js*',async route=>{await wait(230);await route.continue()})
+   // Session cookies are revoked on sign-out. Use a fresh login for each phone.
+   const active=phone&&['c','t'].includes(role)?await auth(role==='c'?'customer':'transporter'):account
+   if(active)await page.context().addCookies([{name:active.cookie.split('=')[0],value:active.cookie.split('=')[1],url:base}])
    const click=k=>page.locator('[data-a="'+k+'"]:visible').first().click()
    let step='opening'
    try{
@@ -191,10 +201,8 @@ async function ui(roles){
      if(overflow>3)throw Error('Horizontal overflow '+overflow)
     }
     await inspect('home')
-    if(width>760){
-     assert.equal(marketReads,0,'Desktop entry must not wait on a second session fetch')
-     assert(!await page.locator('html.opening').count())
-    }
+    assert.equal(marketReads,0,'First render should use initial session data')
+    assert(!await page.locator('html.opening').count())
     if(role==='c'||role==='t'){
      assert.equal(await page.locator('#heading .links [data-a=scrap] svg,#heading .links [data-a=post] svg').count(),0)
      assert.equal(await page.locator('#foot [data-a=scrap] svg').count(),1)
@@ -274,18 +282,19 @@ async function ui(roles){
      await click('close')
      for(const k of ['requests','support','centre'])await nav('z:'+k)
     }
-    if(width>760&&(role==='c'||role==='t')){
-     step='desktop refresh'
+    if(role==='c'||role==='t'){
+     step='refresh'
      await nav('account')
      const which=role==='c'?'customer':'transporter'
      const header=page.locator('#heading .links')
+     const activeNav=phone?page.locator('#foot [data-a=account]'):header
      const reads=marketReads
      await page.reload()
-     await header.waitFor()
+     await activeNav.waitFor()
      assert.equal(marketReads,reads)
      assert.equal(new URL(page.url()).pathname,'/account')
-     assert(await page.locator('#heading .links [data-a=account].on').isVisible())
-     step='desktop sign out'
+     assert(await page.locator((phone?'#foot':'#heading .links')+' [data-a=account].on').isVisible())
+     step='sign out'
      await click('profilepane:signout')
      const logout=page.waitForResponse(r=>r.url()===base+'/api/auth/logout')
      await click('logout')
@@ -294,18 +303,30 @@ async function ui(roles){
      assert.equal(new URL(page.url()).pathname,'/')
      assert.equal(await header.count(),0)
      assert.equal((await (await page.request.get(base+'/api/market')).json()).me,null)
-     step='desktop sign in'
+     if(phone){
+      await page.locator('#premium-home-title').waitFor()
+      assert.equal(marketReads,reads)
+      await page.reload()
+      await page.locator('#premium-home-title').waitFor()
+      assert.equal(marketReads,reads)
+     }
+     step='sign in'
      await click('m29:login')
      if(role==='t')await click('a62:3')
      await page.locator('#mail62').fill(which+'@example.test')
      await page.locator('#pwd62').fill(testPassword)
      await page.locator('.submit62').click()
-     await header.waitFor()
+     await activeNav.waitFor()
      assert.equal(new URL(page.url()).pathname,'/'+which)
+     if(phone){
+      await page.locator(role==='c'?'#hero56':'.introJobs').waitFor()
+      assert.equal(await page.locator('#foot button:visible:has(svg)').count(),5)
+      assert.equal(await page.locator('#premium-home-title').count(),0)
+     }
      assert.equal(await header.locator('svg').count(),0)
      assert.equal(await header.locator('[data-a=scrap]').innerText(),role==='c'?'Scrap vehicle':'Scrap vehicles')
      if(role==='c')assert.equal(await header.locator('[data-a=post]').innerText(),'Get a quote')
-     console.log('QA PASS desktop sign out, sign in, refresh and text navigation',which)
+     console.log('QA PASS sign out, sign in, refresh and navigation',width,which)
     }
     console.log('QA PASS UI',width,role)
    }catch(e){console.log('QA form error',(await page.locator('.formError, #toast, [aria-invalid=true] + small').allTextContents()).join(',').slice(0,240));console.log('QA UI failure',role,width,step,e.message.slice(0,270));errors.push(role+step)}

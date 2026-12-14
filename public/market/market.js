@@ -2162,10 +2162,13 @@ async function submitLive(f,d){
   if(f.id==='loginForm62'){
    const button=f.querySelector('.submit62')
    const label=button.textContent
-   if(el('site').clientWidth>760)button.textContent='Signing in…'
+   button.textContent='Signing in…'
    try{
     const r=await request('/api/auth/login',{email:d.email,password:d.password})
-    if(r.role==='CUSTOMER'&&(!nextMode||nextMode==='home'))warmDesktopImage('customer.webp')
+    if(r.role==='CUSTOMER'){
+     const small=el('site').clientWidth<=760
+     if(!nextMode||nextMode==='home'||(small&&nextMode==='post'))warmImage(small?'intro.webp':'customer.webp')
+    }
     await refresh()
     if(!me)throw Error('Please allow cookies to sign in.')
     signup={};pendingJoin=null
@@ -2262,22 +2265,24 @@ async function replyLive(q,payload){
  typed[draftsKey(q)]='';focusId=q.id;voice=false;thread=true;query='';folder='all'
  clearRecord();await refresh();render(true)
 }
-function warmDesktopImage(name){
- if(el('site').clientWidth<=760)return
+function warmImage(name){
  const image=new Image()
  image.src='/market/'+name
 }
 async function signOut(button){
- const desktop=el('site').clientWidth>760
  const label=button.textContent
- if(desktop){button.disabled=true;button.textContent='Signing out…';warmDesktopImage('coast.webp')}
+ button.disabled=true
+ button.textContent='Signing out…'
+ if(mobileHome36())warmImage('mobileLogo.svg')
+ warmImage(mobileHome36()?'seaside.webp':'coast.webp')
  try{
   await saveQueue
-  const response=await fetch('/api/auth/logout',{method:'POST',headers:desktop?{'x-moveamotor-return':'json'}:{}})
-  if(!response.ok||(desktop&&!(await response.json()).signedOut))throw Error('Unable to sign out. Please try again.')
+  const response=await fetch('/api/auth/logout',{method:'POST',headers:{'x-moveamotor-return':'json'}})
+  if(!response.ok||!(await response.json()).signedOut)throw Error('Unable to sign out. Please try again.')
   location.replace('/')
  }catch(error){
-  if(desktop){button.disabled=false;button.textContent=label}
+  button.disabled=false
+  button.textContent=label
   throw error
  }
 }
