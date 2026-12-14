@@ -595,7 +595,7 @@ if(bottom&&k==='inbox')i='newMessages';
 if(bottom&&k==='quotes')i='newQuotes';
 const count=k==='inbox'?u:(c&&bottom&&k==='mine'?openJobs().length:0);
 const active=mode===k||(mode==='profile'&&k==='inbox')||(c&&bottom&&k==='home'&&mode==='post');
-const symbol=bottom||k==='scrap'||k==='post'?ic(i):'';
+const symbol=bottom?ic(i):'';
 return `<button type="button" data-a="${k}"${active?' class="on" aria-current="page"':''}>${symbol}${t}${count?`<span class="${bottom?'badge':'numbertag'}">${count}</span>`:''}</button>`
 }
 el('heading').innerHTML=icon(c?'home':'jobs','','MoveAMotor home','brand')+`<nav class="links" aria-label="${c?'Customer':'Transporter'} navigation">${tabs.map(x=>link(x)).join('')}</nav><div class="flex"><button class="alertBell" type="button" aria-label="Notifications" data-a="alerts">${ic('bell')}${u?'<span>'+u+'</span>':''}</button>${btn('account',face(user,'smallpf')+`<span class="profileName"><b>${people[user]}</b><br><small>${roleName()}</small></span>`,'start')}</div>`;
@@ -2160,11 +2160,17 @@ async function submitLive(f,d){
   const errors=[...f.querySelectorAll('input[required]')].filter(i=>!check62(i))
   if(errors.length)return errors[0].focus()
   if(f.id==='loginForm62'){
-   const r=await request('/api/auth/login',{email:d.email,password:d.password})
-   await refresh()
-   if(!me)throw Error('Please allow cookies to sign in.')
-   signup={};pendingJoin=null
-   return enter(nextMode)
+   const button=f.querySelector('.submit62')
+   const label=button.textContent
+   if(el('site').clientWidth>760)button.textContent='Signing in…'
+   try{
+    const r=await request('/api/auth/login',{email:d.email,password:d.password})
+    if(r.role==='CUSTOMER'&&(!nextMode||nextMode==='home'))warmDesktopImage('customer.webp')
+    await refresh()
+    if(!me)throw Error('Please allow cookies to sign in.')
+    signup={};pendingJoin=null
+    return enter(nextMode)
+   }finally{if(button.isConnected)button.textContent=label}
   }
   Object.assign(signup,{name:d.display.trim(),email:d.email.trim(),phone:d.phone.trim(),terms:!!d.agree})
   pendingJoin={...d,role:signup.role==='driver'?'TRANSPORTER':'CUSTOMER',agree:!!d.agree}
@@ -2256,6 +2262,27 @@ async function replyLive(q,payload){
  typed[draftsKey(q)]='';focusId=q.id;voice=false;thread=true;query='';folder='all'
  clearRecord();await refresh();render(true)
 }
+function warmDesktopImage(name){
+ if(el('site').clientWidth<=760)return
+ const image=new Image()
+ image.src='/market/'+name
+}
+async function signOut(button){
+ const desktop=el('site').clientWidth>760
+ const label=button.textContent
+ if(desktop){button.disabled=true;button.textContent='Signing out…';warmDesktopImage('coast.webp')}
+ try{
+  await saveQueue
+  // The endpoint responds with a 303 to /. A fetch following that redirect
+  // would download the entire home page a second time before navigation.
+  const response=await fetch('/api/auth/logout',{method:'POST',redirect:desktop?'manual':'follow'})
+  if(!response.ok&&response.type!=='opaqueredirect')throw Error('Unable to sign out. Please try again.')
+  location.replace('/')
+ }catch(error){
+  if(desktop){button.disabled=false;button.textContent=label}
+  throw error
+ }
+}
 function liveClick(k,id,q,j,b){
  if(k==='road'&&j){enlargeMap(j);return true}
  if(k==='editD'){accountEditor();return true}
@@ -2265,7 +2292,7 @@ function liveClick(k,id,q,j,b){
  if(k==='dismissNotice'){noticeDismissed=true;el('changeNotice')?.remove();try{localStorage.setItem('market-notice-'+user,'1')}catch{}return true}
  if(k==='finishJoin'){enter(nextMode);return true}
  if(k==='resend'){act(issue);return true}
- if(k==='logout'){act(async()=>{await saveQueue;await fetch('/api/auth/logout',{method:'POST'});location.replace('/')});return true}
+ if(k==='logout'){act(()=>signOut(b));return true}
  if(k==='bid'||k==='editQuote'){
   if(!me?.declared){pane('insurance');return true}
   clearRecord()
@@ -2374,11 +2401,18 @@ window.addEventListener('pageshow',e=>{if(e.persisted)location.reload()})
 outside()
 async function boot(){
  try{
-  await refresh()
+  const initial=el('initialMarket')
+  if(initial){
+   const data=JSON.parse(initial.textContent)
+   initial.remove()
+   hydrate(data)
+  }else await refresh()
   routeIn()
  }catch(e){
   el('main').innerHTML='<div class="panel stack"><h1>MoveAMotor</h1><p>Could not open this page. Please refresh to try again.</p><a href="/">Reload</a></div>'
   console.error(e)
+ }finally{
+  document.documentElement.classList.remove('opening')
  }
 }
 boot()
