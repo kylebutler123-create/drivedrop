@@ -52,10 +52,11 @@ export async function snapshot(u:User|null){
    ids.add(q.transporterId)
    const revision=q.marketRevision||q.createdAt
    const last=q.thread.at(-1)?.createdAt||revision
-   const proposal=q.proposedCollectionDate&&!q.marketRevision?`Suggested collection: ${dateKey(q.proposedCollectionDate)} ${q.proposedCollectionFrom||''} ${q.proposedCollectionUntil||''}`:''
+   const proposal=q.proposedCollectionDate&&!q.marketRevision?`${dateKey(q.proposedCollectionDate)<today?'Previous suggestion':'Suggested collection'}: ${dateKey(q.proposedCollectionDate)} ${q.proposedCollectionFrom||''} ${q.proposedCollectionUntil||''}`:''
    quotes.push({id:q.id,owner:q.transporterId,job:j.id,price:q.pricePence/100,previous:q.previousPence===null?null:q.previousPence/100,
     revised:q.previousPence!==null,revisionIndex:revision.getTime(),last:last.getTime(),sent:last.toISOString(),
     msg:admin?'':[q.message,proposal].filter(Boolean).join('\n'),voice:admin?null:media(q.voiceId),active:activeQuote(q),connected:q.thread.length>0,
+    closedLabel:admin&&!activeQuote(q)?(q.status==='PENDING'?'Expired':q.status==='WITHDRAWN'?'Withdrawn':'Closed'):null,
     incoming:(q.thread.at(-1)?.sender||q.transporterId)!==uid,
     log:admin?[]:q.thread.map(m=>({id:m.id,from:m.sender,text:m.body,picture:media(m.imageId),voice:media(m.audioId)}))})
   }

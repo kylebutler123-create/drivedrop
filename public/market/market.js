@@ -1484,8 +1484,8 @@ function adminNav26(){
 }
 const jobFlag26=j=>j.hiddenByAdmin?['Hidden','red']:j.withdrawn?['Removed','']:j.end<today?['Expired','']:['Live','green'];
 function jobList26(list){
- return `<div class="tbl26"><div class="titles26"><span>Vehicle and route</span><span>Collection window</span><span>Responses</span><span>Status</span><span></span></div>${list.map(j=>{
- const count=quotes.filter(q=>q.job===j.id).length;
+ return `<div class="tbl26"><div class="titles26"><span>Vehicle and route</span><span>Collection window</span><span>Live responses</span><span>Status</span><span></span></div>${list.map(j=>{
+ const count=quotes.filter(q=>q.job===j.id&&q.active&&isLive(j)).length;
  return `<button class="jobRow26" data-a="z:job:${j.id}"><span class="vehicle26">${scrapVehicle(j)}<span><b>${esc(j.car)}</b><small>${route(j)}</small></span></span><span class="dates26">${windowText(j)}</span><span class="rightCount26">${count} ${j.scrap?'offer':'quote'}${count===1?'':'s'}</span>${flag26(...jobFlag26(j))}${ic('right')}</button>`}).join('')||empty26('No matching requests')}</div>`
 }
 const liveQ26=()=>quotes.filter(q=>q.active&&isLive(jobOf(q)));
@@ -1505,9 +1505,9 @@ function results26(){
  if(p==='requests')return jobList26(jobs.filter(j=>match26([j.car,j.from,j.to].join(' '),[j.scrap?'Scrap':'Transport',jobFlag26(j)[0],isLive(j)?(j.scrap?'Live scrap':'Live transport'):''])));
  if(p==='users'||p==='drivers'){
   for(const id of z.existing){
-   const c=members[id]?.role==='CUSTOMER',f=z.restricted[id]?'Restricted':c?'Active':'Can quote';
+   const c=members[id]?.role==='CUSTOMER',f=z.restricted[id]?'Restricted':c?'Active':members[id]?.declared?'Can quote':'Declaration required';
    if(c&&p==='drivers'||!match26(people[id],[c?'Customer':'Transporter',f]))continue;
-   out+=queue26('person:'+id,'@'+id,people[id],(c?'Customer':'Transporter')+' · Email verified'+(!c?(members[id]?.declared?' · Declaration on file':' · Declaration required'):''),'blue',flag26(f,z.restricted[id]?'red':'green'))
+   out+=queue26('person:'+id,'@'+id,people[id],(c?'Customer':'Transporter')+(members[id]?.verified?' · Email verified':' · Email unverified')+(!c&&members[id]?.declared?' · Declaration on file':''),'blue',flag26(f,z.restricted[id]?'red':f==='Declaration required'?'orange':'green'))
   }
  }else if(p==='offers'){
   for(const q of liveQ26().sort((a,b)=>b.last-a.last)){
@@ -1526,10 +1526,10 @@ function adminPage26(){
  if(p==='centre')return dashboard26();
  if(p==='more')return summary26('More','Administration and site information')+`<div class="block26">${rows26.slice(2).filter(r=>!['requests','support'].includes(r[0])).map(([k,i,l])=>queue26(k,i,l,'')).join('')}${queue26('terms','doc','Terms & privacy','')}${queue26('start','globe','View website','')}</div>`;
  if(p==='activity')return summary26('Activity log','Account and moderation actions.')+`<div class="block26">${z.log.map(x=>`<div class="row26">${mark26('clock')}<div><b>${esc(x.what)}</b><small>Administrator · ${x.when}</small></div></div>`).join('')||empty26('No changes yet.')}</div>`;
- if(p==='myadmin')return summary26('Admin account','Manage your administrator preferences and site policies.')+`<div class="split26"><div class="block26">${head26('Administrator')}<div class="box26">${line26('Access','Administrator')}${line26('Account',loginEmail())}${line26('Email','Verified')}</div>${btn('profilepane:signout','Sign out','btn')}${queue26('settings','bell','Notification preferences','Reports and support enquiries')}</div><div class="block26">${head26('Policies & activity')}${queue26('terms','doc','Terms & Conditions','Review the marketplace terms')}${queue26('privacy','lock','Privacy Policy','View data and retention details')}${queue26('activity','clock','Activity log','Review administrative actions')}</div></div>`;
+ if(p==='myadmin')return summary26('Admin account','Manage your administrator preferences and site policies.')+`<div class="split26"><div class="block26">${head26('Administrator')}<div class="box26">${line26('Access','Administrator')}${line26('Account',loginEmail())}${line26('Email',members[user]?.verified?'Verified':'Unverified')}</div>${btn('profilepane:signout','Sign out','btn')}${queue26('settings','bell','Notification preferences','Reports and support enquiries')}</div><div class="block26">${head26('Policies & activity')}${queue26('terms','doc','Terms & Conditions','Review the marketplace terms')}${queue26('privacy','lock','Privacy Policy','View data and retention details')}${queue26('activity','clock','Activity log','Review administrative actions')}</div></div>`;
  const [d,c]={
  users:['Find customers and transporters and manage access.',['Customer','Transporter','Restricted']],
- drivers:['Review insurance declarations and quoting access.',['Can quote','Restricted']],
+ drivers:['Review insurance declarations and quoting access.',['Can quote','Declaration required','Restricted']],
  requests:['Review transport requests and scrap listings.',['Live transport','Live scrap','Transport','Scrap','Live','Hidden','Removed','Expired']],
  offers:['Prices proposed by members on live listings. A customer reply opens a conversation.',['Awaiting reply','In Messages']],
  reports:['Review the selected message and the details provided by the member.',['Open','Resolved']],
@@ -1554,7 +1554,7 @@ function adminDetail26(k,id){
  if(k==='settings')return card('Notification preferences',`<form class="stack" id="settings26"><p>Choose which admin emails you’d like to receive.</p>${['New message reports','New support enquiries'].map((s,i)=>`<label class="flex"><input type="checkbox" name="n${i}" ${z.mailPrefs&&!z.mailPrefs['n'+i]?'':'checked'}>${s}</label>`).join('')}<button class="btn primary">Save preferences</button><small>Manage these email alerts at any time.</small></form>`);
  if(k==='job'){
   const j=jobs.find(j=>j.id===id),responses=quotes.filter(q=>q.job===j.id);
-  return card(j.scrap?'Scrap listing':'Transport request',`${thumb(j)}<div><h3>${esc(j.car)}</h3><p>${route(j)}</p></div><div>${line26('Customer',people[j.client])}${line26('Collection',windowText(j))}${line26('Status',jobFlag26(j)[0])}${line26('Condition',esc(j.run))}${line26('Vehicle type',esc(j.type))}${line26('Method',showMethod31(j.method))}${j.scrap?line26('V5C logbook',j.v5==='yes'?'Available':'Unavailable'):''}</div><p>${esc(j.notes)}</p><div><b>${j.scrap?'Purchase offers':'Transport quotes'}</b>${responses.map(q=>line26(people[q.owner],money(q.price))).join('')||'<p>No responses yet.</p>'}</div>${j.end>=today&&!j.withdrawn?act26('ask:job:'+id,j.hiddenByAdmin?'Restore listing':'Hide listing',j.hiddenByAdmin?'primary':'danger'):''}`)
+  return card(j.scrap?'Scrap listing':'Transport request',`${thumb(j)}<div><h3>${esc(j.car)}</h3><p>${route(j)}</p></div><div>${line26('Customer',people[j.client])}${line26('Collection',windowText(j))}${line26('Status',jobFlag26(j)[0])}${line26('Condition',esc(j.run))}${line26('Vehicle type',esc(j.type))}${line26('Method',showMethod31(j.method))}${j.scrap?line26('V5C logbook',j.v5==='yes'?'Available':'Unavailable'):''}</div><p>${esc(j.notes)}</p><div><b>${j.scrap?'Purchase offers':'Transport quotes'}</b>${responses.map(q=>line26(people[q.owner]||'Former member',money(q.price)+' · '+(q.closedLabel||(!q.active?'Closed':!isLive(j)?'Listing closed':connection(q)?'In Messages':'Awaiting reply')))).join('')||'<p>No responses yet.</p>'}</div>${j.end>=today&&!j.withdrawn?act26('ask:job:'+id,j.hiddenByAdmin?'Restore listing':'Hide listing',j.hiddenByAdmin?'primary':'danger'):''}`)
  }
  if(k==='offer'){
   const q=quotes.find(q=>q.id===id),j=jobOf(q);
@@ -1562,7 +1562,7 @@ function adminDetail26(k,id){
  }
  if(k==='person'){
   const c=members[id]?.role==='CUSTOMER',limited=!!z.restricted[id];
-  return card(c?'Customer account':'Transporter account',`<div class="flex">${face(id)}<h3>${people[id]}</h3></div><div>${line26('Email','Verified')}${line26('Access',limited?'Restricted':c?'Can post':'Can quote and send offers')}${c?'':line26('Licences and insurance',members[id]?.declared?'Declared':'Not declared')+line26('Declaration version',esc(members[id]?.version||'—'))}</div>${limited?note('Reason for restriction',esc(z.restricted[id]),'flag'):''}${!c?'<p>The transporter confirms their own cover. A declaration does not verify an insurance policy or identity.</p>':''}${act26('ask:person:'+id,limited?'Restore access':c?'Restrict posting':'Restrict quoting',limited?'primary':'danger')}`)
+  return card(c?'Customer account':'Transporter account',`<div class="flex">${face(id)}<h3>${people[id]}</h3></div><div>${line26('Email',members[id]?.verified?'Verified':'Unverified')}${line26('Access',limited?'Restricted':c?'Can post':members[id]?.declared?'Can quote and send offers':'Declaration required before quoting')}${c?'':line26('Licences and insurance',members[id]?.declared?'Declared':'Not declared')+line26('Declaration version',esc(members[id]?.version||'—'))}</div>${limited?note('Reason for restriction',esc(z.restricted[id]),'flag'):''}${!c?'<p>The transporter confirms their own cover. A declaration does not verify an insurance policy or identity.</p>':''}${act26('ask:person:'+id,limited?'Restore access':c?'Restrict posting':'Restrict quoting',limited?'primary':'danger')}`)
  }
  if(k==='review'){
   const rr=rev26.find(r=>r.key===id),hide=z.hiddenReviews.has(id);

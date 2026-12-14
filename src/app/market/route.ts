@@ -18,7 +18,7 @@ export function GET(request:Request){
  <meta property="og:title" content="${title}"><meta property="og:description" content="${description}">
  <meta property="og:image" content="https://moveamotor.co.uk/mobile-app/icon-512.png">
  ${entry==='/'?'<script type="application/ld+json">'+JSON.stringify(homeStructuredData)+'</script>':''}
- <script defer src="/market/market.js?v=1214"></script>
+ <script defer src="/market/market.js?v=1214b"></script>
  </head><body>
 <div id="stage"><div id="site"><aside id="aside26"></aside><header id="heading"></header><div id="scroll"><main id="main"><div class="panel" style="max-width:750px;margin:3rem auto"><h1>MoveAMotor</h1><p>Compare UK vehicle transport quotes and scrap offers. Agree the price and collection directly.</p><nav><a href="/get-quotes">Get free quotes</a> · <a href="/for-transporters">Find jobs</a> · <a href="/how-it-works">How it works</a> · <a href="/help">Help</a> · <a href="/contact">Contact</a></nav><noscript>Enable JavaScript to sign in and manage requests.</noscript></div></main></div><nav id="foot" aria-label="Mobile navigation"></nav><div id="overlay" hidden><div id="dialog" role="dialog" aria-modal="true" aria-labelledby="dtitle"></div></div><div id="toast" role="status" hidden></div></div></div>
 </body></html>`
