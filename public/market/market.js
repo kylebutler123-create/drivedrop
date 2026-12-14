@@ -637,7 +637,7 @@ function collectionSearch(){
  const locations = 'places';
  return `<form id="nearby" class="panel scrapSearch jobSearch">
  <label>Collection near<div>${ic('pin')}<input id="origin" list="${locations}" name="near" value="${esc(filter.near)}" placeholder="Town or postcode" maxlength="60" autocomplete="off"></div></label>
- <datalist id="${locations}">${towns.map(([s,p])=>'<option value="'+s+'">'+p+'</option>').join('')}</datalist>
+ <datalist id="${locations}">${towns.map(([s,p])=>'<option value="'+esc(s)+'">'+esc(p)+'</option>').join('')}</datalist>
  <label>Within<select name="within">${options(radii,filter.within)}</select></label>
  <button aria-label="Find jobs" class="btn primary" type="submit">${ic('search')}<span>Find jobs</span></button>
  <div class="locationLinks">

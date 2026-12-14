@@ -44,7 +44,7 @@ async function database(){
    if(String(url.url||url).startsWith('https://api.resend.com/')){
     console.log('QA email delivery to local outbox')
     const body=await new Request(url,opts).json()
-    if(body.subject?.includes('verification code'))fs.writeFileSync(__dirname+'/mail',body.text)
+    if(body.subject?.includes('verification code'))fs.writeFileSync(__dirname+'/mail',body.html)
     return Response.json({id:'local'})
    }
    if(String(url.url||url).startsWith('https://'))throw Error('External network disabled for tests')
@@ -111,7 +111,7 @@ async function ui(roles){
  const executable=await chromium.executablePath()
  const ld=require('node:child_process').spawnSync('ldd',[executable],{encoding:'utf8'})
  console.log('QA shared libraries',ld.stdout?.split('\n').filter(t=>t.includes('not found')).join(', '))
- browser=await pw.chromium.launch({args:chromium.args,executablePath:executable,headless:true})
+ browser=await pw.chromium.launch({args:chromium.args.filter(a=>a!=='--single-process'),executablePath:executable,headless:true})
  const errors=[]
  for(const width of [390,1440]){
   for(const [role,account] of Object.entries({guest:null,...roles})){
@@ -149,7 +149,7 @@ async function main(){
  run('npm',['install','--prefix',tmp,'--no-audit','--no-fund','--ignore-scripts','--fetch-retries=1','@embedded-postgres/linux-x64@17.10.0-beta.17','playwright-core@1.55.0','@sparticuz/chromium@140.0.0'])
  await database()
  const roles=await testMarketplace()
- try{await ui(roles)}catch(e){console.error('QA UI ERROR',e.stack.slice(-1800));process.exitCode=1}
+ try{await ui(roles)}catch(e){console.error('QA UI ERROR',e.stack.slice(0,450));process.exitCode=1}
  const send=async d=>fetch(base+'/api/market',{method:'POST',headers:head,body:JSON.stringify(d)})
  for(const role of ['CUSTOMER','TRANSPORTER']){
   const email=role.toLowerCase()+'-join@example.test'
@@ -158,9 +158,9 @@ async function main(){
   const r=await send({...form,phone:'07700900000'})
   const body=await r.json()
   if(!r.ok)throw Error(body.error)
-  const code=fs.readFileSync(tmp+'/mail','utf8').match(/\b[0-9]{6}\b/)[0]
+  const code=fs.readFileSync(tmp+'/mail','utf8').match(/code is\s+([0-9]{6})/)[1]
   const verify={action:'verify',challenge:body.challenge,email,code}
-  assert.equal((await send({...verify,code:'000000'})).status,400)
+  assert.equal((await send({...verify,code:'000000'===code?'111111':'000000'})).status,400)
   assert.equal(await prisma.user.count({where:{email}}),0)
   assert.equal((await send(verify)).status,200)
   assert.equal((await send(verify)).status,400)
