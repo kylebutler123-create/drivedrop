@@ -2,6 +2,15 @@ import type { NextConfig } from 'next'
 // Permit direct uploads only to this project's configured storage origin.
 const storageOrigin=(()=>{try{const url=new URL(process.env.SUPABASE_URL||'');return url.protocol==='https:'?url.origin:''}catch{return ''}})()
 const nextConfig:NextConfig={
+  async rewrites(){
+    // Allow only marketplace, account and maintenance routes. Incoming links to
+    // former booking pages open the signed-in marketplace with the same session.
+    return {beforeFiles:[
+      {source:'/api/:old((?!(?:retired|market|auth/login|auth/logout|auth/password-reset|account/password|account/close|account/deletion-status|cron/daily-job-summary|cron/expire-quote-requests|cron/account-erasure-storage|cron/booking-authorisations|stripe/webhook|webhooks/stripe)/?$).*)',destination:'/api/retired'},
+      {source:'/',destination:'/market?entry=/'},
+      {source:'/:entry((?!api/|_next/|market/|market$|delete-account/receipt$|.*[.](?:xml|txt|ico|webp|png|jpg|svg|woff2?|ttf|webmanifest)$).+)',destination:'/market?entry=/:entry'}
+    ],afterFiles:[],fallback:[]}
+  },
   poweredByHeader:false,
   reactStrictMode:true,
   outputFileTracingIncludes:{'/api/customer/payments/download':['./public/payment-fonts/*.ttf'],'/api/transporter/proceeds/export':['./public/payment-fonts/*.ttf']},

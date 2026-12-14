@@ -1951,7 +1951,7 @@ function locate(home){
    const k='Current location'
    towns.unshift([k,'',coords.latitude,coords.longitude])
    if(home){if(el('town29')){el('town29').value=k;remember29()}return}
-   geoDemo=true;filter.near=k;render(true);findNear()
+   usingGPS=true;filter.near=k;render(true);findNear()
  },()=>toast('Location unavailable. Enter your town or postcode.'),{timeout:10000})
 }
 

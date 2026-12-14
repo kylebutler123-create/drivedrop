@@ -138,7 +138,7 @@ async function run(tx:Tx,account:User,d:any):Promise<{reply?:{to:string,subject:
   const edit=old&&activeQuote(old)
   ensure(edit?d.edit===old.id&&d.revision===(old.marketRevision||old.createdAt).getTime():!d.edit,'This quote changed. Please refresh.')
   const pricePence=Math.round(Number(z.string().regex(/^\d{1,5}(\.\d{1,2})?$/).parse(d.amount))*100)
-  ensure(pricePence>=100&&pricePence<=9999900,'Enter a price between £1 and £99,999.')
+  ensure(pricePence>=(job.transportType==='SCRAP'?1:100)&&pricePence<=9999900,'Enter a price between £1 and £99,999.')
   const voiceId=d.audio?await attachment(tx,uid,'chat',d.audio,true):edit&&d.keepVoice?old.voiceId:null
   const data={pricePence,message:optional(500).parse(d.msg),marketRevision:new Date(),previousPence:edit?old.pricePence:null,voiceId}
   if(old)await tx.quote.update({where:{id:old.id},data:{...data,status:'PENDING',expiresAt:null,withdrawnAt:null,proposedCollectionDate:null,proposedCollectionFrom:null,proposedCollectionUntil:null,dateNegotiationStatus:'ORIGINAL'}})
