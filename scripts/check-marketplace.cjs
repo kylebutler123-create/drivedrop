@@ -406,7 +406,7 @@ async function ui(roles){
   const menu=page.locator('.methodMenu31:visible').first()
   const bounds=await menu.evaluate(e=>{
    const r=e.getBoundingClientRect();const t=document.elementFromPoint(r.left+r.width*.5,r.top+30)
-   return [e.scrollWidth-e.clientWidth,Math.round(Math.min(r.left,window.innerWidth-r.right)),r.top+30>=innerHeight||e.contains(t)]
+   return [e.scrollWidth-e.clientWidth,Math.round(Math.min(r.left,window.innerWidth-r.right)),!!t&&e.contains(t),Math.round(r.top),Math.round(r.bottom),t?.tagName,(t?.className??"").toString().slice(0,20)]
   })
   const measures=await picker.evaluate(e=>{
    const t=e.querySelector('.methodValue31'),label=t.lastChild,orig=label.textContent
