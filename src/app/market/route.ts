@@ -43,7 +43,7 @@ export async function GET(request:Request){
  <link rel="preload" as="image" href="/market/logo.svg"${mobileHome?' media="(min-width:1024px)"':''}>
  ${mobileHome?'<link rel="preload" as="image" href="/market/mobileLogo.svg" media="(max-width:1023px)"><link rel="preload" as="image" href="/market/seaside.webp" media="(max-width:1023px)">':''}
  ${mobileQuote?'<link rel="preload" as="image" href="/market/intro.webp" media="(max-width:760px)">':''}
- <link rel="stylesheet" href="/market/market.css?v=1215g">
+ <link rel="stylesheet" href="/market/market.css?v=1215j">
  ${transporterAssets||customerAssets?'<script defer src="/market/account-desktop.js?v=1215e"></script>':''}
  ${transporterAssets?'<link rel="stylesheet" media="(min-width:1024px)" href="/market/transporter-desktop.css?v=1215a"><script defer src="/market/transporter-desktop.js?v=1215e"></script>':''}
  ${customerAssets?'<link rel="stylesheet" media="(min-width:1024px)" href="/market/customer-desktop.css?v=1215c"><script defer src="/market/customer-desktop.js?v=1215e"></script>':''}
@@ -52,7 +52,7 @@ export async function GET(request:Request){
  <meta property="og:image" content="https://moveamotor.co.uk/mobile-app/icon-512.png">
  ${entry==='/'?'<script type="application/ld+json">'+JSON.stringify(homeStructuredData)+'</script>':''}
  <style>html.opening #stage{visibility:hidden}html.opening body{background:#f5f7fb}</style><script>document.documentElement.classList.add("opening")</script>
- <script defer blocking="render" src="/market/market.js?v=1215i" onerror="document.documentElement.classList.remove('opening');document.addEventListener('DOMContentLoaded',function(){document.getElementById('main').textContent='Unable to open MoveAMotor. Please refresh the page.'})"></script>
+ <script defer blocking="render" src="/market/market.js?v=1215j" onerror="document.documentElement.classList.remove('opening');document.addEventListener('DOMContentLoaded',function(){document.getElementById('main').textContent='Unable to open MoveAMotor. Please refresh the page.'})"></script>
  </head><body>
 <div id="stage"><div id="site"><aside id="aside26"></aside><header id="heading"></header><div id="scroll"><main id="main"><noscript>${panel}</noscript></main></div><nav id="foot" aria-label="Mobile navigation"></nav><div id="overlay" hidden><div id="dialog" role="dialog" aria-modal="true" aria-labelledby="dtitle"></div></div><div id="toast" role="status" hidden></div></div></div>
 ${state?'<script type="application/json" id="initialMarket">'+state.json+'</script>':''}
