@@ -1,0 +1,164 @@
+@font-face{font-family:Jak;src:url(/market/premium1.woff2);font-weight:400 549}
+@font-face{font-family:Jak;src:url(/market/premium2.woff2);font-weight:550 749}
+@font-face{font-family:Jak;src:url(/market/premium3.woff2);font-weight:750 950}
+#site #main .revenue{font:400 16px/1.46 Jak,DD,Arial;color:#091f43;text-align:left}
+#site #main .revenue *{box-sizing:border-box}
+#site #main .revenue h1,#site #main .revenue h2,#site #main .revenue h3{font-weight:800;line-height:1.2;letter-spacing:-.036em;margin:0}
+#site #main .revenue h2{font-size:21px}
+#site #main .revenue p{font-size:15px;line-height:1.5;margin:0;color:#4b6381}
+#site #main .revenue :is(button,a){font:650 15px/1.25 Jak,DD,sans-serif;cursor:pointer;transition:box-shadow .2s,background .2s;outline-offset:3px}
+#site #main .offers{display:block;padding:22px 24px 24px;border:1px solid #e1e8f0;border-radius:18px;background:white;box-shadow:0 2px 4px #15274803}
+#site #main .offerTop{display:flex;align-items:center;gap:10px;justify-content:space-between}
+#site #main .revenue .adMarker{display:inline-flex;align-items:center;justify-content:center;padding:4px 8px;line-height:1.15;color:#425976;font-size:12px;font-weight:650;border-radius:6px;background:#eef3f9;white-space:nowrap;letter-spacing:0}
+#site #main .offers .disclose{margin:5px 0 17px;font-size:14px}
+#site #main .offerList{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(225px,100%),1fr));gap:14px}
+#site #main .offerList.duo{grid-template-columns:repeat(2,minmax(0,1fr))}
+#site #main .offers .offerTile{display:flex;gap:13px;padding:14px;align-items:center;text-align:left;justify-content:flex-start;border:1px solid #dbe4f0;border-radius:13px;width:100%;background:#fff;min-height:90px;color:#102849}
+#site #main .offers .offerTile:hover{border-color:#92b4dc;box-shadow:0 3px 14px #103b730d;background:#fafcff}
+#site #main .offerTile .art{display:block;width:55px;height:55px;flex:none}
+#site #main .offerTile .offerCopy{display:block;flex:1}
+#site #main .offerCopy b{font-size:16px;line-height:1.28;letter-spacing:-.023em;font-weight:750}
+#site #main .offerCopy span{display:block;font-size:14px;font-weight:500;color:#516887;margin-top:5px}
+#site #main .revenue .outside{display:block;width:17px;height:17px;flex-shrink:0;color:inherit}
+#site #main .offerTile .outside{color:#47698e}
+#site #main .promo{position:relative;overflow:hidden;border-radius:16px;isolation:isolate;display:flex;gap:28px;justify-content:space-between;align-items:center;color:white;min-height:138px;padding:20px 28px}
+#site #main .promo.fleet{background:linear-gradient(112deg,#07253e 10%,#09445b 48%,#0c6d78 69%,#073952 95%)}
+#site #main .promo.fleet:before{content:"";position:absolute;inset:0;opacity:.26;z-index:-1;background:repeating-radial-gradient(ellipse 40% 200% at 40% -90%,transparent 0 13px,#a7efdf77 13.3px 14px,transparent 14.2px 16px);mask-image:linear-gradient(99deg,transparent 30%,#000 80%)}
+#site #main .promo.valet{background:linear-gradient(90deg,#081b37 0%,#0b2242 38%,#0c234788 51%,transparent 67%,#0318336e 90%,#081834cc),var(--advert-photo) 100% 58% / 58% auto no-repeat,#09213d}
+#site #main .promo .sponsorline{display:flex;align-items:center;gap:10px;line-height:1;color:#9ef4e7;font-size:16px;letter-spacing:-.025em}
+#site #main .valet .sponsorline{color:#ffdda3}
+#site #main .promo .adMarker{background:#ffffff14;border:1px solid #ffffff78;color:white;padding:2px 6px;font-size:12px}
+#site #main .promo h2{font-size:25px;margin:8px 0 4px;color:white}
+#site #main .promo p{font-size:15px;color:#f2f8fc}
+#site #main .promo .fuelArt{width:238px;height:162px;position:absolute;left:60%;top:49%;transform:translate(-50%,-50%);filter:drop-shadow(2px 6px 8px #0017294a);z-index:-1}
+#site #main .promo .adAction{display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:45px;padding:10px 19px;border-radius:10px;background:white;color:#0c2849;box-shadow:0 2px 6px #0001;font-size:15px}
+#site #main .promo .adAction:hover{background:#e9f6ff}
+#site #main .marketAd{padding-top:26px}
+#site #main .advHero{display:flex;align-items:flex-start;flex-direction:column;justify-content:center;background:linear-gradient(90deg,#051f41 0%,#081e3df5 21%,#0c2443de 35%,#12284c22 63%,#182b4322),url(/market/transporter.webp) right 56% / 83% auto no-repeat,#0d2342;color:white;min-height:263px;padding:40px 43px;border-radius:19px}
+#site #main .advHero h1{font-size:42px;color:#fff;letter-spacing:-.045em}
+#site #main .advHero p{max-width:430px;font-size:18px;color:#fff;line-height:1.45;margin:12px 0 22px}
+#site #main .revenue .slotPick{background:#0a2548;color:#fff;display:flex;align-items:center;justify-content:center;border:0;padding:13px 22px;min-height:46px;border-radius:10px;font-size:15px}
+#site #main .revenue .slotPick:hover{background:#133f76}
+#site #main .advHero .slotPick{background:#ed5b0a;color:white}
+#site #main .advHero .slotPick:hover{background:#cf4d07}
+#site #main .advTitle{display:flex;justify-content:space-between;gap:12px;align-items:baseline;margin:28px 0 18px}
+#site #main .advTitle h2{font-size:25px}
+#site #main .advTitle span{color:#50647e;font-size:14px}
+#site #main .slots{display:grid;gap:18px;grid-template-columns:repeat(3,minmax(0,1fr))}
+#site #main .adSlot{background:white;border:1px solid #dce6f0;border-radius:16px;overflow:hidden;display:flex;flex-direction:column;box-shadow:0 3px 5px #142e5705}
+#site #main .slotPaper{overflow:hidden}
+#site #main .slotPaper .slotArt{width:100%;height:auto;display:block}
+#site #main .slotBody{flex:1;display:flex;flex-direction:column;align-items:stretch;padding:20px}
+#site #main .slotBody h3{font-size:20px}
+#site #main .slotBody p{margin:8px 0 12px;flex:1;font-size:15px}
+#site #main .slotPrice{font-size:15px;color:#566b85;display:flex;align-items:baseline;gap:5px;margin:0 0 13px}
+#site #main .slotPrice b{color:#0a2547;font-weight:800;font-size:26px;letter-spacing:-.04em}
+#site #main .extraPlans{margin-top:18px;border:1px solid #dce5ee;border-radius:14px;background:white;overflow:hidden}
+#site #main .extraPlans summary{padding:17px 20px;cursor:pointer;font-weight:700}
+#site #main .extraPlans button{display:flex;align-items:center;justify-content:space-between;border-top:1px solid #dce5ee;text-align:left;width:100%;padding:16px 20px;gap:12px}
+#site #main .extraPlans button:hover{background:#f5f8fb}
+#site #main .extraPlans strong{white-space:nowrap;color:#295481}
+@media(max-width:900px){
+ #site #main .revenue{font-family:DD,Arial,sans-serif}
+ #site #main .revenue :is(button,a){font-family:DD,Arial,sans-serif}
+ #site #main .offers{padding:16px 15px 5px;border-radius:15px}
+ #site #main .transacc .offers{margin:16px 0 18px}
+ #site #main .offers h2{font-size:20px;letter-spacing:-.03em}
+ #site #main .offers .disclose{margin:6px 0 4px;line-height:1.35;font-size:14px}
+ #site #main .revenue .adMarker{font-size:12px}
+ #site #main .offerList,#site #main .offerList.duo{display:block}
+ #site #main .offers .offerTile{min-height:65px;gap:12px;border:0;border-radius:0;padding:10px 0}
+ #site #main .offers .offerTile+.offerTile{border-top:1px solid #e4e9f0}
+ #site #main .offerTile .art{width:43px;height:43px}
+ #site #main .offerTile .offerCopy b{font-size:16px}
+ #site #main .offerTile .offerCopy span{font-size:14px;margin-top:2px}
+ #site #main .promo{display:block;padding:15px 17px 17px;min-height:172px;border-radius:15px}
+ #site #main .promo .sponsorline{font-size:15px}
+ #site #main .promo .adDesc{max-width:63%}
+ #site #main .promo h2{font-size:21px;margin:10px 0 5px;line-height:1.08}
+ #site #main .promo p{font-size:14px;line-height:1.3}
+ #site #main .promo .fuelArt{top:47%;left:81%;width:160px;height:auto;transform:translate(-50%,-50%) rotate(-6deg)}
+ #site #main .promo .adAction{font-size:14px;padding:9px 13px;margin-top:12px;min-height:37px;gap:8px}
+ #site #main .promo .outside{width:15px;height:15px}
+ #site #main .promo.valet{margin:20px 0 10px;background:linear-gradient(90deg,#081b37 0%,#0b2242 31%,#0c2347da 51%,#08183405 88%),var(--advert-photo) right -68px center / auto 115% no-repeat,#09213d}
+ #site #main .valet .adDesc{max-width:60%}
+ #site #main .marketAd{padding-top:16px}
+ #site #main .advHero{border-radius:16px;min-height:280px;padding:21px 18px 104px;justify-content:flex-start;background:linear-gradient(177deg,#092344 3%,#0b2645fa 29%,#0b2545ca 42%,#11294322 73%),url(/market/transporter.webp) right bottom/auto 70% no-repeat,#0b2645}
+ #site #main .advHero h1{font-size:30px}
+ #site #main .advHero p{margin:7px 0 14px;font-size:16px;max-width:313px;line-height:1.33}
+ #site #main .advHero .slotPick{font-size:14px;min-height:42px;padding:9px 15px}
+ #site #main .advTitle{display:block;margin:22px 0 13px}
+ #site #main .advTitle h2{font-size:22px;margin-bottom:4px}
+ #site #main .advTitle span{display:block}
+ #site #main .slots{grid-template-columns:1fr;gap:14px}
+ #site #main .slotBody{padding:17px}
+ #site #main .slotBody h3{font-size:20px}
+ #site #main .slotBody p{font-size:16px;margin:6px 0 12px}
+ #site #main .slotPrice{margin-bottom:10px}
+ #site #main .slotPrice b{font-size:25px}
+ #site #main .extraPlans button{font-size:14px}
+}
+#site #main .promo.headAd {
+ display:flex;flex-direction:column;align-items:flex-start;justify-content:center;
+ min-height:clamp(215px,16.6vw,250px);padding:25px clamp(36px,3.3vw,54px);gap:0;
+ margin:0;border-radius:18px;
+ background:linear-gradient(90deg,#061b37 0%,#08203f 34%,#081f3e 37%,#081e3df5 41%,#081e3d98 52%,#081d3c15 66%,#031c3912 100%),var(--advert-photo) right 55% / 64% auto no-repeat,#091e3c;
+}
+#site #main .headAd .adDesc{max-width:55%}
+#site #main .headAd .sponsorline{gap:10px;display:flex;align-items:center;margin:0 0 10px;font-size:16px;color:#ffe0a8}
+#site #main .headAd .sponsorline b{font-weight:750;letter-spacing:-.02em}
+#site #main .headAd .adMarker{font-size:13px;padding:3px 7px;border-radius:5px;font-weight:650}
+#site #main .headAd h1{font-size:clamp(32px,2.7vw,42px);font-weight:800;letter-spacing:-.042em;line-height:1.15;margin:0 0 8px}
+#site #main .headAd p{font-size:16px;margin:0;line-height:1.42;color:#f1f6ff}
+#site #main .headAd .adAction{margin-top:20px;min-height:44px;border-radius:10px;padding:11px 18px;font-size:15px;letter-spacing:0;color:#0b2343}
+@media(max-width:900px){
+ #site #main .promo.headAd{
+  min-height:clamp(221px,67cqw,340px);padding:20px 20px 46px;
+  margin:-18px -16px 0;border-radius:0;justify-content:center; 
+  background:linear-gradient(90deg,#061a37 1%,#051c3af8 19%,#061d3ce0 34%,#051c3ab0 50%,#04183226 75%,#061c380a),linear-gradient(180deg,#04142c5e 0%,#05163100 54%,#061a364d 100%),var(--advert-photo) 17% 52% / auto 110% no-repeat,#081e3d;
+ }
+ #site #main .headAd .adDesc{max-width:63%}
+ #site #main .headAd .sponsorline{font-size:15px;margin:0 0 10px;gap:8px}
+ #site #main .headAd .adMarker{font-size:12px;padding:2px 6px}
+ #site #main .headAd h1{font-size:28px;line-height:1.03;letter-spacing:-.035em;margin:0 0 8px;max-width:202px;text-wrap:balance}
+ #site #main .headAd p{font-size:15px;line-height:1.32;max-width:206px;text-wrap:balance}
+ #site #main .headAd .adAction{font-size:14px;min-height:39px;padding:9px 14px;margin-top:14px;gap:9px}
+ #site #main .headAd+.merged56 .quoteTitle{font-size:21px;font-weight:700;margin:15px 0 0;letter-spacing:-.035em;line-height:1.12}
+ #site #main .headAd+.merged56 #post #journey56{padding-top:4px}
+}
+
+#site #main .revenue a{text-decoration:none}
+#site #main .revenue :is(a,button):focus-visible{outline:3px solid #367ced;outline-offset:2px}
+#site #main .promo{--advert-photo:url('/market/advert-car.webp');text-align:left}
+#site #main .promo.adTruck{--advert-photo:url('/market/transporter.webp')}
+#site #main .promo h1{color:white}
+#site #main .promo .adDesc,#site #main .offerCopy,#site #main .promo .adAction{overflow-wrap:anywhere;min-width:0}
+#site #main .promo:not(.headAd) .adDesc{width:44%}
+#site #main .promo:not(.headAd) .adAction{max-width:25%;text-align:center}
+#site #main .promo.valet:not(.headAd) .adAction{box-shadow:0 1px 12px #001d3c44}
+#site #main .promo.headAd.fleet .fuelArt{left:78%;width:35%;height:95%}
+#site #main .promo[data-placement=homepage]{width:min(1120px,94%);margin:24px auto 0}
+#site #main .promo[data-placement=scrap],#site #main .transacc .promo{margin:20px 0}
+#site #main .marketAd .guideNote{margin:16px 0}
+#site #main .foot26 a[href="/advertise"]{color:#ffbb82;text-decoration:underline;text-underline-offset:3px}
+#site #dialog .campaignForm{display:grid;gap:15px;grid-template-columns:minmax(0,1fr)}
+#site #dialog .campaignForm label:not(.flex){display:grid;gap:6px;min-width:0;grid-template-columns:minmax(0,1fr)}
+#site #dialog .campaignForm label.flex{display:flex;gap:10px;align-items:center}
+#site #dialog .campaignForm input[type=checkbox]{width:20px;height:20px;accent-color:#143e7a}
+#site #dialog .campaignForm :is(select,input:not([type=checkbox])){width:100%;min-width:0;font-size:16px;min-height:44px;border:1px solid #c9d6e7;border-radius:10px;background:#fff;color:#0c2543;padding:9px}
+#site #dialog .campaignForm .btn{color:white}
+#site #main .offerTop{flex-wrap:wrap}
+@media(max-width:900px){
+ #site #main .promo:not(.headAd) .adDesc{width:63%}
+ #site #main .promo:not(.headAd) .adAction{max-width:100%}
+ #site #main .headAd .adAction{max-width:95%}
+ #site #main .promo.headAd{margin:-18px -16px 0}
+ #site #main .promo .fuelArt{max-width:43%;left:82%}
+ #site #main .promo:not(.headAd).valet{margin:0}
+ #site #main .promo[data-placement=homepage]{margin:18px auto 0}
+ #site #main .promo[data-placement=scrap],#site #main .transacc .promo{margin:16px 0}
+ #site #main .revenue .extraPlans button{padding-inline:13px;flex-wrap:wrap}
+}
+@media(min-width:761px){
+ #site #main .promo.headAd{margin:0;border-radius:18px}
+}

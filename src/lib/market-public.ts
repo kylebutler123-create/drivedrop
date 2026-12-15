@@ -5,7 +5,7 @@ const labels:Record<PublicPage,string>={
  '/':'Home','/get-quotes':'Vehicle transport quotes','/scrap-my-car':'Sell a vehicle for scrap',
  '/non-running-car-transport':'Non-running car transport','/for-customers':'For customers',
  '/for-transporters':'For transporters','/how-it-works':'How it works','/about':'About MoveAMotor',
- '/help':'Help centre','/contact':'Contact us','/terms':'Terms & Conditions','/privacy':'Privacy Policy'
+ '/help':'Help centre','/advertise':'Advertise with us','/contact':'Contact us','/terms':'Terms & Conditions','/privacy':'Privacy Policy'
 }
 const topics={
  '/':['Move a vehicle or sell it for scrap','Get free quotes from independent UK transporters. Compare prices, profiles and reviews, or sell a vehicle for scrap with collection included.','Use Messages to agree the price, dates and payment directly. Transporters can find jobs and quote without a subscription or commission.'],
@@ -14,6 +14,7 @@ const topics={
  '/how-it-works':['How it works','Request a price, compare replies and agree everything directly with the other person.','For transport, the customer pays the transporter. For a scrap sale, the buyer pays the seller and collection is included. MoveAMotor charges no commission.'],
  '/about':['About MoveAMotor','We connect people who need a vehicle moved or collected for scrap with independent transporters and buyers across the UK.','MoveAMotor is free to use. The vehicle owner and the transporter or buyer agree the price and payment directly.'],
  '/help':['Help centre','Answers for customers, transporters and scrap buyers.','Can we still message after my request expires? Yes. Existing chats stay open in Messages. Unanswered quotes and offers disappear.'],
+ '/advertise':['Advertise with us','Reach UK vehicle owners, transporters and scrap buyers on mobile and desktop.','Compare placements and monthly guide prices. Email support@moveamotor.co.uk to ask about availability.'],
  '/contact':['Contact us','Ask about an account, request, quote, scrap offer or safety concern.','Contact MoveAMotor Support at support@moveamotor.co.uk. Please leave passwords, security codes and payment details out of your message.'],
  '/terms':['Terms & Conditions','These terms cover the UK MoveAMotor marketplace for vehicle transport and scrap sales.','Customers and transporters agree prices, dates and payment directly. MoveAMotor provides listings, quotes, offers and messaging.'],
  '/privacy':['Privacy Policy','How MoveAMotor handles information about your account, vehicle listings and communications.','Contact support about your information or account. Never share passwords, security codes or payment details in a support enquiry.']

@@ -117,8 +117,8 @@ function home(){
  const n=unread(),r=live()
  const welcome=n?`You have <b>${n} unread message${n===1?'':'s'}</b> and <b>${r.length} live request${r.length===1?'':'s'}</b>.`:r.length?'Check your latest quotes and messages.':'Get transport quotes or sell a vehicle for scrap.'
  return `<div class="stack dashboard">
- <div class="cover welcome"><div class="headcopy"><h1>Welcome back, ${e(app.state.me.name.split(' ')[0])}</h1>
- <p>${welcome}</p><div class="row">${btn('post','Get a quote','btn main','plus')+btn('scrap','Scrap vehicle','btn public','recycle')}</div></div></div>
+ ${app.banner('dashboard')||`<div class="cover welcome"><div class="headcopy"><h1>Welcome back, ${e(app.state.me.name.split(' ')[0])}</h1>
+ <p>${welcome}</p><div class="row">${btn('post','Get a quote','btn main','plus')+btn('scrap','Scrap vehicle','btn public','recycle')}</div></div></div>`}
  <div class="dashgrid">
  <section class="card listbox"><header class="spread"><h2>My requests <span class="number">${r.length}</span></h2>${btn('requests','View all '+ic('right'),'link')}</header>
  ${r.slice(0,3).map(j=>requestCard(j,true)).join('')||empty('No live requests')}
@@ -143,7 +143,7 @@ function requests(){
  return `<div class="stack">${pageTitle('Compare transport quotes and scrap offers for each vehicle.',btn('post','Get a quote','btn main','plus'))}
  <div class="tools">${tabs.map(t=>btn('filter:'+t,t,t===requestTab?'active':'')).join('')}</div>
  ${rows.map(j=>`<div class="card request">${requestCard(j)}</div>`).join('')||empty('No matching requests',requestTab==='Scrap'?'scrap':'post',requestTab==='Scrap'?'Scrap vehicle':'Get a quote')}
- ${note('Your request stays live until the last collection date. Delete it sooner if you’ve made arrangements.','calendar')}</div>`
+ ${note('Your request stays live until the last collection date. Delete it sooner if you’ve made arrangements.','calendar')}${app.offersFor(false)}</div>`
 }
 function compare(j){
  const list=offers(j).sort((a,b)=>ordering==='Rating'?average(member(b.owner))-average(member(a.owner)):ordering==='Newest'?b.revisionIndex-a.revisionIndex:(j.scrap?b.price-a.price:a.price-b.price))
@@ -304,7 +304,7 @@ function scrapRequest(v,photo){
 
 function form(v,scrap){
  const photo=app.image(scrap)
- return wrap(scrap?scrapRequest(v,photo):quoteRequest(v,photo))
+ return wrap(scrap?scrapRequest(v,photo)+app.banner("scrap"):quoteRequest(v,photo))
 }
 function summary(f,v){
  if(!el('summary'))return
