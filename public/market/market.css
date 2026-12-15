@@ -2125,3 +2125,47 @@ span.netValue,small.netValue{color:#08745c;font-weight:600}
 .newrow .stopPair:first-child svg{color:#ed6b11}
 .newrow .stopPair bdi{min-width:0;overflow-wrap:anywhere}
 @container site (max-width:760px){.newrow .addresses{color:#102948}}
+
+/* Mobile account photo and the shared camera / library picker. */
+#site .idaccount .displayPhoto{position:relative;flex:none;display:flex;padding:0;border-radius:50%;outline-offset:5px}
+#site .idaccount .displayPhoto:focus-visible{outline:3px solid white}
+#site .idaccount .displayPhoto .pf{font-size:26px;border-radius:50%;overflow:hidden}
+#site .idaccount .cameraBadge{position:absolute;bottom:-2px;right:-3px;background:white;color:#0b2144;border-radius:50%;display:grid;place-items:center;width:29px;height:29px;box-shadow:0 2px 6px #04112742}
+#site .cameraBadge svg{width:17px;height:17px}
+#site .displayPhoto:active .cameraBadge{background:#ffeadc;color:#973300}
+#overlay:has(.mobilePhotoDialog){background:rgba(6,23,49,.45);backdrop-filter:none}
+#dialog.mobilePhotoDialog{color:#0b2144;max-height:95%;box-shadow:0 -5px 30px #061c381c}
+.mobilePhotoDialog .modalhead{padding:14px 20px 12px;border:none;flex:none}
+.mobilePhotoDialog .modalhead h2{font-size:21px;letter-spacing:-.4px}
+.mobilePhotoDialog .modalhead .ico{width:36px;height:36px;color:#0b2144;background:#eff4fa}
+.mobilePhotoDialog .modalbody{padding:0 20px max(23px,env(safe-area-inset-bottom));text-align:center}
+.mobilePhotoDialog svg{width:21px;height:21px}
+#mobilePortrait .portraitPreview{border-radius:50%;overflow:hidden;height:clamp(86px,17.5dvh,148px);aspect-ratio:1;display:grid;place-items:center;margin:5px auto 16px;color:#0b2144;font-size:36px;font-weight:bold;background:#dfebfb;box-shadow:0 0 0 4px white,0 0 0 5px #dce5f2,0 3px 16px #12254510}
+#mobilePortrait .portraitPreview img{width:100%;height:100%;object-fit:cover;min-height:0}
+#mobilePortrait .hint{max-width:310px;line-height:1.45;margin:0 auto 16px;color:#506781;font-size:13px}
+#mobilePortrait .hint.error{color:#a31b31}
+#mobilePortrait .choices,#mobilePortrait .sheetActions{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+#mobilePortrait .choices button,#mobilePortrait .sheetActions button{border-radius:11px;font-size:14px;display:flex;align-items:center;justify-content:center;min-height:48px;gap:8px;font-weight:700}
+#mobilePortrait .choices button{background:#eef4fc;color:#0b2c58;border:1px solid #dfe9f7}
+#mobilePortrait .choices button:active{background:#deecfd}
+#mobilePortrait .sheetActions{border-top:1px solid #e6ecf4;margin-top:18px;padding-top:17px;grid-template-columns:.86fr 1.14fr}
+#mobilePortrait .cancelPhoto{background:white;border:1px solid #cbd8e8}
+#mobilePortrait .confirmPhoto{background:#ff6414;color:white;border:1px solid #ff6414}
+#mobilePortrait button:disabled{opacity:.64;cursor:default}
+#mobilePortrait .confirmPhoto.removing{background:#b82236;border-color:#b82236}
+#mobilePortrait .removePhoto{display:inline-flex;color:#b02536;font-weight:600;font-size:14px;gap:6px;align-items:center;min-height:42px;margin-top:7px;padding:6px 18px}
+#mobilePortrait .removePhoto svg{height:17px;width:17px}
+@container site (max-width:760px){
+ #dialog.mobilePhotoDialog{border-radius:23px 23px 0 0}
+}
+@container site (max-width:360px){
+ .mobilePhotoDialog .modalbody{padding-inline:14px}
+ #mobilePortrait .choices button{font-size:13px;gap:5px}
+ #mobilePortrait .choices svg{width:18px}
+}
+@media(max-height:550px){
+ .mobilePhotoDialog .modalhead{padding-block:8px}
+ #mobilePortrait .portraitPreview{height:66px}
+ #mobilePortrait .sheetActions{margin-top:10px;padding-top:10px}
+ .mobilePhotoDialog .modalbody{padding-bottom:12px}
+}

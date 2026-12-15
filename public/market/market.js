@@ -810,6 +810,93 @@ function neutralPane(){
  return `<section class="talkpane neutralPane"><div><span>${ic('newMessages')}</span><h2>${waiting?'Your conversations':'No conversation selected'}</h2><p>${waiting?(c?'When a transporter sends a quote or scrap offer, you’ll see it here.':'When a customer replies to a quote or scrap offer, you’ll see the conversation here.'):'Choose a different folder or clear your search to see more messages.'}</p>${waiting?(c?btn('mine','My requests','btn primary'):btn('quotes','My quotes','btn primary')):btn('showall','Show all messages','btn')}</div></section>`
 }
 
+// Keep the draft inside this dialog. Closing it discards the selection.
+function accountPicture(){
+ return '<button type="button" class="displayPhoto" data-a="profilepane:photo" aria-haspopup="dialog" aria-label="'+(facePhoto(user)?'Change':'Add')+' your photo">'+
+  face(user)+'<span class="cameraBadge" aria-hidden="true">'+ic('camera')+'</span></button>'
+}
+function mobilePhotoPicker(){
+ const owner=user,personal=customer(),existing=facePhoto(owner)
+ modal('Your photo',`<div id="mobilePortrait">
+  <div class="portraitPreview" role="img" aria-label="Profile photo preview"></div>
+  <p class="hint" id="portraitHint" role="status"></p>
+  <div class="choices">
+   <button type="button" id="choosePortrait">${ic('picture')}Choose photo</button>
+   <button type="button" id="takePortrait">${ic('camera')}Take photo</button>
+  </div>
+  <input id="portraitLibrary" type="file" accept="image/jpeg,image/png,image/webp,image/heic,image/heif,image/avif" hidden>
+  <input id="portraitCamera" type="file" accept="image/*" capture="user" hidden>
+  <button type="button" class="removePhoto">${ic('bin')}Remove photo</button>
+  <div class="sheetActions"><button type="button" class="cancelPhoto">Cancel</button><button type="button" class="confirmPhoto" disabled>Save photo</button></div>
+ </div>`)
+ const root=el('mobilePortrait'),find=selector=>root.querySelector(selector)
+ const stage=find('.portraitPreview'),hint=find('.hint'),choices=find('.choices')
+ const save=find('.confirmPhoto'),remove=find('.removePhoto'),cancel=find('.cancelPhoto')
+ let pending=null,removing=false,working=false
+ function draw(message=''){
+  const src=pending||existing
+  if(src)stage.innerHTML='<img alt="" src="'+esc(src)+'">'
+  else stage.textContent=(members[owner]?.name||'M').charAt(0).toUpperCase()
+  hint.textContent=message||(removing?'Remove this photo from your profile?':pending?'Preview your picture before saving.':'Choose a JPG, PNG or WebP up to 16 MB.')
+  hint.classList.toggle('error',!!message)
+  choices.hidden=removing
+  remove.hidden=!existing||removing||!!pending
+  save.disabled=!pending&&!removing
+  save.classList.toggle('removing',removing)
+  save.textContent=removing?'Remove photo':'Save photo'
+ }
+ function lock(value){
+  working=value
+  for(const button of root.querySelectorAll('button'))button.disabled=value
+ }
+ function connect(button,input){
+  button.onclick=()=>input.click()
+  input.onchange=async()=>{
+   const file=input.files?.[0]
+   input.value=''
+   if(!file||working)return
+   lock(true)
+   hint.textContent='Preparing photo…'
+   try{
+    const image=await photoData(file)
+    if(!root.isConnected)return
+    pending=image
+    lock(false);draw()
+   }catch(err){
+    lock(false)
+    draw(err.name==='EncodingError'?'This picture could not be opened. Try a JPG or PNG.':err.message)
+   }
+  }
+ }
+ connect(el('choosePortrait'),el('portraitLibrary'))
+ connect(el('takePortrait'),el('portraitCamera'))
+ remove.onclick=()=>{removing=true;draw();cancel.focus({preventScroll:true})}
+ cancel.onclick=()=>{
+  if(!removing)return closeModal()
+  removing=false;draw();remove.focus({preventScroll:true})
+ }
+ save.onclick=()=>act(async()=>{
+  if(working||(!pending&&!removing)||me?.id!==owner)return
+  lock(true)
+  save.textContent=removing?'Removing…':'Saving…'
+  try{
+   if(personal)await send('customerPortrait',{image:removing?null:pending})
+   else if(removing)await send('removeProfilePhoto',{slot:'avatar'})
+   else await send('profile',{slot:'avatar',image:pending})
+   await refresh()
+   if(me?.id!==owner)return
+   render(true,!root.isConnected&&!el('overlay').hidden)
+   if(mode==='account')document.querySelector('.idaccount .displayPhoto')?.focus({preventScroll:true})
+   toast(removing?'Photo removed.':'Photo saved.')
+  }catch(err){
+   if(!root.isConnected)throw err
+   lock(false);draw(err.message)
+  }
+ })
+ el('dialog').classList.add('mobilePhotoDialog')
+ draw()
+}
+
 function account(){
 if(desktop?.enabled())return desktop.account();
 const c=customer();
@@ -819,7 +906,7 @@ if(!c)personal.push(['business','business','Business & photos','Your transporter
 const security=[['security','lock','Login & security','Email and password']];
 if(!c)security.unshift(['alerts','bell','Job email alerts','Your email preferences']);
 const support=[['help','help','Help & support','Quotes, scrap offers and safety'],['tickets','ticket','My support enquiries','View replies from support'],['terms','doc','Terms & Conditions','Marketplace rules'],['privacy','shield','Privacy Policy','How we use your information'],['signout','exit','Sign out','End this session on this device'],['delete','bin','Delete account','Review permanent account deletion']];
-return `<div class="${c?'mobile':'transacc'}"><div class="accountIntro"><h1>Your account</h1><p>${c?'Everything in one place.':'Send quotes, make offers and chat for free.'}</p></div><div class="idaccount">${face(user)}<div class="grow"><strong>${displayName()}</strong><span>${roleName()} account</span><small>${z.restricted[user]?'Restricted':'Active'}</small></div>${icon('profilepane:personal','pencil','Edit personal details','orangeDisc')}</div>
+return `<div class="${c?'mobile':'transacc'}"><div class="accountIntro"><h1>Your account</h1><p>${c?'Everything in one place.':'Send quotes, make offers and chat for free.'}</p></div><div class="idaccount">${accountPicture()}<div class="grow"><strong>${displayName()}</strong><span>${roleName()} account</span><small>${z.restricted[user]?'Restricted':'Active'}</small></div>${icon('profilepane:personal','pencil','Edit personal details','orangeDisc')}</div>
 <div class="accountgroups">${group(c?'Your details':'Profile & business',personal)}${group('Preferences',security)}${group('Support & account',support)}</div></div>${c?desktopCustomer():trAccount()}`
 }
 function desktopCustomer(){
@@ -2105,8 +2192,12 @@ function afterRender(){
  paintMaps()
  if(web26()&&me)document.querySelectorAll('[data-a="m29:login"]').forEach(b=>b.textContent='My account')
 }
+// A customer portrait belongs to the signed-in customer only.
+function facePhoto(id){
+ return me?.role==='CUSTOMER'&&id===me.id?me.portrait:members[id]?.photo
+}
 function face(id,size=''){
- const m=members[id],src=m?.photo
+ const m=members[id],src=facePhoto(id)
  return `<span class="pf liveAvatar ${size}" role="img" aria-label="${people[id]||'Member'}">${src?'<img class="liveImage" alt="" src="'+esc(src)+'">':esc((m?.name||'M').charAt(0).toUpperCase())}</span>`
 }
 function photoHtml(j){
@@ -2265,6 +2356,7 @@ const pinInput=()=>fieldInput('code','Six-digit code','','text','inputmode="nume
 function pane(id){
  if(['help','privacy','terms','contact','tickets'].includes(id))return cmd26('z:'+id)
  if(!me)return
+ if(id==='photo')return mobilePhotoPicker()
  const m=members[user]
  const panels={
   personal:['Personal details',liveForm('details',fieldInput('name','Name',me.name,'text','required maxlength="56" minlength="2"')+fieldInput('phone','Contact number',me.phone,'tel')+'<p>'+loginEmail()+'</p>')],
@@ -2272,7 +2364,6 @@ function pane(id){
   email:['Change email',liveForm('changeEmail',fieldInput('email','New email address','','email')+passInput(),'Send verification code')],
   password:['Change password',liveForm('password',fieldInput('currentPassword','Current password','','password')+fieldInput('newPassword','New password','','password','required minlength="8"')+fieldInput('confirmPassword','Confirm password','','password'))],
   business:['Business & photos',face(user)+btn('profilepane:photo','Change photo','btn','camera')+liveForm('profile',fieldInput('business','Business name',m.name)+fieldInput('town','Town or service area',m.town,'text','maxlength="75"')+`<label>About your business<textarea name="bio" maxlength="600">${esc(m.bio)}</textarea></label>`)],
-  photo:['Profile photo',face(user)+btn('newPhoto','Choose a photo','btn primary','picture')],
   alerts:['Job email alerts',liveForm('alerts','<b>New job emails</b>'+['Daily summary','Off'].map(t=>`<label class="option">${t}<input type="radio" name="daily" value="${t}" ${prefs[user]===t?'checked':''}></label>`).join(''))],
   insurance:['Insurance declaration',me.declared?note('Declaration recorded','You’re responsible for the licences and insurance you need for each job.','shield'):liveForm('declare','<label class="flex"><input type="checkbox" name="agree" required>I confirm I hold and will maintain the licences and insurance needed for each job I accept, including cover for the customer’s vehicle while I drive or carry it.</label>','Confirm declaration')],
   signout:['Sign out',`<p>End your session on this device?</p>${btn('logout','Sign out','btn primary')}`],
@@ -2433,7 +2524,7 @@ async function signOut(button){
 function liveClick(k,id,q,j,b){
  if(k==='road'&&j){enlargeMap(j);return true}
  if(k==='editD'){accountEditor();return true}
- if(k==='imageD'){chooseFile('newPhoto',id);return true}
+ if(k==='imageD'){if(id==='avatar')mobilePhotoPicker();else chooseFile('newPhoto',id);return true}
  if(k==='manageD'){modal('Business and declaration','<div class="stack">'+btn('editD','Edit business details','btn','officeD')+btn('profilepane:insurance','Insurance declaration','btn','shield')+'</div>');return true}
  if(k==='supportD'){modal('Help & support','<div class="stack">'+btn('z:help','Help & support','btn','help')+btn('z:tickets','My support enquiries','btn','ticket')+btn('z:contact','Contact us','btn','mail')+'</div>');return true}
  if(k==='dismissNotice'){noticeDismissed=true;el('changeNotice')?.remove();try{localStorage.setItem('market-notice-'+user,'1')}catch{}return true}
