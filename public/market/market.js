@@ -22,6 +22,7 @@ const empty=(title,p,a,label)=>`<div class="panel empty">${ic('doc')}<h3>${title
 function stopAudio(){document.querySelectorAll("audio").forEach(a=>a.pause())}
 
 function modal(title,content,isChat=false){
+bidNote?.dispose()
 stopAudio();if(el('overlay').hidden)oldFocus=document.activeElement;
 el('toast').hidden=true;el('overlay').hidden=false;
 el('dialog').className=isChat?'chat':'';
@@ -29,6 +30,7 @@ el('dialog').innerHTML=`<div class="modalhead"><h2 id="dtitle">${title}</h2>${ic
 ['heading','scroll','foot'].forEach(k=>el(k).inert=true);el('dialog').querySelector('button').focus({preventScroll:true});paintMaps()
 }
 function closeModal(){
+bidNote?.dispose()
 desktop?.clearPhoto()
 if(typeof recorder!=='undefined'&&recorder)clearRecord();
 stopAudio();staged=null;el('overlay').hidden=true;el('dialog').innerHTML='';['heading','scroll','foot'].forEach(k=>el(k).inert=false);
@@ -563,6 +565,162 @@ function scrapFeed(){
 
  <div class="stack">${list.map(j=>scrapCard(j)).join('')||(filter.near?empty('No nearby vehicles','Try a wider area or a nearby postcode.','clear','Reset filters'):empty('No live scrap listings','New vehicles for scrap will appear here.'))}</div></section>`
 }
+// New mobile quotes and scrap offers use one optional message field.
+// Its recording belongs to this form only, never to the chat recorder.
+let bidNote=null
+function bidMessage(label){
+ const button=(kind,title,icon)=>`<button type="button" class="vnAction vn${kind}" aria-label="${title}" title="${title}">${icon}</button>`
+ const svg=body=>'<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round">'+body+'</svg>'
+ const mic=svg('<rect x="8.5" y="2" width="7" height="13" rx="3.5"/><path d="M5 10.5v1a7 7 0 0 0 14 0v-1M12 18.5v3.25M9 21.75h6"/>')
+ const stop=svg('<rect x="5" y="5" width="14" height="14" rx="2.25" fill="currentColor" stroke="none"/>')
+ const play=svg('<path stroke="none" fill="currentColor" d="M6 4.8Q6 2.8 8 3.9L20 11q1.5 1 0 2L8 20.1Q6 21.2 6 19.2Z"/>')
+ const remove=svg('<path d="M3.5 6h17M9 6V3h6v3M5 6l1 14q0 1 1.5 1h9Q18 21 18 20L19 6M10 10v7m4-7v7"/>')
+ const bars=[5,10,14,10,18,26,11,17,10,6,13,22,31,23,15,18,9,6,9,16,22,15,9,13,25,33,24,15,21,9,12,8,17,25,16,12,6,10,15,9,5]
+ const wave='<span class="vnWave" aria-hidden="true">'+bars.map((h,i)=>`<i style="--h:${h}px;--lag:-${i*97%900}ms"></i>`).join('')+'</span>'
+ const time='<time class="vnTime">0:00</time>'
+ return `<div class="vnField"><label for="messageText">${label}</label>
+ <div class="vnInput"><textarea id="messageText" name="msg" maxlength="500" placeholder="Type a message or tap the mic"></textarea>${button('Mic','Record voice note',mic)}</div>
+ <div class="vnBar live" hidden>${time}${wave}${button('Stop','Stop recording',stop)}</div>
+ <div class="vnBar ready" hidden>${button('Play','Play voice note',play)}${wave}${time}${button('Remove','Delete voice note',remove)}</div>
+ <audio preload="metadata" hidden></audio></div>`
+}
+
+function mountBidNote(){
+ const form=el('bid'),find=selector=>form.querySelector(selector)
+ const text=find('.vnInput'),area=find('textarea'),live=find('.vnBar.live'),ready=find('.vnBar.ready')
+ const mic=find('.vnMic'),stop=find('.vnStop'),play=find('.vnPlay'),remove=find('.vnRemove')
+ const submit=find('button.primary'),audio=find('.vnField audio'),playIcon=play.innerHTML
+ const bars=ready.querySelectorAll('i'),time=live.querySelector('time')
+ const clock=n=>'0:'+String(Math.min(45,Math.max(0,n))).padStart(2,'0')
+ let state='type',stream,device,started,interval,deadline,reader,duration,payload=''
+ const focus=b=>b.focus({preventScroll:true})
+ function show(next){
+  state=next
+  text.hidden=!['type','permission'].includes(next)
+  live.hidden=!['live','encoding'].includes(next)
+  ready.hidden=next!=='ready'
+  // A hidden draft should never be submitted along with a recording.
+  area.disabled=mic.disabled=next!=='type'
+  stop.disabled=next!=='live'
+  submit.disabled=!['type','ready'].includes(next)
+ }
+ function release(){
+  clearTimeout(deadline);clearInterval(interval)
+  if(device){
+   device.onstop=device.ondataavailable=device.onerror=null
+   if(device.state!=='inactive')try{device.stop()}catch{}
+   device=null
+  }
+  stream?.getTracks().forEach(t=>t.stop());stream=null
+ }
+ function reset(){
+  release()
+  if(reader){reader.onload=reader.onerror=null;reader.abort();reader=null}
+  payload=''
+  audio.pause()
+  if(audio.hasAttribute('src')){audio.removeAttribute('src');audio.load()}
+  show('type')
+ }
+ function fail(message){
+  if(bidNote!==session)return
+  reset();focus(mic);toast(message)
+ }
+ function finish(){
+  if(state!=='live')return
+  duration=Math.max(.1,(performance.now()-started)/1000)
+  show('encoding')
+  clearInterval(interval);clearTimeout(deadline)
+  if(device.state==='recording')device.stop()
+ }
+ function progress(){
+  const length=Number.isFinite(audio.duration)&&audio.duration>0?audio.duration:duration
+  const pos=audio.ended?0:audio.currentTime
+  ready.querySelector('time').textContent=clock(Math.ceil(length-pos))
+  bars.forEach((bar,i)=>bar.classList.toggle('played',i<bars.length*pos/length))
+ }
+ function playing(on){
+  play.title=on?'Pause voice note':'Play voice note'
+  play.setAttribute('aria-label',play.title)
+  play.innerHTML=on?'<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="6" y="4" rx="1" width="4" height="16"/><rect x="14" y="4" rx="1" width="4" height="16"/></svg>':playIcon
+ }
+ function encode(chunks,type){
+  if(state==='live')finish()
+  release()
+  const clip=new Blob(chunks,{type:type.split(';')[0]})
+  if(!clip.size||clip.size>1300000)return fail('Please try recording again, up to 45 seconds.')
+  reader=new FileReader()
+  reader.onerror=()=>fail('Could not save this recording. Please try again.')
+  reader.onload=()=>{
+   payload=reader.result;reader=null
+   audio.src=payload
+   show('ready');playing(false);progress();focus(play)
+  }
+  reader.readAsDataURL(clip)
+ }
+ async function start(){
+  if(busy||state!=='type')return
+  if(!navigator.mediaDevices?.getUserMedia||!window.MediaRecorder)return fail('Recording is unavailable in this browser. You can still type a message.')
+  show('permission')
+  try{
+   const input=await navigator.mediaDevices.getUserMedia({audio:true})
+   if(bidNote!==session||state!=='permission'||!form.isConnected||document.hidden){
+    input.getTracks().forEach(t=>t.stop())
+    if(bidNote===session&&state==='permission')reset()
+    return
+   }
+   stream=input
+   const mimeType=['audio/mp4','audio/webm','audio/ogg'].find(t=>MediaRecorder.isTypeSupported(t))
+   if(!mimeType)return fail('Your browser cannot record a supported audio format. You can type a message.')
+   const chunks=[],r=new MediaRecorder(stream,{mimeType,audioBitsPerSecond:64000})
+   device=r
+   r.ondataavailable=e=>{if(e.data.size)chunks.push(e.data)}
+   r.onerror=()=>fail('Recording stopped unexpectedly. Please try again.')
+   r.onstop=()=>encode(chunks,r.mimeType||mimeType)
+   r.start()
+   started=performance.now();time.textContent=clock(0)
+   show('live');focus(stop)
+   interval=setInterval(()=>{time.textContent=clock(Math.floor((performance.now()-started)/1000))},250)
+   deadline=setTimeout(finish,45000)
+  }catch(e){
+   fail(e.name==='NotAllowedError'?'Allow microphone access to record, or type a message.':'Microphone unavailable. You can still type a message.')
+  }
+ }
+ function background(){
+  if(!document.hidden)return
+  audio.pause()
+  if(state==='live')finish()
+ }
+ const session={
+  form,
+  value(){
+   if(!['type','ready'].includes(state))throw Error('Finish recording before sending.')
+   audio.pause()
+   return payload
+  },
+  dispose(){
+   bidNote=null
+   document.removeEventListener('visibilitychange',background)
+   reset()
+  }
+ }
+ bidNote=session
+ mic.onclick=start
+ stop.onclick=finish
+ remove.onclick=()=>{if(!busy){reset();focus(mic)}}
+ play.onclick=async()=>{
+  if(busy)return
+  if(!audio.paused)return audio.pause()
+  try{await audio.play()}catch(e){
+   if(state==='ready'&&e.name!=='AbortError')toast('Unable to play this recording. Please delete it and try again.')
+  }
+ }
+ audio.onplaying=()=>playing(true)
+ audio.onpause=()=>playing(false)
+ audio.ontimeupdate=audio.onloadedmetadata=progress
+ audio.onended=()=>{playing(false);progress()}
+ document.addEventListener('visibilitychange',background)
+}
+
 function scrapBid(j,q){
  const editing=!!q;
  const showOfferExtras=editing||desktop?.enabled();
@@ -570,11 +728,12 @@ function scrapBid(j,q){
  <div class="bidtitle buytitle">${thumb(j)}<div><h3>${esc(j.car)}</h3><p>${esc(j.from)}</p>${spanLabel(j)}${v5Tag(j)}</div></div>
  <label>Your offer for the vehicle<div class="priceinput"><span>£</span><input class="large" name="amount" type="number" inputmode="decimal" min="0.01" max="99999" step=".01" required value="${q?.price??''}"></div>
  ${showOfferExtras?'<small class="offerHelp">You pay the seller and collect the vehicle. Follow local licensing and payment rules. No cash for vehicles scrapped in England or Wales.</small>':''}</label>
- <label>Message (optional)<textarea name="msg" maxlength="500">${esc(q?.msg??'')}</textarea></label>
+ ${showOfferExtras?`<label>Message (optional)<textarea name="msg" maxlength="500">${esc(q?.msg??'')}</textarea></label>`:bidMessage('Message (optional)')}
  ${showOfferExtras?`<div>${recorderUI(q)}</div>`:''}
  <div class="priceTotal"><div><span>Seller receives</span><strong id="sellerGets" aria-live="polite">${money(q?.price??0)}</strong></div><small>${ic('ok')} No collection fee</small></div>
  ${editing?'<small>Current offer · '+money(q.price)+' · Updates appear in the same conversation.</small>':''}
  <button class="btn primary lg">${editing?'Update offer':'Send offer'} ${ic(editing?'ok':'send')}</button></form>`)
+ if(!showOfferExtras)mountBidNote()
 }
 const scrapPrice=q=>customer()?'You receive':'You pay';
 const scrapChat=(q,j)=>`<div class="explain offerNotice">${ic('recycle')}<span><b>${scrapPrice(q)} ${money(q.price)}</b> · No collection fee. Agree a lawful payment method and collection directly.</span></div>`;
@@ -703,7 +862,7 @@ function askWithdraw(q){
 function quotePage(){
 const wide=desktop?.enabled(),p=pending().filter(q=>!wide||desktop.matchQuote(jobOf(q).scrap)).sort((a,b)=>b.last-a.last);
 const heading=wide?desktop.quotesHeading():'<div class="title"><h1>My quotes</h1></div>';
-return `${heading}<div class="stack">${p.length?`${wide?'':'<p>When a customer replies, the conversation moves to Messages.</p>'}${p.map(q=>{let j=jobOf(q);return `<article class="panel quoteItem">${thumb(j,true)}${infoRow(j)}<div class="jobperiod"><small>Collection window</small>${spanLabel(j)}</div><div class="offered"><div class="q27price"><span class="money">${money(q.price)}</span><small>${j.scrap?'You pay · ':''}${q.revised?'Updated · ':''}Awaiting reply</small></div><div class="q27actions">${paused(q)?pill('Unavailable','','ban'):editControl(q)}<button class="delRequest" type="button" data-a="askWithdraw:${q.id}" aria-label="Delete ${j.scrap?'offer':'quote'} for ${esc(j.car)}">${ic('bin')} Delete</button></div></div><div class="quotefine">${q.msg?esc(q.msg):'Quote sent'} ${q.voice?player(q.voice):''}</div></article>`}).join('')}`:empty('No quotes awaiting a reply','New quotes and scrap offers appear here until the customer replies or the listing closes.','jobs','Browse jobs')}</div>`
+return `${heading}<div class="stack">${p.length?`${wide?'':'<p>When a customer replies, the conversation moves to Messages.</p>'}${p.map(q=>{let j=jobOf(q);return `<article class="panel quoteItem">${thumb(j,true)}${infoRow(j)}<div class="jobperiod"><small>Collection window</small>${spanLabel(j)}</div><div class="offered"><div class="q27price"><span class="money">${money(q.price)}</span><small>${j.scrap?'You pay · ':''}${q.revised?'Updated · ':''}Awaiting reply</small></div><div class="q27actions">${paused(q)?pill('Unavailable','','ban'):editControl(q)}<button class="delRequest" type="button" data-a="askWithdraw:${q.id}" aria-label="Delete ${j.scrap?'offer':'quote'} for ${esc(j.car)}">${ic('bin')} Delete</button></div></div><div class="quotefine">${q.msg?esc(q.msg):'Quote sent'} ${q.voice?voiceClip(q.voice):''}</div></article>`}).join('')}`:empty('No quotes awaiting a reply','New quotes and scrap offers appear here until the customer replies or the listing closes.','jobs','Browse jobs')}</div>`
 }
 
 const deleteControl=j=>`<button type="button" data-a="askDelete:${j.id}" class="delRequest" aria-label="Delete ${esc(j.car)} ${j.scrap?'listing':'request'}">${ic('bin')} Delete</button>`;
@@ -1298,10 +1457,11 @@ const showQuoteExtras=editing||desktop?.enabled();
 modal(editing?'Edit quote':'Send quote',`<form class="stack" id="bid" data-id="${j.id}" data-edit="${q?.id||''}"><div class="bidtitle">${thumb(j)}<div><h3>${esc(j.car)}</h3><p>${route(j)}</p>${spanLabel(j)}</div></div>
 <p class="small">${esc(j.type)} · ${showMethod31(j.method)} · ${esc(j.run)}${j.notes?'<br>'+esc(j.notes):''}</p>
 <label>Your total price<div class="priceinput"><span>£</span><input class="large" name="amount" type="number" inputmode="decimal" min="1" max="99999" step=".01" required value="${q?.price??''}"></div></label>
-<label>Message with your quote (optional)<textarea name="msg" maxlength="500" placeholder="Introduce yourself and suggest a collection date.">${esc(q?.msg??'')}</textarea></label>
+${showQuoteExtras?`<label>Message with your quote (optional)<textarea name="msg" maxlength="500" placeholder="Introduce yourself and suggest a collection date.">${esc(q?.msg??'')}</textarea></label>`:bidMessage('Message with your quote (optional)')}
 ${showQuoteExtras?`<div>${recorderUI(q)}</div>
 ${editing?note('Current quote · '+money(q.price),'The customer will see your updated quote in the same conversation.','chat'):note('Your quote goes to the customer’s Messages','It stays in your Quotes until they reply.','chat')}`:''}
 <button class="btn primary lg">${editing?'Update quote':'Send quote'} ${ic(editing?'ok':'send')}</button>${editing?btn('close','Cancel','text'):''}</form>`)
+ if(!showQuoteExtras)mountBidNote()
 }
 
 function jump(k,which=0,open=false){
@@ -2467,8 +2627,9 @@ async function submitLive(f,d){
  }
  if(f.id==='bid'){
   if(recorder)throw Error('Stop recording before sending.')
+  const audio=bidNote?.form===f?bidNote.value():recorded
   const edit=f.dataset.edit
-  await send('bid',{...d,id,edit,revision:quotes.find(a=>a.id===edit)?.revisionIndex,audio:recorded,keepVoice:!f.querySelector('[name=removeVoice]')?.checked})
+  await send('bid',{...d,id,edit,revision:quotes.find(a=>a.id===edit)?.revisionIndex,audio,keepVoice:!f.querySelector('[name=removeVoice]')?.checked})
   clearRecord();await refresh();desktop?.clearTab();jump('quotes');return toast(edit?'Price updated.':'Sent to the customer’s Messages.')
  }
  if(f.id==='reply'||f.id==='sendPhotoForm'){
@@ -2662,7 +2823,7 @@ const cd=window.createCustomerDesktop?.({
 })
 let navigating=true,noticeDismissed=false
 window.addEventListener('popstate',()=>{navigating=true;remember();routeIn()})
-window.addEventListener('pagehide',clearRecord)
+window.addEventListener('pagehide',()=>{bidNote?.dispose();clearRecord()})
 window.addEventListener('pageshow',e=>{if(e.persisted)location.reload()})
 outside()
 async function boot(){

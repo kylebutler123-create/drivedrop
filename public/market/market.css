@@ -2169,3 +2169,31 @@ span.netValue,small.netValue{color:#08745c;font-weight:600}
  #mobilePortrait .sheetActions{margin-top:10px;padding-top:10px}
  .mobilePhotoDialog .modalbody{padding-bottom:12px}
 }
+
+/* Voice notes in the optional mobile message field */
+.vnField{display:grid;gap:7px;min-width:0;color:#0b2144}
+.vnInput{position:relative;min-width:0}
+#bid .vnInput textarea{display:block;resize:none;min-height:74px;height:74px;line-height:23px;padding:13px 63px 10px 13px;border-radius:10px}
+#bid .vnInput textarea:focus{background:white;border-color:#45688e;outline:3px solid #d5e6f7;outline-offset:0}
+.vnInput textarea::placeholder{color:#63758a;opacity:1}
+.vnAction{appearance:none;padding:0;margin:0;color:#fff;border:0;background:#0c284f;cursor:pointer;flex:none;border-radius:50%;height:44px;width:44px;display:inline-grid;place-items:center;line-height:1;touch-action:manipulation}
+.vnAction:active{transform:scale(.96)}
+.vnAction:focus-visible{outline:3px solid #9cc3e9;outline-offset:2px}
+.vnAction svg{width:23px;height:23px;display:block}
+.vnMic{position:absolute;right:10px;bottom:10px;box-shadow:0 2px 4px #0b21441a}
+.vnAction.vnStop{background:#cb303c}
+.vnAction.vnRemove{background:transparent;color:#ad2a3b;margin-left:-4px;margin-right:-4px}
+.vnAction.vnRemove svg{width:21px;height:21px}
+.vnBar{display:flex;align-items:center;gap:12px;color:#0c284f;border:1px solid #bfcede;background:#f8fafc;padding:8px 10px;min-width:0;height:74px;border-radius:10px;font-size:15px}
+.vnBar.live{border-color:#efbdbd;background:#fff8f8}
+.vnWave{flex:1;min-width:0;height:36px;display:flex;align-items:center;justify-content:space-between;overflow:hidden;gap:2px}
+.vnWave i{height:var(--h);width:3px;flex:1 1 auto;max-width:4px;min-width:1px;border-radius:6px;background:#7690ac}
+.vnWave i.played{background:#112f57}
+.vnBar.live .vnWave i{background:#db5361}
+.vnTime{font-weight:700;font-size:14px;white-space:nowrap;font-variant-numeric:tabular-nums}
+.vnBar.live .vnTime{display:flex;align-items:center;gap:6px;color:#a51d2a}
+.vnBar.live .vnTime::before{content:"";height:8px;width:8px;border-radius:50%;background:#ce303e}
+#bid .vnBar.live i{animation:meter .84s ease-in-out alternate infinite;animation-delay:var(--lag)}
+@keyframes meter{from{transform:scaleY(.36)}to{transform:scaleY(1.07)}}
+@media(prefers-reduced-motion:reduce){#bid .vnBar.live i{animation:none}}
+@media(max-width:365px){.vnBar{gap:6px}.vnWave{gap:1px}}

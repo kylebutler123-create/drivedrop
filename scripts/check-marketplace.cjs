@@ -289,6 +289,77 @@ async function checkMobilePortrait(page,active,role,width){
  console.log('QA PASS mobile account photo chooser, camera input, cancellation, save, reload, removal and pencil',role,width)
 }
 
+// Exercise the browser's real MediaRecorder and audio player without a physical
+// microphone. The only input is a tone generated inside this isolated page.
+async function testBidNote(page,form,keepVoice,draft,kind,width){
+ await page.evaluate(()=>{
+  window.testTracks=[]
+  let denied=true
+  Object.defineProperty(navigator.mediaDevices,'getUserMedia',{configurable:true,value:async()=>{
+   if(denied){denied=false;throw new DOMException('Test denial','NotAllowedError')}
+   const ctx=new AudioContext(),osc=ctx.createOscillator(),out=ctx.createMediaStreamDestination()
+   osc.connect(out);osc.start();await ctx.resume()
+   window.testTracks.push(...out.stream.getAudioTracks())
+   window.releaseTone=()=>{osc.stop();return ctx.close()}
+   return out.stream
+  }})
+ })
+ const mic=form.getByRole('button',{name:'Record voice note'}),msg=form.locator('[name=msg]')
+ const submit=form.locator('button.primary'),stop=form.getByRole('button',{name:'Stop recording'})
+ const box=form.locator('.vnField'),height=async()=>(await box.boundingBox()).height
+ const normal=await height()
+ assert(await mic.isVisible()&&normal>50)
+ assert.equal(await page.evaluate(()=>window.testTracks.length),0)
+ await msg.fill(draft||'Unsent draft')
+ await mic.click()
+ await page.locator('#toast').filter({hasText:'Allow microphone'}).waitFor()
+ assert(await msg.isEnabled()&&await submit.isEnabled())
+ // Avoid covering the controls with the temporary permission warning.
+ await page.locator('#toast').evaluate(el=>{el.hidden=true})
+ await mic.click()
+ await stop.waitFor()
+ assert(await submit.isDisabled()&&await msg.isDisabled())
+ assert.equal(await height(),normal)
+ await form.locator('.vnBar.live time').filter({hasText:/0:0[1-9]/}).waitFor()
+ await stop.click()
+ const play=form.getByRole('button',{name:'Play voice note'})
+ await play.waitFor()
+ assert(await submit.isEnabled())
+ assert.equal(await height(),normal)
+ assert(await page.evaluate(()=>window.testTracks.length===1&&window.testTracks.every(t=>t.readyState==='ended')))
+ await page.evaluate(()=>window.releaseTone())
+ await play.click()
+ await form.getByRole('button',{name:'Pause voice note'}).click()
+ await play.waitFor()
+ assert.equal(await form.evaluate(el=>new FormData(el).get('msg')),null)
+ if(!keepVoice){
+  await form.getByRole('button',{name:'Delete voice note'}).click()
+  assert.equal(await msg.inputValue(),draft||'Unsent draft')
+  assert.equal(await height(),normal)
+  assert(await mic.isVisible())
+  await msg.fill(draft)
+ }
+ console.log('QA PASS inline recorder, denial, playback and '+(keepVoice?'voice draft':'text recovery'),kind,width)
+}
+
+async function checkBidNote(page,sent,receiver,kind,width){
+ assert(sent.voice?.startsWith('/api/market?file='))
+ const card=page.locator('.quoteItem').filter({has:page.locator('[data-a="editQuote:'+sent.id+'"]')})
+ const audio=card.locator('audio')
+ await audio.waitFor({state:'attached'})
+ assert.equal(await audio.getAttribute('src'),sent.voice)
+ const received=(await receiver()).quotes.find(q=>q.id===sent.id)
+ assert.equal(received.voice,sent.voice)
+ assert.equal(received.msg,'')
+ const res=await fetch(base+sent.voice,{headers:{cookie:receiver.cookie}})
+ assert.equal(res.status,200)
+ assert(res.headers.get('content-type').startsWith('audio/'))
+ assert((await res.arrayBuffer()).byteLength>100)
+ assert.equal((await fetch(base+sent.voice)).status,401)
+ await audio.evaluate(async a=>{await a.play();a.pause()})
+ console.log('QA PASS saved voice note and customer access',kind,width)
+}
+
 async function ui(roles){
  process.env.AWS_EXECUTION_ENV='AWS_Lambda_nodejs22.x'
  const chromium=(await import(require.resolve('@sparticuz/chromium',{paths:[tmp]}))).default
@@ -565,7 +636,8 @@ async function ui(roles){
      assert.equal((await bidForm.innerText()).includes('Your quote goes to the customer'),!phone)
      assert(await bidForm.locator('[name=amount][required]').isVisible())
      assert(await bidForm.locator('textarea[name=msg]:not([required])').isVisible())
-     if(phone)assert(await bidForm.locator('label:has(textarea) + .btn.primary').isVisible())
+     assert.equal(await bidForm.locator('.vnMic').count(),phone?1:0)
+     if(phone)assert(await bidForm.locator('.vnField + .btn.primary').isVisible())
      else await checkLabel('#bid .btn.primary')
      await page.locator('#bid .mapTap').click()
      await page.locator('.routeDialog button').click()
@@ -575,11 +647,15 @@ async function ui(roles){
       const job=await bidForm.getAttribute('data-id')
       const msg=width===390?'Available this afternoon':''
       await bidForm.locator('[name=amount]').fill('145.50')
-      if(msg)await bidForm.locator('[name=msg]').fill(msg)
+      step='quote voice note'
+      const withVoice=width===412
+      await testBidNote(page,bidForm,withVoice,msg,'quote',width)
       await bidForm.locator('.btn.primary').click()
       await page.locator('.quoteItem .money').filter({hasText:'£145.50'}).first().waitFor()
       const sent=(await active()).quotes.find(q=>q.job===job&&q.active)
-      assert(sent&&sent.price===145.50&&sent.msg===msg&&sent.voice===null)
+      assert(sent&&sent.price===145.50)
+      if(withVoice)await checkBidNote(page,sent,roles.c,'quote',width)
+      else assert(sent.msg===msg&&sent.voice===null)
       await click('editQuote:'+sent.id)
       assert(await bidForm.locator('[data-a=record]').isVisible())
       await click('close')
@@ -625,12 +701,13 @@ async function ui(roles){
      await bidForm.locator('.buytitle').waitFor()
      assert.equal(await bidForm.locator('.offerHelp, [data-a=record], #recordClip').count(),phone?0:3)
      const amount=bidForm.locator('input[name=amount]')
+     assert.equal(await bidForm.locator('.vnMic').count(),phone?1:0)
      const message=bidForm.locator('textarea[name=msg]')
      assert(await message.isVisible())
      assert.equal(await message.getAttribute('required'),null)
      if(phone){
       assert.match(await bidForm.locator('label:has(input[name=amount])').innerText(),/^Your offer for the vehicle\s*£\s*$/)
-      assert(await bidForm.locator('label:has(textarea) + .priceTotal').isVisible())
+      assert(await bidForm.locator('.vnField + .priceTotal').isVisible())
      }
      await amount.fill('350')
      assert.equal(await bidForm.locator('#sellerGets').innerText(),'£350')
@@ -641,11 +718,15 @@ async function ui(roles){
       step='send mobile scrap offer'
       const job=await bidForm.getAttribute('data-id')
       const msg=width===390?'Can collect on Friday':''
-      if(msg)await message.fill(msg)
+      step='scrap voice note'
+      const withVoice=width===390
+      await testBidNote(page,bidForm,withVoice,msg,'scrap',width)
       await bidForm.getByRole('button',{name:'Send offer'}).click()
       await page.locator('.quoteItem .money').filter({hasText:'£285.50'}).first().waitFor()
       const sent=(await active()).quotes.find(q=>q.job===job&&q.active)
-      assert(sent&&sent.price===285.50&&sent.msg===msg&&sent.voice===null)
+      assert(sent&&sent.price===285.50)
+      if(withVoice)await checkBidNote(page,sent,roles.c,'scrap',width)
+      else assert(sent.msg===msg&&sent.voice===null)
       await click('editQuote:'+sent.id)
       assert(await bidForm.locator('.offerHelp').isVisible())
       assert(await bidForm.locator('[data-a=record]').isVisible())
