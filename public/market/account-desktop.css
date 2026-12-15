@@ -1,0 +1,58 @@
+/* Shared account controls for the two desktop views. */
+@media(min-width:1024px){
+#site.cd .cdRoot .cover .headcopy .sub{margin-bottom:0}
+#site:is(.cd,.td) :is(.cdRoot,.tdRoot) .profilePair{align-items:start}
+#site:is(.cd,.td) :is(.cdRoot,.tdRoot) .profilePair .tile{min-width:0}
+#site:is(.cd,.td) :is(.cdRoot,.tdRoot) .profilePair .inlineCard{border-color:#becfe5;box-shadow:0 3px 14px #11294e08}
+#site:is(.cd,.td) :is(.cdRoot,.tdRoot) .inlineCard .cardhead{gap:10px}
+#site:is(.cd,.td) :is(.cdRoot,.tdRoot) .inlineActions{display:flex;align-items:center;gap:14px;margin-left:auto}
+#site:is(.cd,.td) :is(.cdRoot,.tdRoot) .inlineActions .discard{font-size:.85rem;font-weight:650;color:#526581}
+#site:is(.cd,.td) :is(.cdRoot,.tdRoot) .inlineActions .discard:hover{color:var(--ink);text-decoration:underline}
+#site:is(.cd,.td) :is(.cdRoot,.tdRoot) .inlineActions .btn.slim{gap:5px;padding:7px 12px}
+#site:is(.cd,.td) :is(.cdRoot,.tdRoot) .inlineBody{margin-top:14px}
+#site:is(.cd,.td) :is(.cdRoot,.tdRoot) .inlineField,#site:is(.cd,.td) :is(.cdRoot,.tdRoot) .infoLine{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:6px 0;min-height:50px;border-bottom:1px solid #eaf0f5;font-size:.92rem;color:var(--sub)}
+#site:is(.cd,.td) :is(.cdRoot,.tdRoot) .inlineBody>*:last-child{border-bottom:0}
+#site:is(.cd,.td) :is(.cdRoot,.tdRoot) .inlineField>span,#site:is(.cd,.td) :is(.cdRoot,.tdRoot) .infoLine>span{flex:none}
+#site:is(.cd,.td) :is(.cdRoot,.tdRoot) .inlineField input{min-width:0;width:58%;font-size:.91rem;font-weight:650;height:37px;padding:6px 11px;border-radius:9px;background:#fbfcfe;color:var(--ink);border:1px solid #cfdaea;text-overflow:ellipsis}
+#site:is(.cd,.td) :is(.cdRoot,.tdRoot) .inlineField input:focus,#site:is(.cd,.td) :is(.cdRoot,.tdRoot) .extraFields :is(input,#site:is(.cd,.td) :is(.cdRoot,.tdRoot) textarea):focus{border-color:#5175a9;outline:3px solid #297ac91a;background:#fff}
+#site:is(.cd,.td) :is(.cdRoot,.tdRoot) .infoLine b{text-align:right;color:var(--ink);font-weight:650;letter-spacing:-.015em;min-width:0}
+#site:is(.cd,.td) :is(.cdRoot,.tdRoot) .mailchunk{display:flex;align-items:center;justify-content:flex-end;flex-wrap:wrap;gap:3px 10px}
+#site:is(.cd,.td) :is(.cdRoot,.tdRoot) .mailchunk .link{font-size:.83rem}
+#site:is(.cd,.td) :is(.cdRoot,.tdRoot) .extraInfo{padding:0;border:0;border-radius:0;box-shadow:none}
+#site:is(.cd,.td) :is(.cdRoot,.tdRoot) .extraInfo summary{display:flex;align-items:center;justify-content:space-between;gap:10px;color:#214779;cursor:pointer;font-weight:700;font-size:.88rem;list-style:none;padding:0;min-height:50px}
+#site:is(.cd,.td) :is(.cdRoot,.tdRoot) .extraInfo summary:after,#site:is(.cd,.td) :is(.cdRoot,.tdRoot) .extraInfo summary::-webkit-details-marker{display:none}
+#site:is(.cd,.td) :is(.cdRoot,.tdRoot) .extraInfo summary .i{width:17px;height:17px}
+#site:is(.cd,.td) :is(.cdRoot,.tdRoot) .extraInfo[open] summary .i{transform:rotate(180deg)}
+#site:is(.cd,.td) :is(.cdRoot,.tdRoot) .extraFields{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px;padding:0 0 10px}
+#site:is(.cd,.td) :is(.cdRoot,.tdRoot) .extraFields input,#site:is(.cd,.td) :is(.cdRoot,.tdRoot) .extraFields textarea{font-size:.9rem;font-weight:500}
+#site:is(.cd,.td) :is(.cdRoot,.tdRoot) .extraFields .field{font-size:.84rem}
+#site:is(.cd,.td) :is(.cdRoot,.tdRoot) .cover .portrait.editPhoto{border-radius:50%;display:inline-flex;isolation:isolate}
+#site:is(.cd,.td) :is(.cdRoot,.tdRoot) .editPhoto .camera{display:grid;place-items:center}
+#site:is(.cd,.td) :is(.cdRoot,.tdRoot) .editPhoto:hover .camera,#site:is(.cd,.td) :is(.cdRoot,.tdRoot) .editPhoto:focus-visible .camera{background:#fff0e8;color:#ae3b00}
+#site:is(.cd,.td) :is(.cdRoot,.tdRoot) .cover .editPhoto:focus-visible{outline:3px solid white;outline-offset:6px}
+#site:is(.cd,.td) :is(.cdRoot,.tdRoot) .inlineField input{margin:0}
+#site:is(.cd,.td) :is(.cdRoot,.tdRoot) .mailchunk .break{min-width:0}
+#site:is(.cd,.td) :is(.cdRoot,.tdRoot) .inlineCard .cardhead h2{min-width:0;overflow-wrap:anywhere}
+#site:is(.cd,.td) :is(.cdRoot,.tdRoot) .profilePicker .photoStage{height:auto;aspect-ratio:1.94}
+#site:is(.cd,.td) :is(.cdRoot,.tdRoot) .profilePicker .photoStage .pic img{object-fit:contain}
+#site:is(.cd,.td) :is(.cdRoot,.tdRoot) .profilePicker .pickImage{cursor:pointer;position:relative;display:flex;align-items:center;justify-content:center;gap:8px;overflow:hidden}
+#site:is(.cd,.td) :is(.cdRoot,.tdRoot) .profilePicker .pickImage input{position:absolute;opacity:0;cursor:pointer;inset:0;width:100%;height:100%;margin:0}
+#site:is(.cd,.td) :is(.cdRoot,.tdRoot) .profilePicker .pickImage:focus-within{outline:3px solid #5488d6;outline-offset:2px}
+#site:is(.cd,.td) :is(.cdRoot,.tdRoot) .profilePicker .pickImage .i{width:17px;height:17px}
+#site:is(.cd,.td) :is(.cdRoot,.tdRoot) .profilePicker .link.danger{display:inline-flex;gap:6px;align-items:center}
+#site:is(.cd,.td) :is(.cdRoot,.tdRoot) .profilePicker .link.danger .i{width:16px;height:16px}
+#site:is(.cd,.td) :is(.cdRoot,.tdRoot) .profilePicker .actions{margin:0}
+@media(max-width:1290px){
+#site:is(.cd,.td) :is(.cdRoot,.tdRoot) .inlineField,#site:is(.cd,.td) :is(.cdRoot,.tdRoot) .infoLine{min-height:48px;font-size:.89rem;padding:5px 0}
+#site:is(.cd,.td) :is(.cdRoot,.tdRoot) .extraInfo summary{min-height:48px}
+#site:is(.cd,.td) :is(.cdRoot,.tdRoot) .inlineActions{gap:10px}
+#site:is(.cd,.td) :is(.cdRoot,.tdRoot) .inlineCard .cardhead{gap:8px}
+}
+@media(max-width:1200px){
+#site:is(.cd,.td) :is(.cdRoot,.tdRoot) .inlineCard .cardhead .symbol{display:none}
+#site:is(.cd,.td) :is(.cdRoot,.tdRoot) .inlineCard .cardhead h2{font-size:1.06rem}
+#site:is(.cd,.td) :is(.cdRoot,.tdRoot) .inlineField input{width:54%;font-size:.85rem}
+#site:is(.cd,.td) :is(.cdRoot,.tdRoot) .mailchunk{font-size:.8rem}
+#site:is(.cd,.td) :is(.cdRoot,.tdRoot) .inlineCard .inlineActions .btn .i{display:none}
+}
+}

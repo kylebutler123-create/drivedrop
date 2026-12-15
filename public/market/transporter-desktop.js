@@ -85,7 +85,7 @@ function top(){
 function sidebar(){return `<aside class="sidebar card"><h2>My account</h2><nav class="side" aria-label="Account settings">${side.map(([k,i,t])=>k?btn(k,t,k==='signout'?'exit':k===({tickets:'support',public:'business'}[page]||page)?'selected':'',i):'<hr>').join('')}</nav></aside>`}
 function hero(){
  const ratingLink=rating()?btn('reviews',ic('star','star')+`<b>${rating()}</b> (${countLabel()})`,''):btn('reviews','New transporter','')
- return `<div class="cover"><div class="portrait">${owner()}${icon('photo:driver','camera','Change your photo','camera')}</div>
+ return `<div class="cover">${editor.portrait('photo:driver')}
  <div class="headcopy"><div class="row wrap"><h1>${e(company())}</h1>${activeStatus()}</div>
  <div class="sub wrap"><span class="break">${ic('pin')}${e(locationLabel())}</span><i></i>${ratingLink}</div>
  ${btn('public','View public profile','public','eye')}</div></div>`
@@ -93,15 +93,26 @@ function hero(){
 function gallery(manage=false){
  return `<section class="card gallery">${head('image','Profile photos',manage?btn('public','View public profile','btn slim','eye'):btn('photos','Manage photos','btn slim'))}<div class="trio">${Object.entries(photoLabels).map(([k,l])=>`<div><button class="frame" data-a="td:photo:${k}" aria-label="Change ${l.toLowerCase()}">${photo(k)}<span class="caption">${l}</span><span class="picedit">${ic(!photosFor()[k]?'upload':'edit')}</span></button>${manage?`<div class="mt">${btn('photo:'+k,!photosFor()[k]?'Add photo':'Change photo','btn full','camera')}</div>`:''}</div>`).join('')}</div></section>`
 }
-function overview(){
+const editor=window.createOverviewEditor(app,{action,btn,ic,head,rows,owner,date,verified,quoteAccess})
+function businessCard(){
  const {me,member}=app.state,b=me.business||{}
- const years=String(b.years??'')
- const email=`<div class="email">${e(me.email)}${member.verified?`<span class="verified" title="Email verified" aria-label="Email verified">${ic('ok')}</span>`:verified()}</div>`
- return hero()+`<div class="pairs">
- <section class="card tile">${head('user','Personal details',btn('personal','Edit','btn slim','edit','Edit personal details'))}
- ${rows([['Full name',e(me.name)],['Email address',email],['Mobile number',val(me.phone)],['Member since',date(me.joined)],['Quoting access',quoteAccess()]])}</section>
- <section class="card tile">${head('business','Business profile',btn('business','Edit','btn slim','edit','Edit business profile'))}
- ${rows([['Business name',val(b.company)],['Company number',val(b.number)],['Business address',val(b.address)],['Years operating',years?e(years)+(years==='1'?' year':' years'):'Not provided'],['Insurance & licences',declaration()]])}</section></div>`+gallery()
+ const years=String(b.years??''),input=editor.input
+ return editor.card('desktopBusiness','business','Business profile',[
+  ['Business name',val(b.company)],['Company number',val(b.number)],['Business address',val(b.address)],
+  ['Years operating',years?e(years)+(years==='1'?' year':' years'):'Not provided'],['Insurance & licences',declaration()]
+ ],(d,expanded)=>
+  input('business','Business name',d.business??b.company,'maxlength="80"')+
+  input('companyNumber','Company number',d.companyNumber??b.number,'maxlength="40"')+
+  input('businessAddress','Business address',d.businessAddress??b.address,'maxlength="280"')+
+  input('yearsOperating','Years operating',d.yearsOperating??b.years,'type="number" min="0" max="999"')+
+  `<details class="extraInfo" ${expanded?'open':''}><summary>Service area, website &amp; bio${ic('down')}</summary>
+  <div class="extraFields">${field('town','Town or service area',d.town??member.town,'maxlength="75"')+
+    field('website','Website',d.website??b.web,'maxlength="200"')+
+    area('bio','About your business',d.bio??member.bio,'maxlength="600" rows="4"')}</div></details>`
+ )
+}
+function overview(){
+ return hero()+`<div class="pairs profilePair">${editor.personal()}${businessCard()}</div>`+gallery()
 }
 const pageTitle=(sub='',act='',title=titles[page])=>`<div class="spread pagetitle"><div><h1>${title}</h1>${sub?`<p>${sub}</p>`:''}</div>${act}</div>`
 const field=(key,label,value='',props='',cl='')=>`<label class="field ${cl}">${label}<input name="${key}" value="${e(value)}" ${props} autocomplete="off"></label>`,
@@ -205,6 +216,9 @@ function rememberPage(){
 function editPhoto(key,remove=false){
  const existing=photosFor()[key]
  const preview=draftImage||existing
+ if(key==='driver')return modal(photoLabels[key],editor.photoPicker({
+  preview:photo(key,preview),existing,remove,pending:!!draftImage
+ }))
  const picker=`<label class="field">Choose a photo<input type="file" id="tdPhoto" data-key="${key}" accept="image/jpeg,image/webp,image/png,image/avif,image/heic,image/heif"></label><p class="small">JPEG, PNG or WebP up to 16 MB.</p>`
  const buttons=remove?btn('close','Cancel')+btn('remove:'+key,'Remove photo','btn danger'):
   (existing?btn('askremove:'+key,'Remove','btn danger','trash'):'')+btn('close','Cancel')+btn('save:'+key,'Save photo','btn main')
@@ -246,6 +260,7 @@ function click(a){
  const [key,id]=a.split(':')
  if(key==='menu')return showMenu(el('accountmenu').hidden)
  showMenu(false)
+ if(key==='editCard'||key==='cancelEdit')return editor.toggle(id,key==='editCard')
  if(Object.hasOwn(views,key))return accountPage(key)
  if(key==='daily')return act(async()=>{
   const daily=!app.state.me.daily
