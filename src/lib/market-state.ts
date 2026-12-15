@@ -1,3 +1,4 @@
+import {acceptedTransportLabels} from './transport-types'
 import {prisma} from './prisma'
 import {collectionDateCutoff} from './job-expiry'
 import {hasDeclaration} from './transporter-declaration'
@@ -46,7 +47,8 @@ export async function snapshot(u:User|null){
   listings.push({id:j.id,client,barred,car:j.vehicleMake+' '+j.vehicleModel,from:j.collection,to:j.delivery,type:j.vehicleType||'Car',
    run:extra.condition||(j.running?'Runs & drives':'Non-running'),date:dateKey(j.collectionDate),end:dateKey(j.windowEnd||j.collectionDate),
    hours:[j.collectionFrom,j.collectionUntil].filter(t=>t&&/^\d{2}:\d{2}$/.test(t)).join('–'),
-   method:extra.scrap?'Scrap sale':methods[j.transportType]||'Any',scrap:!!extra.scrap,keys:extra.keys,v5:extra.v5,notes:extra.notes||'',
+   method:extra.scrap?'Scrap sale':methods[j.transportType]||'Any',
+   methods:extra.scrap?[]:acceptedTransportLabels(j.transportType,extra),scrap:!!extra.scrap,keys:extra.keys,v5:extra.v5,notes:extra.notes||'',
    image:media(extra.imageId),pic:'blank',route:'unknown',created:j.createdAt.getTime(),hiddenByAdmin:j.marketHidden,withdrawn:!['OPEN','QUOTED'].includes(j.status)})
   for(const q of related){
    ids.add(q.transporterId)

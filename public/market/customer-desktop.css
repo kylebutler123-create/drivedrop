@@ -498,8 +498,8 @@
 #site.cd .cdRoot .quote-main .pickGrid31{gap:8px}
 #site.cd .cdRoot .quote-main .pickBody31{min-height:43px;display:flex;flex-direction:row;justify-content:flex-start;align-items:center;gap:8px;padding:6px 11px;font-size:13px;letter-spacing:-.01em;line-height:1.24;text-align:left;font-weight:600;border:1px solid #d5dfeb;border-radius:10px}
 #site.cd .cdRoot .quote-main .pickBody31>svg{flex:none;width:28px;height:20px}
-#site.cd .cdRoot .quote-main .method31 .pickGrid31{grid-template-columns:1fr 1.13fr 1.08fr 1.32fr}
-#site.cd .cdRoot .quote-main .method31 .pickBody31{padding:6px 4px;justify-content:center;gap:7px}
+#site.cd .cdRoot .quote-main .method31 .pickGrid31{grid-template-columns:1.43fr 1fr .96fr 1.2fr}
+#site.cd .cdRoot .quote-main .method31 .pickBody31{padding:6px 4px;justify-content:center;gap:5px}
 #site.cd .cdRoot .quote-main .method31 .pickBody31>svg{width:24px;height:18px}
 #site.cd .cdRoot .quote-main .method31 .pickBody31>svg.carrierIcon{width:22px}
 #site.cd .cdRoot .quote-main .pick31 input:checked+.pickBody31{background:#fff5ec;color:#ae4307;border-color:var(--orange);box-shadow:inset 0 0 0 .45px var(--orange);font-weight:700}
@@ -730,4 +730,19 @@
  #site.cd .cdRoot .quote-main .uploader{gap:6px}
 }
 
+}
+
+#site.cd .cdRoot .quote-main .method31 legend{width:100%}
+#site.cd .cdRoot .quote-main .methodHint31{float:right;color:#566b84;font-size:12px;font-weight:500;line-height:1.65}
+#site.cd .cdRoot .quote-main .method31 .pickBody31{position:relative}
+#site.cd .cdRoot .quote-main .method31 .pickTick31{display:none}
+#site.cd .cdRoot .quote-main .method31 input:checked+.pickBody31 .pickTick31{display:grid;position:absolute;right:0;top:-4px;width:15px;height:15px;place-items:center;border-radius:50%;color:white;background:#f9700e;visibility:visible}
+#site.cd .cdRoot .quote-main .method31 .pickTick31 svg{width:13px;height:13px}
+@container quoteform (max-width:815px){
+ #site.cd .cdRoot .quote-main .method31 .pickGrid31{gap:5px}
+ #site.cd .cdRoot .quote-main .method31 .pickBody31{font-size:12px;gap:4px;padding-inline:2px}
+ #site.cd .cdRoot .quote-main .method31 .pickBody31>svg{width:21px;height:17px}
+}
+@container quoteform (max-width:690px){
+ #site.cd .cdRoot .schedule{grid-template-columns:1fr}
 }

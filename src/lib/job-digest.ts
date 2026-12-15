@@ -39,7 +39,7 @@ export async function sendDailyJobDigest(now=new Date(),budgetMs=240_000){
    let pending=run.pending as PendingBatch|null;
    if(!pending){
     // Only new, still-open requests from the completed daily window. Never replay old jobs.
-    const jobs=await prisma.transportJob.findMany({where:{...openQuoteRequestsWhere(),transportType:{not:"SCRAP"},createdAt:{gte:start,lt:end}},select:{id:true,vehicleMake:true,vehicleModel:true,vehiclePhotoPath:true,collection:true,delivery:true,collectionDate:true,transportType:true},orderBy:[{createdAt:'desc'},{id:'asc'}],take:5});
+    const jobs=await prisma.transportJob.findMany({where:{...openQuoteRequestsWhere(),transportType:{not:"SCRAP"},createdAt:{gte:start,lt:end}},select:{id:true,vehicleMake:true,vehicleModel:true,vehiclePhotoPath:true,collection:true,delivery:true,collectionDate:true,transportType:true,marketDetails:true},orderBy:[{createdAt:'desc'},{id:'asc'}],take:5});
     if(!jobs.length){
      await prisma.jobDigestRun.update({where:{id},data:{completed:true}});
      return {state:'complete',sent};

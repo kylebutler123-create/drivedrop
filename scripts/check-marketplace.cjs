@@ -103,6 +103,17 @@ async function testMarketplace(){
  console.log('QA PASS private contacts and desktop profile')
  
  const post={action:'post',from:'Reading',to:'Newbury',make:'Example',model:'Car',type:'Car',run:'Runs & drives',method:'Open transport',date:today,end:today,scrap:false}
+ for(const invalid of [
+  {methods:[]},
+  {methods:['Open transport','Any transport']},
+  {methods:['Open transport','Open transport']},
+  {methods:['Open transport','Driven'],run:'Non-running'},
+  {methods:['Open transport','Enclosed transport'],type:'Van'}
+ ])await c({...post,...invalid},400)
+ await c({...post,method:'Any'})
+ const anyJob=(await t()).jobs[0]
+ assert.deepEqual(anyJob.methods,['Any transport'])
+ await prisma.transportJob.delete({where:{id:anyJob.id}})
  await c(post)
  await c({...post,to:'',scrap:true,model:'Van',v5:'yes',keys:'Keys available'})
  const feed=await t()
@@ -115,6 +126,8 @@ async function testMarketplace(){
  assert(!JSON.stringify(await c()).includes('transporter@example.test'))
  let q=(await c()).quotes[0]
  assert.equal(q.price,120.50)
+ assert.deepEqual((await c()).jobs.find(x=>x.id===j.id).methods,['Open transport'])
+ console.log('QA PASS transport validation, legacy Any and scalar-only jobs')
  assert.equal((await c()).jobs.find(x=>x.id===j.id).hours,'12:30–13:00')
  await t({...bid,edit:q.id,revision:q.revisionIndex,amount:'110'})
  q=(await c()).quotes[0]
@@ -610,6 +623,25 @@ async function ui(roles){
       console.log('QA PASS landscape phones, customer photos and filters, 1023 to 1440px quote controls and draft preservation')
      }
      if(width<760&&await form.locator('[data-a=expand56]').isVisible())await click('expand56')
+     step='choose multiple transport types'
+     const choose=name=>form.locator('.method31 .pick31').filter({has:page.locator('input[value="'+name+'"]')}).click()
+     const selected=()=>form.evaluate(f=>new FormData(f).getAll('method'))
+     await choose('Enclosed transport')
+     assert.deepEqual(await selected(),['Open transport','Enclosed transport'])
+     await choose('Any transport')
+     assert.deepEqual(await selected(),['Any transport'])
+     await choose('Driven')
+     assert.deepEqual(await selected(),['Driven'])
+     if(phone)await form.locator('.run31 .pick31').last().click()
+     else await form.locator('[name=run]').selectOption('Non-running')
+     assert.deepEqual(await selected(),['Open transport'])
+     if(phone)await form.locator('.run31 .pick31').first().click()
+     else await form.locator('[name=run]').selectOption('Runs & drives')
+     await choose('Open transport')
+     assert(await form.locator('button.lg').isDisabled())
+     await choose('Open transport')
+     await choose('Enclosed transport')
+     if(!phone)assert((await page.locator('#summary').innerText()).includes('Open transport or Enclosed transport'))
      await form.locator('.pick31 input:checked').first().dispatchEvent('change')
      if(phone)await checkLabel('#post button[type=submit]')
      await form.locator('[name=make]').fill('Test')
@@ -640,6 +672,23 @@ async function ui(roles){
       await checkLabel('#nearby .primary')
       await checkLabel('.newrow .sendbid')
      }
+     step='filter one job by either accepted type'
+     const postedJobs=(await account()).jobs.filter(j=>j.car==='Test Model'+width)
+     assert.equal(postedJobs.length,1)
+     assert.deepEqual(postedJobs[0].methods,['Open transport','Enclosed transport'])
+     if(phone)await click('toggleFilters')
+     const picker=page.locator((phone?'#moreFilters':'#nearby')+' .methodFilter31')
+     const listed=page.locator('.newrow').filter({hasText:postedJobs[0].car})
+     for(const [name,count] of [['Enclosed transport',1],['Driven',0],['Any transport',0],['Open transport',1],['All transport types',1]]){
+      await picker.locator('.methodButton31').click()
+      assert.equal(await picker.locator('[role=option] .transportMark svg:visible').count(),5)
+      await picker.getByRole('option',{name,exact:true}).click()
+      assert.equal(await listed.count(),count,name+' filter at '+width)
+      assert(await picker.locator('.methodButton31').evaluate(b=>b.scrollWidth<=b.clientWidth+2),'filter label fits at '+width)
+     }
+     assert.equal(await listed.locator('.jobmeta .mini31').count(),2)
+     if(phone)await click('toggleFilters')
+     console.log('QA PASS multi-select, eligibility, saved selections and all transport filters',width)
      const card=page.locator('.newrow').first()
      step='available job pin and address'
      await checkAddressLayout(page,card,width)

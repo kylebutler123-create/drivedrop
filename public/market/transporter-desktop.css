@@ -384,3 +384,13 @@
 }
 
 }
+
+#site.td .tdRoot .filter{position:relative;overflow:visible;z-index:4}
+#site.td .tdRoot .methodFilter31{position:relative}
+@media(max-width:1180px){
+ #site.td .tdRoot .methodButton31{font-size:.89rem;padding-inline:9px;gap:3px}
+ #site.td .tdRoot .methodValue31{gap:6px}
+ #site.td .tdRoot .methodValue31 svg{width:23px;height:19px}
+ #site.td .tdRoot .filter:not(.scrap){grid-template-columns:1.2fr .8fr 1fr 1.34fr auto}
+}
+@media(min-width:1181px) and (max-width:1240px){#site.td .tdRoot .methodButton31{font-size:14.2px;padding-inline:10px}}

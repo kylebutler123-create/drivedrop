@@ -1,5 +1,5 @@
 import {appOrigin, escapeHtml, type SendEmailInput} from './email';
-import {transportTypeCategory} from './transport-types';
+import {acceptedTransportLabels} from './transport-types';
 
 type DigestJob = {
   vehicleMake: string;
@@ -8,6 +8,7 @@ type DigestJob = {
   delivery: string;
   collectionDate: Date;
   transportType: string;
+  marketDetails?: unknown;
   vehiclePhotoPath?: string | null;
 };
 
@@ -17,7 +18,7 @@ const shortDate = new Intl.DateTimeFormat('en-GB', {
 const issueDate = new Intl.DateTimeFormat('en-GB', {
   timeZone: 'Europe/London', weekday: 'long', day: 'numeric', month: 'short', year: 'numeric',
 });
-const transportLabels = {OPEN: 'Open transport', ENCLOSED: 'Enclosed transport', DRIVEN: 'Driven', ANY: 'Any transport type'};
+const transportLabel=(job:DigestJob)=>acceptedTransportLabels(job.transportType,job.marketDetails).join(' or ');
 const jobsPath = '/transporter?view=jobs';
 const preferencesPath = '/account#email-preferences';
 
@@ -31,7 +32,7 @@ function jobCard(job: DigestJob, photoUrls: ReadonlyMap<string,string>) {
     <table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr>${thumbnail}<td valign="middle" style="overflow-wrap:anywhere">
       <h3 style="margin:0 0 4px;color:#071c43;font-size:20px;line-height:1.15">${vehicle}</h3>
       <p class="route" style="margin:0 0 8px;font-size:16px;font-weight:bold;line-height:1.25">${escapeHtml(job.collection)} <span style="font-family:Arial,sans-serif;color:#ad4814">→</span> ${escapeHtml(job.delivery)}</p>
-      <p style="margin:0;color:#52627a;font-size:13px;line-height:1.45">Collection <strong style="color:#102b4a">${shortDate.format(job.collectionDate)}</strong><br>${transportLabels[transportTypeCategory(job.transportType)]}</p>
+      <p style="margin:0;color:#52627a;font-size:13px;line-height:1.45">Collection <strong style="color:#102b4a">${shortDate.format(job.collectionDate)}</strong><br>${transportLabel(job)}</p>
     </td></tr></table>
   </td></tr>`;
 }
@@ -58,7 +59,7 @@ export function digestMessage(
   const lines = jobs.map(job => [
     [job.vehicleMake, job.vehicleModel].filter(Boolean).join(' ') || 'Vehicle',
     `${job.collection} → ${job.delivery}`,
-    `Collection ${shortDate.format(job.collectionDate)} · ${transportLabels[transportTypeCategory(job.transportType)]}`,
+    `Collection ${shortDate.format(job.collectionDate)} · ${transportLabel(job)}`,
   ].join('\n'));
   const body = [salutation, heading, ...lines, `View available jobs: ${jobsUrl}`,
     `You’re receiving this because daily job alerts are on.\nManage job email preferences: ${preferencesUrl}`].join('\n\n');

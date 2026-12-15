@@ -151,7 +151,7 @@ function compare(j){
  return `<div class="stack"><div class="row">${btn('requests','My requests','link','back')}</div>
  ${pageTitle('Agree dates and payment directly with your chosen transporter.',btn('ask:'+j.id,'Delete request','btn danger','trash'),j.scrap?'Compare scrap offers':'Compare quotes')}
  <div class="compareGrid"><aside class="card pad stack requestFocus">${thumb(j)}
- <h2 class="break">${e(j.car)}</h2>${rows([['Collection',e(j.from)],...(j.to?[['Delivery',e(j.to)]]:[]),['Dates',dates(j)],['Condition',e(j.run)],...(j.scrap?[['V5C logbook',j.v5==='yes'?'Yes':j.v5==='no'?'No':'—'],['Keys available',e(j.keys||'—')]]:[['Transport',e(j.method)]])])}
+ <h2 class="break">${e(j.car)}</h2>${rows([['Collection',e(j.from)],...(j.to?[['Delivery',e(j.to)]]:[]),['Dates',dates(j)],['Condition',e(j.run)],...(j.scrap?[['V5C logbook',j.v5==='yes'?'Yes':j.v5==='no'?'No':'—'],['Keys available',e(j.keys||'—')]]:[['Transport',e(app.methodText31(j))]])])}
  ${j.notes?`<p class="small break">${e(j.notes)}</p>`:''}</aside>
  <section class="stack"><div class="spread"><h2>${list.length} ${j.scrap?'offer':'quote'}${list.length===1?'':'s'}</h2>${select('order','',['Price','Rating','Newest'],ordering)}</div>
  ${list.map((t,i)=>{const f=member(t.owner),id=t.id
@@ -233,9 +233,9 @@ function optionGroup(v,key,title){
  const options=method
   ? methods31.map(({code,name})=>[name,methodMarks31[code],{OPEN:'Open',ENCLOSED:'Enclosed'}[code]||name])
   : vehicleTypes.map((name,index)=>[name,vehicles31[index],name.replace('Motorhome / campers','Motorhome / camper').replace('Caravan / trailers','Caravan / trailer')])
- return `<fieldset class="pickGroup31 ${key}31" aria-describedby="guide31"><legend>${title}</legend><div class="pickGrid31">${options.map(([value,picture,label])=>{
+ return `<fieldset class="pickGroup31 ${key}31" aria-describedby="guide31"><legend>${title}${method?'<span class="methodHint31">Choose one or more</span>':''}</legend><div class="pickGrid31">${options.map(([value,picture,label])=>{
    const why=why31(v,key,value)
-   return `<label class="pick31" title="${e(why||value)}"><input type="radio" required aria-label="${e(value)}" name="${key}" value="${e(value)}" ${value===v[key]?'checked':''} ${why?'disabled':''}><span class="pickBody31">${picture}<span class="pickName31">${e(label)}</span></span></label>`
+   return `<label class="pick31" title="${e(why||value)}"><input type="${method?'checkbox':'radio'}" ${method?'':'required'} aria-label="${e(value)}" name="${key}" value="${e(value)}" ${(method?app.methodNames31(v).includes(value):value===v[key])?'checked':''} ${why?'disabled':''}><span class="pickBody31">${picture}<span class="pickName31">${e(label)}</span>${method?app.mark31:''}</span></label>`
  }).join('')}</div></fieldset>`
 }
 function quoteRequest(v,photo){
@@ -309,8 +309,7 @@ function form(v,scrap){
 function summary(f,v){
  if(!el('summary'))return
  if(!f.dataset.scrap){
-  app.update31(f)
-  for(const option of f.elements.run.options)option.disabled=!!why31(v,'run',option.value)
+  v=app.update31(f)
  }
  const where=s=>s?.trim()?e(s.trim()):'<span class="unset">To add</span>'
  const car=[v.make,v.model].map(x=>x.trim()).filter(Boolean).join(' ')
@@ -318,7 +317,7 @@ function summary(f,v){
   ...(v.reg?.trim()?[['Registration',e(v.reg.trim().toUpperCase())]]:[]),
   ['Collection',where(v.from)],...(f.dataset.scrap?[]:[['Delivery',where(v.to)]]),
   ['Dates',dates(v)],['Condition',v.run==='Runs & drives'?'Runs and drives':e(v.run)],
-  ...(f.dataset.scrap?[]:[['Transport',e(v.method)]])])
+  ...(f.dataset.scrap?[]:[['Transport',e(app.methodText31(v)||'Choose a transport type')]])])
 }
 
 const accountPages={overview,personal,security,notifications,support,tickets:support,terms:policy,privacy:policy}

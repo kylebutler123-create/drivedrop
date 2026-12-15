@@ -40,7 +40,14 @@ const s=el('jump');if(s)s.value=mode
 function toast(text,a,t){
 clearTimeout(toastTimer);el('toast').innerHTML=`<span>${esc(text)}</span>${a?btn(a,t):''}`;el('toast').hidden=false;toastTimer=setTimeout(()=>el('toast').hidden=true,5800)
 }
-function formdata(f){return Object.fromEntries(new FormData(f))}
+function formdata(f){
+ const data=new FormData(f),v=Object.fromEntries(data);
+ if(f.id==='post'&&!f.dataset.scrap){
+  v.methods=data.getAll('method');
+  v.method=v.methods[0];
+ }
+ return v
+}
 function remember(){if(mode==='scrap'&&customer())return rememberScrap();if((mode==='post'||el('post')?.dataset.combined)&&el('post')&&!el('post').dataset.scrap)draft=formdata(el('post'))}
 
 let prefs={},usingGPS=false,calStart='',calEnd='',month='';
@@ -99,10 +106,10 @@ function vehicleTypeDisplay(value        )       {
 const transportTypeValues=['ANY','DRIVEN','OPEN','ENCLOSED']         ;
 
 const transportTypes=[
-  {value:'ANY',label:'Any'},
-  {value:'DRIVEN',label:'Driven 👨'},
-  {value:'OPEN',label:'Open transport 🛻'},
-  {value:'ENCLOSED',label:'Enclosed transport 🚛'},
+  {value:'ANY',label:'Any transport'},
+  {value:'DRIVEN',label:'Driven'},
+  {value:'OPEN',label:'Open transport'},
+  {value:'ENCLOSED',label:'Enclosed transport'},
 ]                                                                     ;
 
 function transportTypeCategory(value        )              {
@@ -119,13 +126,13 @@ function transportTypeCategory(value        )              {
 
 function transportTypeDisplay(value        )       {
   const category=transportTypeCategory(value);
-  return transportTypes.find(type=>type.value===category)?.label||'Any';
+  return transportTypes.find(type=>type.value===category)?.label||'Any transport';
 }
 
 const enclosedTransportVehicleTypes=new Set(['Car','Motorcycle','Classic / prestige']);
 
 const enclosedTransportCompatibilityMessage='Enclosed transport is only available for cars, motorcycles, and classic / prestige vehicles. Please choose a compatible vehicle type or another transport type.';
-const drivenTransportCompatibilityMessage='Any and Driven transport are only available for vehicles that run and drive. For a non-running vehicle, choose Open transport or a compatible Enclosed transport option.';
+const drivenTransportCompatibilityMessage='Any transport and Driven are only available for vehicles that run and drive. For a non-running vehicle, choose Open transport or a compatible Enclosed transport option.';
 function isTransportRunningCompatible(transportType        ,running        )        {
  return !['ANY','DRIVEN'].includes(transportTypeCategory(transportType))||(running!==false&&running!=='false');
 }
@@ -156,27 +163,35 @@ const methodMarks31={
  OPEN:roundedCarrier,
  ENCLOSED:line31(path31('M7.5 24H3V6Q3 4.5 5 4.5H28Q30 4.5 30 6.5V23.9M15.5 24H33.8M3 18.9H30'+cab31)+axle31(11.5)+axle31(37.8))
 };
-const methods31=transportTypes.map(({value,label})=>({code:value,name:label.replace(/ [^a-zA-Z]+$/u,''),label}));
+const methods31=transportTypes.map(({value,label})=>({code:value,name:label,label}));
 const runs31=['Runs & drives','Non-running'];
-function fits31({type,run,method}){
- return vehicleTypes.includes(type)&&runs31.includes(run)&&methods31.some(m=>m.name===method)
-  &&isTransportVehicleCompatible(method,type)&&isTransportRunningCompatible(method,run===runs31[0]);
+function methodNames31(v){
+ return (v.methods??(v.method?[v.method]:[])).map(name=>name==='Any'?'Any transport':name)
+}
+function methodText31(v){return methodNames31(v).join(' or ')}
+function why31(v,k,value){
+ if(k!=='method')return '';
+ if(!isTransportVehicleCompatible(value,v.type))return 'Enclosed transport is only available for cars, motorcycles and classic / prestige vehicles.';
+ if(!isTransportRunningCompatible(value,v.run===runs31[0]))return 'Any transport and Driven require a vehicle that runs and drives.';
+ return '';
+}
+function fits31(v){
+ const names=methodNames31(v);
+ return vehicleTypes.includes(v.type)&&runs31.includes(v.run)&&names.length>0
+  &&new Set(names).size===names.length&&(!names.includes('Any transport')||names.length===1)
+  &&names.every(name=>methods31.some(m=>m.name===name)&&!why31(v,'method',name))
 }
 function reason31(v){
+ if(!methodNames31(v).length)return 'Choose at least one transport type.';
  const canEnclose=isTransportVehicleCompatible('ENCLOSED',v.type);
- const carried=v.run===runs31[1];
- if(carried&&!canEnclose)return 'Only Open transport is available for this non-running vehicle type.';
- if(v.method==='Enclosed transport')return 'Enclosed transport is only available for cars, motorcycles and classic / prestige vehicles.'+(carried?' Non-running vehicles must be carried.':'');
- if(carried)return 'Non-running vehicles must be carried. Choose Open transport or Enclosed transport.';
- if(!isTransportRunningCompatible(v.method,false))return 'Any and Driven require a vehicle that runs and drives. '+(canEnclose?'Choose Open or Enclosed for a non-running vehicle.':'Choose Open for a non-running vehicle. Enclosed is unavailable for this vehicle type.');
- if(!canEnclose)return 'Enclosed transport is only available for cars, motorcycles and classic / prestige vehicles.';
- return '';
+ if(v.run===runs31[1])return canEnclose?'Non-running vehicles must be carried. Choose Open transport, Enclosed transport or both.':'Only Open transport is available for this non-running vehicle type.';
+ return canEnclose?'':why31(v,'method','Enclosed transport')
 }
-function why31(v,k,value){
- const next={...v,[k]:value};
- if(!isTransportVehicleCompatible(next.method,next.type))return 'Enclosed transport is only available for cars, motorcycles and classic / prestige vehicles.';
- if(!isTransportRunningCompatible(next.method,next.run===runs31[0]))return 'Any and Driven require a vehicle that runs and drives.';
- return '';
+function choose31(t){
+ if(t.name!=='method'||t.form?.id!=='post'||!t.checked)return;
+ for(const other of t.form.querySelectorAll('input[name=method]:checked')){
+  if((other.value==='Any transport')!==(t.value==='Any transport'))other.checked=false;
+ }
 }
 function guide31(v){
  const msg=reason31(v);
@@ -186,36 +201,101 @@ const mark31='<span class="pickTick31" aria-hidden="true"><svg viewBox="0 0 16 1
 function fields31(v){
  const row=(k,value,icon,name=value)=>{
   const why=why31(v,k,value);
-  return `<label class="pick31"${why?' title="'+esc(why)+'"':''}><input type="radio" required name="${k}" value="${esc(value)}" ${value===v[k]?'checked':''} ${why?'disabled':''}><span class="pickBody31">${icon}<span class="pickName31">${esc(name)}</span>${mark31}</span></label>`
+  return `<label class="pick31"${why?' title="'+esc(why)+'"':''}><input type="${k==='method'?'checkbox':'radio'}" ${k==='method'?'':'required'} name="${k}" value="${esc(value)}" ${(k==='method'?methodNames31(v).includes(value):value===v[k])?'checked':''} ${why?'disabled':''}><span class="pickBody31">${icon}<span class="pickName31">${esc(name)}</span>${mark31}</span></label>`
  };
  const group=(title,k,rows)=>`<fieldset class="pickGroup31 ${k}31" aria-describedby="guide31"><legend>${title}</legend><div class="pickGrid31">${rows.join('')}</div></fieldset>`;
  return `<div class="choiceBox31 wide">
   ${group('Vehicle type','type',vehicleTypes.map((type,i)=>row('type',type,vehicles31[i])))}
   ${group('Running condition','run',runs31.map((run,i)=>row('run',run,'',i?run:'Runs and drives')))}
-  ${group('Transport type','method',methods31.map(({name,code})=>row('method',name,methodMarks31[code])))}
+  ${group('Transport type<span class="methodHint31">Choose one or more</span>','method',methods31.map(({name,code})=>row('method',name,methodMarks31[code])))}
   <div id="guide31" role="status" aria-live="polite" aria-atomic="true">${guide31(v)}</div>
  </div>`
 }
 function update31(f){
- const v=formdata(f);
- for(const i of f.querySelectorAll('.pick31 input')){
+ let v=formdata(f),removed=false;
+ for(const i of f.querySelectorAll('.pick31 input[name=method]')){
   const reason=why31(v,i.name,i.value);
+  if(reason&&i.checked){i.checked=false;removed=true}
   i.disabled=Boolean(reason);
   if(reason)i.parentElement.title=reason;else i.parentElement.removeAttribute('title');
  }
+ if(removed&&!f.querySelector('input[name=method]:checked'))f.querySelector('input[value="Open transport"]').checked=true;
+ if(removed)v=formdata(f);
  el('guide31').innerHTML=guide31(v);
  f.querySelector('button.lg').disabled=!fits31(v);
+ return v;
 }
 function showMethod31(s){
  const found=methods31.find(m=>m.name===s);
  return found?'<span class="mini31">'+methodMarks31[found.code]+esc(found.name)+'</span>':esc(s)
 }
-function filters31(vehicleOnly=false){
+function displayMethods31(j){
+ const names=methodNames31(j);
+ if(names.length<2)return showMethod31(names[0]||j.method);
+ return '<span class="accepted31">'+names.map((n,i)=>'<span class="unit31">'+(i?'or ':'')+showMethod31(n)+'</span>').join(' ')+'</span>'
+}
+function transportMeta31(j,quote=false){
+ if(methodNames31(j).length>1)return (quote?esc(j.type)+' · ':'')+esc(j.run)+displayMethods31(j);
+ return quote?esc(j.type)+' · '+displayMethods31(j)+' · '+esc(j.run):esc(j.run)+' · '+displayMethods31(j)
+}
+function matchesMethod31(j,name){
+ if(name===orig().method)return true;
+ const names=methodNames31(j);
+ return names.includes(name)||(names.includes('Any transport')&&!why31(j,'method',name))
+}
+const gridMark31='<svg viewBox="0 0 48 32" fill="none" stroke="currentColor" stroke-width="2.35"><rect x="11" y="3" width="10" height="10" rx="2"/><rect x="27" y="3" width="10" height="10" rx="2"/><rect x="11" y="19" width="10" height="10" rx="2"/><rect x="27" y="19" width="10" height="10" rx="2"/></svg>'
+const optionCheck31='<svg viewBox="0 0 24 24"><path d="m4 12 5 5L20 6" stroke-width="2.7"/></svg>'
+function filters31(vehicleOnly=false,menu='transportList31'){
  const enclosed=filter.method==='Enclosed transport';
  const vehicleRows=['All vehicle types',...vehicleTypes].map(t=>'<option '+(t===filter.type?'selected ':'')+(enclosed&&vehicleTypes.includes(t)&&!isTransportVehicleCompatible('ENCLOSED',t)?'disabled':'')+'>'+esc(t)+'</option>').join('');
- const methodRows=[{name:'Any transport type',label:'All transport types'},...methods31].map(m=>'<option value="'+esc(m.name)+'" '+(m.name===filter.method?'selected ':'')+(vehicleTypes.includes(filter.type)&&!isTransportVehicleCompatible(m.name,filter.type)?'disabled':'')+'>'+esc(m.label)+'</option>').join('');
- return '<label>Vehicle type<select name="type">'+vehicleRows+'</select></label>'+(vehicleOnly?'':'<label>Transport type<select name="method">'+methodRows+'</select></label>');
+ const vehicle='<label>Vehicle type<select name="type">'+vehicleRows+'</select></label>';
+ if(vehicleOnly)return vehicle;
+ const types=[{name:orig().method,label:'All transport types'},...methods31];
+ const icon=m=>'<span aria-hidden="true" class="transportMark">'+(m.code?methodMarks31[m.code]:gridMark31)+'</span>';
+ const current=types.find(m=>m.name===filter.method)||types[0];
+ const options=types.map(m=>{
+  const disabled=vehicleTypes.includes(filter.type)&&!isTransportVehicleCompatible(m.name,filter.type);
+  return `<button type="button" role="option" tabindex="-1" value="${esc(m.name)}" aria-selected="${current===m}" ${disabled?'disabled':''}>${icon(m)}${esc(m.label)}<span aria-hidden="true" class="optionTick">${optionCheck31}</span></button>`
+ }).join('');
+ return vehicle+`<div class="field methodFilter31">Transport type
+  <input type="hidden" name="method" value="${esc(current.name)}">
+  <button class="methodButton31" aria-label="Transport type, ${esc(current.label)}" type="button" aria-haspopup="listbox" aria-controls="${menu}" aria-expanded="false"><span class="methodValue31">${icon(current)}${esc(current.label)}</span><svg class="i" aria-hidden="true" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></button>
+  <div class="methodMenu31" id="${menu}" role="listbox" aria-label="Transport type" hidden>${options}</div>
+ </div>`
 }
+function toggleMethod31(box,open,restore=false){
+ const button=box.querySelector('.methodButton31'),list=box.querySelector('.methodMenu31');
+ button.setAttribute('aria-expanded',String(open));list.hidden=!open;
+ if(open)list.querySelector('[aria-selected=true]').focus({preventScroll:true});
+ else if(restore)button.focus({preventScroll:true})
+}
+document.addEventListener('click',event=>{
+ const box=event.target.closest('.methodFilter31');
+ for(const other of document.querySelectorAll('.methodFilter31:has([aria-expanded=true])'))if(box!==other)toggleMethod31(other,false);
+ if(!box)return;
+ const button=event.target.closest('button');
+ if(button?.matches('.methodButton31'))return toggleMethod31(box,button.getAttribute('aria-expanded')!=='true');
+ if(!button?.matches('[role=option]:enabled'))return;
+ const input=box.querySelector('input'),formId=input.form.id;
+ input.value=button.value;
+ toggleMethod31(box,false);
+ input.dispatchEvent(new Event('change',{bubbles:true}));
+ el(formId)?.querySelector('.methodButton31')?.focus({preventScroll:true})
+});
+document.addEventListener('keydown',event=>{
+ const box=event.target.closest('.methodFilter31');
+ if(!box)return;
+ const open=!box.querySelector('.methodMenu31').hidden;
+ if(event.key==='Tab'){if(open)toggleMethod31(box,false,true);return}
+ if(event.key==='Escape'&&open){event.preventDefault();toggleMethod31(box,false,true);return}
+ if(!['ArrowDown','ArrowUp','Home','End'].includes(event.key))return;
+ event.preventDefault();
+ if(!open)return toggleMethod31(box,true);
+ const options=[...box.querySelectorAll('[role=option]:enabled')];
+ const i=options.indexOf(event.target),last=options.length-1;
+ options[event.key==='Home'?0:event.key==='End'?last:Math.min(last,Math.max(0,i+(event.key==='ArrowUp'?-1:1)))].focus()
+});
+
 
 let vehicleOpen56=false;
 function combined56(){
@@ -286,7 +366,6 @@ function syncDashboard56(){
 function post(combined=false){
 const v=Object.assign({from:'',to:'',date:today,end:later(today,2),method:'Open transport',type:'Car',make:'',model:'',run:'Runs & drives',notes:''},draft||{});
 const inp=(k,n,cl='')=>`<label class="${cl}">${n}<span class="fieldline">${k==='from'||k==='to'?ic('pin'):''}<input name="${k}" value="${esc(v[k])}" required maxlength="45" autocomplete="off"></span></label>`;
-if(!fits31(v))v.method='Open transport';
 if(!vehicleTypes.includes(v.type))v.type='Car';
 if(!runs31.includes(v.run))v.run=runs31[0];
 if(cd?.enabled())return cd.form(v,false);
@@ -789,7 +868,7 @@ function job(j){
 const q=byJob(j),ending=j.end===today;
 const editable=desktop?.enabled()&&q&&!connection(q)&&!paused(q)&&!z.restricted[user]&&!j.barred;
 const action=editable?btn('editQuote:'+q.id,'Edit quote · '+money(q.price),'btn editQuote'):z.restricted[user]&&!q?pill('Quoting restricted'): (j.barred)?pill('Contact unavailable','','ban'):q?pill(connection(q)?'In messages':'Quote sent · '+money(q.price),'green','ok'):btn('bid:'+j.id,'Send quote','btn primary sendbid');
-return `<article class="job newrow">${thumb(j,true)}<div class="jobinfo">${infoRow(j,true)}<div class="jobmeta">${esc(j.run)} · ${showMethod31(j.method)}</div></div><div class="jobperiod"><small>Collection window</small>${spanLabel(j)}${ending?'<small class="ending">Last day</small>':''}</div><div class="jobcta">${action}</div></article>`;
+return `<article class="job newrow">${thumb(j,true)}<div class="jobinfo">${infoRow(j,true)}<div class="jobmeta">${transportMeta31(j)}</div></div><div class="jobperiod"><small>Collection window</small>${spanLabel(j)}${ending?'<small class="ending">Last day</small>':''}</div><div class="jobcta">${action}</div></article>`;
 }
 const radii=[10,25,50,75,100,150,200].map(m=>m+' miles');
 const towns=[['Belfast','BT1',54.597,-5.93],['Bedford','MK40',52.136,-.467],['Port Talbot','SA13',51.598,-3.782],['Beckton','E6',51.515,.062],['Cardiff','CF10',51.481,-3.179],['Edinburgh','EH1',55.95,-3.19],['Glasgow','G1',55.86,-4.25],['Leeds','LS1',53.8,-1.55],['Liverpool','L1',53.405,-2.98],['Newcastle upon Tyne','NE1',54.978,-1.615],['Basingstoke','RG21',51.266,-1.087],['Reading','RG1',51.455,-.971],['Oxford','OX1',51.753,-1.259],['Swindon','SN1',51.557,-1.78],['Newbury','RG14',51.402,-1.323],['London','SW1A',51.5,-.14],['Southampton','SO14',50.91,-1.403],['Birmingham','B1',52.48,-1.905],['Winchester','SO23',51.06,-1.313],['Slough','SL1',51.51,-.59],['Bristol','BS1',51.454,-2.588],['Guildford','GU1',51.236,-.57],['Manchester','M1',53.48,-2.24],['Portsmouth','PO1',50.799,-1.089]];
@@ -826,7 +905,7 @@ const summary=`<strong>${count}</strong>${filter.near?'<span>of '+esc(filter.nea
 return `${collectionSearch()}
 <section class="mobile ddNearbyJobs"><div class="ddNearbyResults">${summary}</div>
 <div class="ddNearbyToolbar"><select id="msort" aria-label="Sort jobs">${options(sortTypes,filter.sort)}</select>${btn('toggleFilters',filterOpen?'Hide filters':'Filters'+(active?' · '+active:''),'','filter')}</div>
-${filterOpen?`<form id="moreFilters" class="stack">${types}<div class="spread">${btn('clear','Clear filters','text')}<button class="btn primary">Apply filters</button></div></form>`:''}</section>
+${filterOpen?`<form id="moreFilters" class="stack">${filters31(false,'mobileTransportList31')}<div class="spread">${btn('clear','Clear filters','text')}<button class="btn primary">Apply filters</button></div></form>`:''}</section>
 <form id="filters" class="desktop jobFilterRow"><div class="jobFilterSummary">${summary}${active||filter.near||filter.sort!==orig().sort?btn('clear','Clear filters','text'):''}</div>${types}${sel('sort','Sort by',sortTypes)}</form>`
 }
 function syncOrigin(t){
@@ -835,7 +914,7 @@ function syncOrigin(t){
 }
 
 function listings(){
-let results=openJobs().filter(j=>!j.scrap&&dist(j)<=parseInt(filter.within)&&(filter.type.startsWith('All')||j.type===filter.type)&&(filter.method===orig().method||j.method===filter.method));
+let results=openJobs().filter(j=>!j.scrap&&dist(j)<=parseInt(filter.within)&&(filter.type.startsWith('All')||j.type===filter.type)&&(matchesMethod31(j,filter.method)));
 results.sort((a,b)=>filter.sort==='Nearest collection'?dist(a)-dist(b):filter.sort==='Newest request'?b.created-a.created:a.date.localeCompare(b.date));
 let miss=filter.near&&!originTown(filter.near)&&!jobs.some(j=>norm(j.from).includes(norm(filter.near)));
 const heading=desktop?.enabled()?desktopListing(results.length):`<div class="mobile introJobs"><p>Ready for your next move?</p><h1>Available jobs</h1></div><div class="title desktop"><h1>Available jobs</h1></div>${nearby(results.length)}`;
@@ -1455,7 +1534,7 @@ if(j.scrap)return scrapBid(j,q);
 const editing=!!q;
 const showQuoteExtras=editing||desktop?.enabled();
 modal(editing?'Edit quote':'Send quote',`<form class="stack" id="bid" data-id="${j.id}" data-edit="${q?.id||''}"><div class="bidtitle">${thumb(j)}<div><h3>${esc(j.car)}</h3><p>${route(j)}</p>${spanLabel(j)}</div></div>
-<p class="small">${esc(j.type)} · ${showMethod31(j.method)} · ${esc(j.run)}${j.notes?'<br>'+esc(j.notes):''}</p>
+<p class="small">${transportMeta31(j,true)}${j.notes?'<br>'+esc(j.notes):''}</p>
 <label>Your total price<div class="priceinput"><span>£</span><input class="large" name="amount" type="number" inputmode="decimal" min="1" max="99999" step=".01" required value="${q?.price??''}"></div></label>
 ${showQuoteExtras?`<label>Message with your quote (optional)<textarea name="msg" maxlength="500" placeholder="Introduce yourself and suggest a collection date.">${esc(q?.msg??'')}</textarea></label>`:bidMessage('Message with your quote (optional)')}
 ${showQuoteExtras?`<div>${recorderUI(q)}</div>
@@ -1483,7 +1562,7 @@ if(el('post'))updateWindow();
 }
 function updateWindow(){
 const f=el('post'),v=formdata(f);
-if(cd?.enabled())cd.summary(f,v);
+if(cd?.enabled())cd.summary(f,v);else if(!f.dataset.scrap)update31(f);
 el('windowval').textContent=windowText(v);el('until').textContent=(f.dataset.scrap?'Your listing':'Your request')+' stays live through '+day(v.end)+'.';
 }
 function openWindow(){
@@ -1619,6 +1698,7 @@ else if(e.target===el('overlay'))closeModal()
 });
 document.addEventListener('input',e=>{
 const t=e.target;
+choose31(t);
 if(cd?.enabled()&&t.form?.id==='post')cd.summary(t.form,formdata(t.form))
 if(t.form?.id==='post'&&!t.form.dataset.scrap&&['make','model'].includes(t.name))t.dataset.dirty='y';
 if(t.name==='amount'&&el('sellerGets')){
@@ -1636,6 +1716,7 @@ query=t.value;let pos=t.selectionStart;thread=false;voice=false;render(true);el(
 });
 document.addEventListener('change',e=>{
 const t=e.target;
+choose31(t);
 if(cd?.enabled()&&t.form?.id==='post'){cd.summary(t.form,formdata(t.form));remember();return}
 if(t.form?.id==='post'&&!t.form.dataset.scrap&&t.matches('.pick31 input')){
 
@@ -1660,7 +1741,7 @@ if(cd?.enabled()&&t.id==='jobSelect'&&t.value.startsWith('folder:')){
 if(t.id==='jobSelect'){jobFilter=t.value==='0'?0:t.value;thread=false;voice=false;folder='all';query='';return render()}
 if(t.id==='msort'){if(el('nearby'))Object.assign(filter,formdata(el('nearby')));filter.near=filter.near.trim();filter.sort=t.value;render(true)}
 else if(t.form?.id==='filters'||t.form?.id==='nearby'||t.form?.id==='moreFilters'){
-if(t.tagName!=='SELECT')return;
+if(t.tagName!=='SELECT'&&!t.matches('.methodFilter31 input'))return;
 if(el('nearby'))Object.assign(filter,formdata(el('nearby')));Object.assign(filter,formdata(t.form));filter.near=filter.near.trim();
 if(t.form.id==='moreFilters')filterOpen=true;
 render(true)
@@ -1997,7 +2078,7 @@ function adminDetail26(k,id){
  if(k==='settings')return card('Notification preferences',`<form class="stack" id="settings26"><p>Choose which admin emails you’d like to receive.</p>${['New message reports','New support enquiries'].map((s,i)=>`<label class="flex"><input type="checkbox" name="n${i}" ${z.mailPrefs&&!z.mailPrefs['n'+i]?'':'checked'}>${s}</label>`).join('')}<button class="btn primary">Save preferences</button><small>Manage these email alerts at any time.</small></form>`);
  if(k==='job'){
   const j=jobs.find(j=>j.id===id),responses=quotes.filter(q=>q.job===j.id);
-  return card(j.scrap?'Scrap listing':'Transport request',`${thumb(j)}<div><h3>${esc(j.car)}</h3><p>${route(j)}</p></div><div>${line26('Customer',people[j.client])}${line26('Collection',windowText(j))}${line26('Status',jobFlag26(j)[0])}${line26('Condition',esc(j.run))}${line26('Vehicle type',esc(j.type))}${line26('Method',showMethod31(j.method))}${j.scrap?line26('V5C logbook',j.v5==='yes'?'Available':'Unavailable'):''}</div><p>${esc(j.notes)}</p><div><b>${j.scrap?'Purchase offers':'Transport quotes'}</b>${responses.map(q=>line26(people[q.owner]||'Former member',money(q.price)+' · '+(q.closedLabel||(!q.active?'Closed':!isLive(j)?'Listing closed':connection(q)?'In Messages':'Awaiting reply')))).join('')||'<p>No responses yet.</p>'}</div>${j.end>=today&&!j.withdrawn?act26('ask:job:'+id,j.hiddenByAdmin?'Restore listing':'Hide listing',j.hiddenByAdmin?'primary':'danger'):''}`)
+  return card(j.scrap?'Scrap listing':'Transport request',`${thumb(j)}<div><h3>${esc(j.car)}</h3><p>${route(j)}</p></div><div>${line26('Customer',people[j.client])}${line26('Collection',windowText(j))}${line26('Status',jobFlag26(j)[0])}${line26('Condition',esc(j.run))}${line26('Vehicle type',esc(j.type))}${line26('Method',displayMethods31(j))}${j.scrap?line26('V5C logbook',j.v5==='yes'?'Available':'Unavailable'):''}</div><p>${esc(j.notes)}</p><div><b>${j.scrap?'Purchase offers':'Transport quotes'}</b>${responses.map(q=>line26(people[q.owner]||'Former member',money(q.price)+' · '+(q.closedLabel||(!q.active?'Closed':!isLive(j)?'Listing closed':connection(q)?'In Messages':'Awaiting reply')))).join('')||'<p>No responses yet.</p>'}</div>${j.end>=today&&!j.withdrawn?act26('ask:job:'+id,j.hiddenByAdmin?'Restore listing':'Hide listing',j.hiddenByAdmin?'primary':'danger'):''}`)
  }
  if(k==='offer'){
   const q=quotes.find(q=>q.id===id),j=jobOf(q);
@@ -2811,7 +2892,7 @@ function desktopListing(n,scrap=false){
 const cd=window.createCustomerDesktop?.({
  el,esc,act,modal,toast,refresh,send,photoData,render,jump,remember,chooseFile,chatReturn,
  policy:policy26,faq:faq26,contactForm:()=>contact26(true),
- vehicleTypes,methods31,methodMarks31,vehicles31,runs31,why31,fits31,guide31,update31,
+ vehicleTypes,methods31,methodMarks31,vehicles31,runs31,why31,fits31,guide31,update31,methodNames31,methodText31,mark31,
  money,windowText,jobOf,isLive,openJobs,inbox,latest,paused,hasOldQuote,historyFor,voiceClip,
  mapButton,unread,profileReviews26,
  readAll(){for(const q of inbox())if(q.unread&&!paused(q)){q.unread=null;reading[q.id]=q.last}saveSettings()},
