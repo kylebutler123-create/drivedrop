@@ -40,6 +40,10 @@ async function database(){
  for(const role of ['CUSTOMER','TRANSPORTER','ADMIN']){
   await prisma.user.create({data:{email:role.toLowerCase()+'@example.test',name:role+' Test',role,passwordHash:pw,emailVerifiedAt:new Date(),emailVerificationSource:'existing-account',insuranceDeclaredAt:new Date(),insuranceDeclarationVersion:'2026-12-10'}})
  }
+ // Both sign-ups fall on 2 July in London. Their alphabetical order is the reverse of sign-up order.
+ for(const [name,created,restricted] of [['Zara Order','2025-07-02T13:00:00Z',true],['anna Order','2025-07-01T23:45:00Z',false]]){
+  await prisma.user.create({data:{email:name.split(' ')[0]+'@example.test',role:'CUSTOMER',name,passwordHash:pw,createdAt:new Date(created),workRestricted:restricted}})
+ }
  fs.writeFileSync(tmp+'/mail.cjs',`const fs=require('node:fs'),raw=global.fetch;global.fetch=async function(url,opts){
    if(String(url.url||url).startsWith('https://api.resend.com/')){
     console.log('QA email delivery to local outbox')
@@ -165,6 +169,10 @@ async function checkFirstPage(roles){
  for(const account of [roles.c,roles.t,roles.a]){
   const data=await read(account)
   assert.deepEqual(data,await account())
+  for(const member of data.members){
+   if(account===roles.a)assert(Number.isFinite(member.joined))
+   else assert(!('joined' in member))
+  }
  }
  assert.equal((await read(null)).me,null)
  for(const ua of ['iPhone Mobile','Android Mobile']){
@@ -540,11 +548,46 @@ async function ui(roles){
     }
     if(role==='a'){
      await nav('z:users')
+     const order=page.locator('#sortBy26'),search=page.locator('#search26'),filter=page.locator('#filter26')
+     const names=()=>page.locator('#results26 .grow b').allTextContents()
+     const alphabetical=await names()
+     assert.deepEqual(alphabetical,[...alphabetical].sort(new Intl.Collator('en-GB',{numeric:true,sensitivity:'base'}).compare))
+     assert(alphabetical.includes(phone?'Example Logistics':'Example Transport'))
+     assert.equal(await order.locator('b').innerText(),'Name A–Z')
+     await filter.selectOption('Customer')
+     await search.fill('ORDER')
+     assert.deepEqual(await names(),['anna Order','Zara Order'])
+     assert.deepEqual(await page.locator('#results26 time').allTextContents(),['Joined 2 Jul 2025','Joined 2 Jul 2025'])
+     await order.click()
+     await page.getByRole('menuitemradio',{name:'Newest first'}).click()
+     assert.deepEqual(await names(),['Zara Order','anna Order'])
+     assert.equal(await search.inputValue(),'ORDER')
+     assert.equal(await filter.inputValue(),'Customer')
+     await filter.selectOption('Restricted')
+     assert.deepEqual(await names(),['Zara Order'])
+     await filter.selectOption('Transporter')
+     await page.getByText('No matching results.',{exact:true}).waitFor()
+     await search.fill('')
+     await filter.selectOption('All')
+     const times=await page.locator('#results26 time').evaluateAll(nodes=>nodes.map(t=>Date.parse(t.dateTime)))
+     assert.equal(times.length,alphabetical.length)
+     assert.deepEqual(times,[...times].sort((a,b)=>b-a))
+     await order.press('ArrowDown')
+     await page.keyboard.press('Escape')
+     assert.equal(await order.getAttribute('aria-expanded'),'false')
+     await order.press('ArrowDown')
+     await page.keyboard.press('Enter')
+     assert.deepEqual(await names(),alphabetical)
+     await inspect('admin user order')
+     console.log('QA PASS admin A-Z, newest first, same-day sign-ups, UK join dates, filters and keyboard',width)
      await page.locator('[data-a^="z:person:"]:visible').filter({hasText:'Transporter'}).first().click()
      await page.getByText('transporter@example.test',{exact:true}).waitFor()
      await page.getByText('07700900000',{exact:true}).waitFor()
      await click('close')
-     for(const k of ['requests','support','centre'])await nav('z:'+k)
+     for(const k of ['requests','support','centre']){
+      await nav('z:'+k)
+      assert.equal(await order.count(),0)
+     }
     }
     if(role==='c'||role==='t'){
      step='refresh'

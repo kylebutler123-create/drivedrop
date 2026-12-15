@@ -1576,6 +1576,7 @@ function go26(page){
  if(['customer','transporter','centre','start'].includes(page))z.history=[];
  else if(page!==z.page)z.history.push([z.area,z.page,el('scroll').scrollTop,z.filter,z.q]);
  z.q='';z.filter='All';z.page=page;
+ if(page==='users')z.userOrder='name';
  if(page==='customer'||page==='transporter')return me?enter():showAccess(page==='customer'?'customer':'driver',true);
  if(!pub26[page]&&me?.role!=='ADMIN')return go26('start');z.area=pub26[page]?'web':'admin';render()
 }
@@ -1587,7 +1588,11 @@ function paint26(keep){
  const sy=keep?el('scroll').scrollTop:0;closeModal();el('toast').hidden=true;topBar();
  el('aside26').innerHTML='';el('foot').innerHTML='';el('heading').innerHTML='';
  el('main').className=admin26()?'adminBody26':'webBody26';
- if(admin26()){adminNav26();el('main').innerHTML=`<div class="adminWrap26">${adminPage26()}</div>`}
+ if(admin26()){
+  adminNav26();
+  el('main').innerHTML=`<div class="adminWrap26">${adminPage26()}</div>`;
+  if(z.page==='users')bindUserOrder26();
+ }
  else {publicNav26();el('main').innerHTML=publicPage26()+publicFooter26()}
  el('scroll').scrollTop=sy;paintMaps()
 }
@@ -1619,15 +1624,77 @@ function dashboard26(){
 }
 const key26=s=>String(s).trim().toLowerCase();
 const match26=(v,f=[])=>key26(v).includes(key26(z.q))&&(z.filter==='All'||f.includes(z.filter));
+const userNames26=new Intl.Collator('en-GB',{sensitivity:'base',numeric:true});
+const joinedDate26=new Intl.DateTimeFormat('en-GB',{day:'numeric',month:'short',year:'numeric',timeZone:'Europe/London'});
+function compareUsers26(a,b){
+ const left=members[a],right=members[b];
+ if(z.userOrder==='new'){
+  const difference=(right.joined??-1)-(left.joined??-1);
+  if(difference)return difference;
+ }
+ return userNames26.compare(left.name.trim(),right.name.trim())||a.localeCompare(b);
+}
+function joined26(timestamp){
+ if(!Number.isFinite(timestamp))return '<span></span>';
+ return `<time datetime="${new Date(timestamp).toISOString()}">Joined ${joinedDate26.format(timestamp)}</time>`;
+}
+function userOrder26(){
+ const labels={name:'Name A–Z',new:'Newest first'};
+ const glyph=path=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${path}"/></svg>`;
+ const choices=Object.entries(labels).map(([key,label])=>
+  `<button type="button" role="menuitemradio" aria-checked="${key===z.userOrder}" tabindex="-1" data-order="${key}">${label}${glyph('m5 12 4.6 4.6L19 7.2')}</button>`).join('');
+ return `<div id="userSort26">
+  <button type="button" id="sortBy26" aria-controls="sortList26" aria-haspopup="menu" aria-expanded="false">${glyph('M8 4v16m-3.7-3.7L8 20l3.7-3.7M16 20V4m-3.7 3.7L16 4l3.7 3.7')}<span>Sort by</span> <b>${labels[z.userOrder]}</b>${glyph('m6 9 6 6 6-6')}</button>
+  <div id="sortList26" role="menu" aria-label="Sort users" hidden>${choices}</div>
+ </div>`;
+}
+function bindUserOrder26(){
+ const box=el('userSort26'),trigger=el('sortBy26'),list=el('sortList26');
+ const choices=[...list.querySelectorAll('button')];
+ function toggle(open,focus){
+  list.hidden=!open;
+  trigger.setAttribute('aria-expanded',String(open));
+  if(open)(focus||list.querySelector('[aria-checked="true"]')).focus({preventScroll:true});
+ }
+ trigger.onclick=()=>toggle(list.hidden);
+ trigger.onkeydown=e=>{
+  if(e.key==='ArrowDown'||e.key==='ArrowUp'){
+   e.preventDefault();toggle(true,e.key==='ArrowDown'?choices[0]:choices.at(-1));
+  }
+ };
+ list.onkeydown=e=>{
+  const i=choices.indexOf(document.activeElement),n=choices.length;
+  const indices={Home:0,End:n-1,ArrowDown:(i+1)%n,ArrowUp:(i+n-1)%n};
+  if(e.key==='Escape'){e.preventDefault();toggle(false);trigger.focus()}
+  else if(Object.hasOwn(indices,e.key)){e.preventDefault();choices[indices[e.key]].focus()}
+ };
+ for(const item of choices)item.onclick=()=>{
+  z.userOrder=item.dataset.order;
+  for(const button of choices)button.setAttribute('aria-checked',String(button===item));
+  trigger.querySelector('b').textContent=item.textContent.trim();
+  toggle(false);
+  el('results26').innerHTML=results26();
+  trigger.focus({preventScroll:true});
+ };
+ box.onfocusout=e=>{if(e.relatedTarget&&!box.contains(e.relatedTarget))toggle(false)};
+}
+document.addEventListener('pointerdown',e=>{
+ if(z.page==='users'&&!e.target.closest('#userSort26')&&el('sortBy26')?.getAttribute('aria-expanded')==='true'){
+  el('sortBy26').setAttribute('aria-expanded','false');
+  el('sortList26').hidden=true;
+ }
+});
 function results26(){
  const p=z.page;let out='';
  const add=(action,ico,title,info,state,colour)=>{if(match26(title+' '+info,[state]))out+=queue26(action,ico,esc(title),esc(info),colour,flag26(state,colour))};
  if(p==='requests')return jobList26(jobs.filter(j=>match26([j.car,j.from,j.to].join(' '),[j.scrap?'Scrap':'Transport',jobFlag26(j)[0],isLive(j)?(j.scrap?'Live scrap':'Live transport'):''])));
  if(p==='users'||p==='drivers'){
-  for(const id of z.existing){
+  const ids=p==='users'?[...z.existing].sort(compareUsers26):z.existing;
+  for(const id of ids){
    const c=members[id]?.role==='CUSTOMER',f=z.restricted[id]?'Restricted':c?'Active':members[id]?.declared?'Can quote':'Declaration required';
-   if(c&&p==='drivers'||!match26(people[id],[c?'Customer':'Transporter',f]))continue;
-   out+=queue26('person:'+id,'@'+id,people[id],(c?'Customer':'Transporter')+(members[id]?.verified?' · Email verified':' · Email unverified')+(!c&&members[id]?.declared?' · Declaration on file':''),'blue',flag26(f,z.restricted[id]?'red':f==='Declaration required'?'orange':'green'))
+   if(c&&p==='drivers'||!match26(p==='users'?members[id].name:people[id],[c?'Customer':'Transporter',f]))continue;
+   const joined=p==='users'?joined26(members[id].joined):'';
+   out+=queue26('person:'+id,'@'+id,people[id],(c?'Customer':'Transporter')+(members[id]?.verified?' · Email verified':' · Email unverified')+(!c&&members[id]?.declared?' · Declaration on file':''),'blue',joined+flag26(f,z.restricted[id]?'red':f==='Declaration required'?'orange':'green'))
   }
  }else if(p==='offers'){
   for(const q of liveQ26().sort((a,b)=>b.last-a.last)){
@@ -1657,7 +1724,14 @@ function adminPage26(){
  support:['Handle enquiries about accounts, safety and arrangements between members.',['Open','Resolved']]
  }[p];
  const h=rows26.find(x=>x[0]===p)[2];
- return summary26(h,d)+`<div class="tools26"><label>${ic('search')}<input id="search26" placeholder="Search ${h.toLowerCase()}" aria-label="Search results" value="${esc(z.q)}" autocomplete="off"></label><select id="filter26" aria-label="Filter results">${options(['All',...c],z.filter)}</select></div><section class="block26" id="results26">${results26()}</section>`
+ const users=p==='users';
+ const placeholder=users?'Search by name or business':'Search '+h.toLowerCase();
+ const filters=users?`<option value="All" ${z.filter==='All'?'selected':''}>All users</option>${options(c,z.filter)}`:options(['All',...c],z.filter);
+ return summary26(h,d)+`<div class="tools26${users?' userTools26':''}">
+  <label>${ic('search')}<input id="search26" placeholder="${placeholder}" aria-label="${users?'Search users':'Search results'}" value="${esc(z.q)}" autocomplete="off"></label>
+  <select id="filter26" aria-label="Filter results">${filters}</select>
+  ${users?userOrder26():''}
+ </div><section class="block26${users?' userList26':''}" id="results26">${results26()}</section>`
 }
 
 function profileReviews26(id){return directory[id][2].filter((_,i)=>!z.hiddenReviews.has(id+i))}
