@@ -62,7 +62,7 @@ export async function snapshot(u:User|null){
   }
  }
  const [members,reviews,legacy]=await Promise.all([
-  prisma.user.findMany({where:{accountStatus:'ACTIVE',...(!admin?{id:{in:[...ids]}}:{})},select:member}),
+  prisma.user.findMany({where:{accountStatus:'ACTIVE',...(!admin?{id:{in:[...ids]}}:{})},select:{...member,createdAt:admin}}),
   prisma.review.findMany({where:admin?{}:{transporterId:{in:[...ids]},moderationStatus:'VISIBLE'},select:{id:true,rating:true,body:true,transporterId:true,moderationStatus:true,createdAt:true,booking:{select:{job:{select:{vehicleMake:true,vehicleModel:true}}}},customer:{select:{name:true}}},orderBy:{createdAt:'desc'}}),
   u.role==='TRANSPORTER'?prisma.transporterVerification.findUnique({where:{transporterId:uid},select:{
    phone:true,businessName:true,companyNumber:true,businessAddress:true,yearsOperating:true,website:true,profileImagePath:true,truckPhotoPath:true
@@ -82,7 +82,7 @@ export async function snapshot(u:User|null){
    const profilePhotos=m.role==='TRANSPORTER'&&(m.id===uid||customer)?{
     logo:p.logoId===null?null:media(p.logoId)||profileImageUrl(old?.profileImagePath),truck:p.truckId===null?null:media(p.truckId)||profileImageUrl(old?.truckPhotoPath)
    }:{}
-   return {...profilePhotos,id:m.id,role:m.role,restricted:m.workRestricted,declared:hasDeclaration(m),verified:!!m.emailVerifiedAt,version:m.insuranceDeclarationVersion,
+   return {...profilePhotos,...(admin?{joined:m.createdAt.getTime()}:{}),id:m.id,role:m.role,restricted:m.workRestricted,declared:hasDeclaration(m),verified:!!m.emailVerifiedAt,version:m.insuranceDeclarationVersion,
     name:m.role==='TRANSPORTER'?(p.business||old?.businessName||m.name):m.name,photo:p.imageId===null?null:media(p.imageId)||profileImageUrl(old?.transporterPhotoPath),town:p.town||'',bio:p.bio||''}
   }),reviews:reviews.map(r=>({id:r.id,owner:r.transporterId,visible:r.moderationStatus==='VISIBLE',row:[r.customer.name.split(' ')[0],r.booking.job.vehicleMake+' '+r.booking.job.vehicleModel,dateKey(r.createdAt),r.rating,r.body||'']})),
   blocks:blocks.filter(b=>ids.has(b.blockerId)&&ids.has(b.blockedId)).map(b=>[b.blockerId,b.blockedId]),
