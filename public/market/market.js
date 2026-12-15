@@ -2368,7 +2368,6 @@ function hydrate(s){
  me=s.me
  if(!me)return
  user=me.id
- try{noticeDismissed=localStorage.getItem('market-notice-'+user)==='1'}catch{}
  details64[user]=me
  members=Object.fromEntries(s.members.map(m=>[m.id,m]))
  people=Object.fromEntries(s.members.map(m=>[m.id,esc(m.name)]))
@@ -2481,9 +2480,6 @@ function afterRender(){
    navigating=false
    desktop?.rememberPage()
    cd?.rememberPage()
- }
- if(me?.carried&&me.role!=='ADMIN'&&z.area==='app'&&['jobs','home','mine','quotes'].includes(mode)&&!noticeDismissed&&!el('changeNotice')){
-  el('main').insertAdjacentHTML('afterbegin',`<div id="changeNotice" class="block26 prose26"><strong>MoveAMotor is now free to use</strong><p>From 14 December, arrange payment directly with the other party. MoveAMotor no longer takes payment or provides checkout protection. Your existing requests and quotes keep their original dates and prices.</p><div class="flex">${text26('terms','Terms')}${text26('privacy','Privacy')}${btn('dismissNotice','Got it','btn slim')}</div></div>`)
  }
  if(me&&z.area==='app'&&mode==='inbox'){
   const q=quotes.find(x=>x.id===focusId)
@@ -2832,7 +2828,6 @@ function liveClick(k,id,q,j,b){
  if(k==='imageD'){if(id==='avatar')mobilePhotoPicker();else chooseFile('newPhoto',id);return true}
  if(k==='manageD'){modal('Business and declaration','<div class="stack">'+btn('editD','Edit business details','btn','officeD')+btn('profilepane:insurance','Insurance declaration','btn','shield')+'</div>');return true}
  if(k==='supportD'){modal('Help & support','<div class="stack">'+btn('z:help','Help & support','btn','help')+btn('z:tickets','My support enquiries','btn','ticket')+btn('z:contact','Contact us','btn','mail')+'</div>');return true}
- if(k==='dismissNotice'){noticeDismissed=true;el('changeNotice')?.remove();try{localStorage.setItem('market-notice-'+user,'1')}catch{}return true}
  if(k==='finishJoin'){enter(nextMode);return true}
  if(k==='resend'){act(issue);return true}
  if(k==='logout'){act(()=>signOut(b));return true}
@@ -2963,7 +2958,7 @@ const cd=window.createCustomerDesktop?.({
  image:scrap=>scrap?scrapImage:photo,
  removeImage(scrap){remember();if(scrap){scrapImage='';scrapPic='blank'}else photo='';render(true)},
 })
-let navigating=true,noticeDismissed=false
+let navigating=true
 window.addEventListener('popstate',()=>{navigating=true;remember();routeIn()})
 window.addEventListener('pagehide',()=>{bidNote?.dispose();clearRecord()})
 window.addEventListener('pageshow',e=>{if(e.persisted)location.reload()})

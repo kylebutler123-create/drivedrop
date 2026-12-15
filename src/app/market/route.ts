@@ -50,7 +50,7 @@ export async function GET(request:Request){
  ${customerAssets?'<link rel="stylesheet" media="(min-width:1024px)" href="/market/customer-desktop.css?v=1215m"><script defer src="/market/customer-desktop.js?v=1215ads1"></script>':''}
  ${!mobileClient?'<link rel="stylesheet" media="(min-width:1024px)" href="/market/account-desktop.css?v=1215f">':''}
  <style>html.opening #stage{visibility:hidden}html.opening body{background:#f5f7fb}</style><script>document.documentElement.classList.add("opening")</script>
- <script defer blocking="render" src="/market/market.js?v=1215ads1" onerror="document.documentElement.classList.remove('opening');document.addEventListener('DOMContentLoaded',function(){if(!document.querySelector('.publicIntro'))document.getElementById('main').textContent='Unable to open MoveAMotor. Please refresh the page.'})"></script>
+ <script defer blocking="render" src="/market/market.js?v=1215notice1" onerror="document.documentElement.classList.remove('opening');document.addEventListener('DOMContentLoaded',function(){if(!document.querySelector('.publicIntro'))document.getElementById('main').textContent='Unable to open MoveAMotor. Please refresh the page.'})"></script>
  </head><body>
 <div id="stage"><div id="site"><aside id="aside26"></aside><header id="heading"></header><div id="scroll"><main id="main">${page?publicIntro(page):'<noscript>'+panel+'</noscript>'}</main></div><nav id="foot" aria-label="Mobile navigation"></nav><div id="overlay" hidden><div id="dialog" role="dialog" aria-modal="true" aria-labelledby="dtitle"></div></div><div id="toast" role="status" hidden></div></div></div>
 <script type="application/json" id="publicInfo">${publicInfo}</script>
