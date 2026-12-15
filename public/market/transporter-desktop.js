@@ -192,7 +192,7 @@ function support(){
 }
 function policy(){
  const [title,sub,parts]=app.policy[page]
- return pageTitle(e(sub),btn('overview','Back to account'),e(title))+`<section class="card pad">${parts.map(([title,...body])=>qa(title,body)).join('')}</section>`
+ return pageTitle(e(sub),btn('overview','Back to account'),e(title))+`<section class="card pad">${page==='privacy'&&window.MoveAMotorAds?'<button type="button" class="btn" data-ad-preferences>Ad cookie settings</button>':''}${parts.map(([title,...body])=>qa(title,body)).join('')}</section>`
 }
 const views={overview,personal,business,photos,insurance,reviews:ratings,alerts,security,support,public:publicProfile,terms:policy,privacy:policy}
 function reset(k='overview'){

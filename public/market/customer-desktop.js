@@ -201,7 +201,7 @@ function support(){
 }
 function policy(){
  const [title,sub,parts]=app.policy[page]
- return pageTitle(e(sub),btn('overview','Back to account'),e(title))+`<section class="card pad">${parts.map(([title,...body])=>qa(title,body)).join('')}</section>`
+ return pageTitle(e(sub),btn('overview','Back to account'),e(title))+`<section class="card pad">${page==='privacy'&&window.MoveAMotorAds?'<button type="button" class="btn" data-ad-preferences>Ad cookie settings</button>':''}${parts.map(([title,...body])=>qa(title,body)).join('')}</section>`
 }
 const control=(key,title,value,hint)=>field(key,title,value||'',`required maxlength="${key==='model'?55:key==='make'?50:75}" placeholder="${e(hint)}"`)
 const yesNo=(key,title,value,yes,no)=>`<label class="field">${title}<span class="select"><select name="${key}" required>

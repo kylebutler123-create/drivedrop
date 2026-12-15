@@ -80,6 +80,7 @@ export function publicHead(path:PublicPage|null){
  const title=escapeText(page.title),desc=escapeText(page.description),url=path?SITE_URL+(path==='/'?'':path):''
  return `<title>${title}</title><meta name="description" content="${desc}">
  <meta name="robots" content="${path&&isProductionSite()?'index,follow,max-image-preview:large':'noindex,nofollow'}">
+ ${isProductionSite()?'<script defer src="/market/ad-measurement.js?v=1215a"></script>':''}
  <meta name="google-site-verification" content="${siteMetadata.verification?.google}">
  ${url?'<link rel="canonical" href="'+url+'"><meta property="og:url" content="'+url+'">':''}
  <meta property="og:title" content="${title}"><meta property="og:description" content="${desc}">

@@ -1813,7 +1813,7 @@ privacy:['Privacy Policy','How MoveAMotor uses information when you request quot
 ['Purposes and lawful bases','We use information needed to provide the account, matching, quote and messaging features you request under our contract with you. This includes service notices and alerts you choose. We use proportionate security logs, reports and support records for our legitimate interests in preventing misuse, answering complaints and protecting members, balanced against your rights.','We also process records to meet legal obligations. Where consent is the basis for an optional feature, you may withdraw it for future use. We do not use private messages or uploads for advertising under these terms.'],
 ['Providers and transfers','We use hosting, storage, authentication, email, mapping and security services to operate the marketplace. Access is limited to what is necessary. We may disclose information when required by law or necessary to protect legal rights. Where data is transferred outside the UK, applicable safeguards or an adequacy decision are required. Contact us for details of any safeguards.'],
 ['Retention and account deletion','We keep account data while needed to provide the account. A listing leaves search when it expires or is removed. Deleting a conversation removes it from your inbox, not necessarily the other participant’s copy. Reports, messages and security records may be retained as necessary to investigate abuse, resolve disputes, defend claims or comply with law.','Request deletion under Account or contact support if you cannot sign in. We remove or anonymise data we no longer need. Limited records from earlier bookings, verification checks or transactions may still be needed for legal, accounting and complaint obligations. Access is restricted.'],
-['Security and cookies','We use technical and organisational safeguards to limit unauthorised access. Protect your login and report suspicious access. Essential cookies and similar storage support sessions, security and preferences. We will explain optional technologies and ask for consent where required before using them.'],
+['Security and cookies','We use technical and organisational safeguards to limit unauthorised access. Protect your login and report suspicious access. Essential cookies and similar storage support sessions, security and preferences. You can change your optional website cookie choice under Ad cookie settings on this page.','If you allow Google Ads measurement, Google can use advertising cookies and similar storage to link an ad click to a completed customer or transporter registration, transport request or scrap listing. Google receives online identifiers, browser and device information, your IP address and the type of action. We do not include your contact details, messages or vehicle details in these events. We disable personalised advertising for this tag.','We remember your cookie choice in this browser for 180 days. Google click cookies can last up to 90 days. You can decline or withdraw permission here at any time without losing access to the service. Withdrawal stops future measurement in this browser.'],
 ['Your rights and complaints','Depending on the circumstances you can ask for access, correction, erasure, restriction or portability and object to certain uses. You can withdraw consent without affecting previous lawful use. We may need to verify your identity to protect your information.','Contact support@moveamotor.co.uk to exercise your rights or complain. You can also complain to the Information Commissioner’s Office at ico.org.uk. We will explain material changes to this notice and update the date when they apply.']
 ]]};
 const faq26=[
@@ -2227,7 +2227,7 @@ const anchors26=()=>`<div class="refs26"><b>Official guidance</b><a href="https:
 function legal26(k){
  const [title,sub,sections]=policy26[k],terms=k==='terms';
  const tabs=`<div class="docnav26">${btn('z:terms','Terms & Conditions',terms?'selected26':'')}${btn('z:privacy','Privacy Policy',terms?'':'selected26')}</div>`;
- return `<div class="paper26"><div class="docTop26">${back26()}<div class="spread"><span class="cap26">MoveAMotor legal</span>${flag26('Effective 14 December 2026','orange')}</div><h1>${title}</h1><p>${sub}</p>${tabs}</div>
+ return `<div class="paper26"><div class="docTop26">${back26()}<div class="spread"><span class="cap26">MoveAMotor legal</span>${flag26(terms?'Effective 14 December 2026':'Effective 15 December 2026','orange')}</div><h1>${title}</h1><p>${sub}</p>${tabs}${!terms&&window.MoveAMotorAds?'<button type="button" class="btn slim" data-ad-preferences>Ad cookie settings</button>':''}</div>
  <div class="docGrid26"><aside><h3>On this page</h3>${sections.map(([name],i)=>btn('z:read:'+i,`<span>${i+1}</span>${name}`,'index26')).join('')}</aside>
  <div class="article26"><div class="key26">${mark26(terms?'ok':'shield','green')}<div><h2>${terms?'Free for customers and transporters':'Your information'}</h2><p>${terms?'No subscriptions, commission or cancellation fines. You agree the price and pay each other directly. MoveAMotor never handles the money.':'We use your details to connect you with other members, manage your account and investigate reports. There is no payment account to set up.'}</p></div></div>
  <div class="spread summary26"><b>${terms?'Marketplace terms':'Privacy notice'}</b>${btn('z:expand','Expand all','link26')}</div>${sections.map(([name,...copy],i)=>`<details class="clause26" id="section26-${i}" ${i===(terms?1:0)?'open':''}><summary><span>${i+1}.</span>${name}${ic('down')}</summary><div>${copy.map(v=>'<p>'+v+'</p>').join('')}${terms&&i===6?anchors26():!terms&&i===8?'<a href="https://ico.org.uk/make-a-complaint/" target="_blank" rel="noopener noreferrer">Contact the ICO</a>':''}</div></details>`).join('')}
@@ -2708,6 +2708,7 @@ async function submitLive(f,d){
  }
  if(f.id==='codeForm'){
   const result=await send('verify',{code:d.code,email:signup.email,challenge:signup.challenge})
+  if(result.verified && pendingJoin)window.MoveAMotorAds?.complete(pendingJoin.role)
   pendingJoin=null
   if(!result.signedIn){showAccess(signup.role,true);return toast('Verified. Sign in to continue.')}
   signup.passed=true;await refresh();return jump('verified')
@@ -2756,7 +2757,8 @@ async function submitLive(f,d){
   if(f.dataset.combined&&el('vehicle56').hidden)return expand56(true)
   if(!scrap&&!fits31(d))throw Error('Check the vehicle, running condition and transport type.')
   if(!d.date||!d.end||d.end<d.date||d.date<today)return openWindow()
-  await send('post',{...d,scrap,image:scrap?scrapImage:photo})
+  const posted=await send('post',{...d,scrap,image:scrap?scrapImage:photo})
+  if(posted.ok)window.MoveAMotorAds?.complete(scrap?'scrap':'transport')
   if(scrap){scrapImage='';scrapPic='blank';scrapDraft=null}
   else{photo='';draft=null;vehicleOpen56=false}
   await refresh()
