@@ -37,7 +37,7 @@ const icons={
  note:'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0ZM12 11v5m0-9h.01'
 }
 const ic=(n,c='')=>n?`<svg class="i ${c}" aria-hidden="true" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="${icons[n]}"/></svg>`:''
-const direct={notifications:'alerts',jobs:'jobs',quotes:'quotes',messages:'inbox',scrap:'scrap',overview:'account',signout:'profilepane:signout',delete:'profilepane:delete',email:'profilepane:email',password:'profilepane:password',close:'close'}
+const direct={clear:'clear',notifications:'alerts',jobs:'jobs',quotes:'quotes',messages:'inbox',scrap:'scrap',overview:'account',signout:'profilepane:signout',delete:'profilepane:delete',email:'profilepane:email',password:'profilepane:password',close:'close'}
 const action=k=>direct[k]||'td:'+k
 function btn(a,t,c='btn',i='',label=''){return `<button type="button" data-a="${action(a)}" class="${c}" ${label?`aria-label="${e(label)}" title="${e(label)}"`:''}>${ic(i)}${t}</button>`}
 const icon=(a,i,l,c='square')=>btn(a,'',c,i,l), tag=(t,i='',cl='')=>`<span class="tag ${cl}">${ic(i)}${t}</span>`,status=(t,a='')=>a?btn(a,t,'status','ok'):`<span class="status">${ic('ok')}${t}</span>`,
