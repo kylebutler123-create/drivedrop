@@ -42,6 +42,10 @@ export const publicPages = {
     title: 'Help with Transport Quotes, Scrap Offers & Jobs | MoveAMotor',
     description: 'Find answers about collection dates, transport options, scrap offers and direct payments. Learn what happens to messages when a request expires.',
   },
+  '/advertise': {
+    title: 'Advertise with MoveAMotor | UK Vehicle Transport',
+    description: 'Reach UK vehicle owners, transporters and scrap buyers. Compare advertising placements and monthly guide prices, then send an enquiry to MoveAMotor.',
+  },
   '/contact': {
     title: 'Contact MoveAMotor | Customer & Transporter Support',
     description: 'Contact the MoveAMotor team about your account, a vehicle transport quote, a scrap offer or a problem with a listing or message.',

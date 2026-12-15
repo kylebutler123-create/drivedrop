@@ -1,3 +1,4 @@
+import {savePlacement} from './market-advertising'
 import {Prisma,type User} from '@prisma/client'
 import {z} from 'zod'
 import {prisma} from './prisma'
@@ -76,6 +77,11 @@ async function run(tx:Tx,account:User,d:any):Promise<{reply?:{to:string,subject:
  const u=await tx.user.findUniqueOrThrow({where:{id:uid,accountStatus:'ACTIVE'}})
  const c=u.role==='CUSTOMER',t=u.role==='TRANSPORTER',a=d.action
  if(a==='moderate')return moderate(tx,u,d)
+ if(a==='placement'){
+  ensure(u.role==='ADMIN')
+  await savePlacement(tx,uid,d,todayUK())
+  return {}
+ }
  if(a==='settings'){
   const parsed=settings.parse(d.settings)
   await tx.marketInbox.upsert({where:{owner:uid},create:{owner:uid,settings:parsed},update:{settings:parsed}})
