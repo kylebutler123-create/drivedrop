@@ -43,7 +43,7 @@ export async function GET(request:Request){
  <link rel="preload" as="image" href="/market/logo.svg"${mobileHome?' media="(min-width:1024px)"':''}>
  ${mobileHome?'<link rel="preload" as="image" href="/market/mobileLogo.svg" media="(max-width:1023px)"><link rel="preload" as="image" href="/market/seaside.webp" media="(max-width:1023px)">':''}
  ${mobileQuote?'<link rel="preload" as="image" href="/market/intro.webp" media="(max-width:760px)">':''}
- <link rel="stylesheet" href="/market/market.css?v=1215j">
+ <link rel="stylesheet" href="/market/market.css?v=1215k">
  ${transporterAssets||customerAssets?'<script defer src="/market/account-desktop.js?v=1215e"></script>':''}
  ${transporterAssets?'<link rel="stylesheet" media="(min-width:1024px)" href="/market/transporter-desktop.css?v=1215a"><script defer src="/market/transporter-desktop.js?v=1215e"></script>':''}
  ${customerAssets?'<link rel="stylesheet" media="(min-width:1024px)" href="/market/customer-desktop.css?v=1215c"><script defer src="/market/customer-desktop.js?v=1215e"></script>':''}
