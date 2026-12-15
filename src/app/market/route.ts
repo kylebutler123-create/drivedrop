@@ -52,7 +52,7 @@ export async function GET(request:Request){
  <meta property="og:image" content="https://moveamotor.co.uk/mobile-app/icon-512.png">
  ${entry==='/'?'<script type="application/ld+json">'+JSON.stringify(homeStructuredData)+'</script>':''}
  <style>html.opening #stage{visibility:hidden}html.opening body{background:#f5f7fb}</style><script>document.documentElement.classList.add("opening")</script>
- <script defer blocking="render" src="/market/market.js?v=1215g" onerror="document.documentElement.classList.remove('opening');document.addEventListener('DOMContentLoaded',function(){document.getElementById('main').textContent='Unable to open MoveAMotor. Please refresh the page.'})"></script>
+ <script defer blocking="render" src="/market/market.js?v=1215h" onerror="document.documentElement.classList.remove('opening');document.addEventListener('DOMContentLoaded',function(){document.getElementById('main').textContent='Unable to open MoveAMotor. Please refresh the page.'})"></script>
  </head><body>
 <div id="stage"><div id="site"><aside id="aside26"></aside><header id="heading"></header><div id="scroll"><main id="main"><noscript>${panel}</noscript></main></div><nav id="foot" aria-label="Mobile navigation"></nav><div id="overlay" hidden><div id="dialog" role="dialog" aria-modal="true" aria-labelledby="dtitle"></div></div><div id="toast" role="status" hidden></div></div></div>
 ${state?'<script type="application/json" id="initialMarket">'+state.json+'</script>':''}

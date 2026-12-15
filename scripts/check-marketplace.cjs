@@ -559,11 +559,32 @@ async function ui(roles){
      await page.keyboard.press('Escape')
      await page.locator('[data-a^="bid:"]:visible').first().click()
      await inspect('send quote')
-     if(!phone)await checkLabel('#bid .btn.primary')
+     const bidForm=page.locator('#bid')
+     assert.equal(await bidForm.locator('[data-a=record], #recordClip, .notice').count(),phone?0:3)
+     assert.equal((await bidForm.innerText()).includes('Your quote goes to the customer'),!phone)
+     assert(await bidForm.locator('[name=amount][required]').isVisible())
+     assert(await bidForm.locator('textarea[name=msg]:not([required])').isVisible())
+     if(phone)assert(await bidForm.locator('label:has(textarea) + .btn.primary').isVisible())
+     else await checkLabel('#bid .btn.primary')
      await page.locator('#bid .mapTap').click()
      await page.locator('.routeDialog button').click()
-     assert(await page.locator('#bid').isVisible())
-     await click('close')
+     assert(await bidForm.isVisible())
+     if(phone){
+      step='submit compact quote'
+      const job=await bidForm.getAttribute('data-id')
+      const msg=width===390?'Available this afternoon':''
+      await bidForm.locator('[name=amount]').fill('145.50')
+      if(msg)await bidForm.locator('[name=msg]').fill(msg)
+      await bidForm.locator('.btn.primary').click()
+      await page.locator('.quoteItem .money').filter({hasText:'£145.50'}).first().waitFor()
+      const sent=(await active()).quotes.find(q=>q.job===job&&q.active)
+      assert(sent&&sent.price===145.50&&sent.msg===msg&&sent.voice===null)
+      await click('editQuote:'+sent.id)
+      assert(await bidForm.locator('[data-a=record]').isVisible())
+      await click('close')
+      await active({action:'withdrawBid',id:sent.id})
+     }else await click('close')
+     console.log('QA PASS transport quote form',width)
      await nav('quotes')
      if(!phone){
       await click('td:tab:2')
@@ -573,8 +594,14 @@ async function ui(roles){
       await click('td:tab:0')
      }
      await nav('inbox')
-     if(width>760){
-      await page.locator('.mailrows [data-a^="open:"]:visible').first().click()
+     await page.locator('.mailrows [data-a^="open:"]:visible').first().click()
+     if(phone){
+      const voice=page.locator('#reply [data-a=voice]')
+      await voice.waitFor()
+      assert(await voice.isEnabled())
+      await click('back')
+      console.log('QA PASS Messages voice note control',width)
+     }else{
       for(const k of ['#heading','.mailpanel','.talkpane','.replybox'])assert(await page.locator(k).first().isVisible(),k)
       await page.locator('.talkhead .tdStar').click()
       await page.locator('.talkhead .tdStar.saved').waitFor()
