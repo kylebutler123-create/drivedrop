@@ -296,6 +296,11 @@ async function ui(roles){
      await page.locator('[data-a="account"]:visible').first().waitFor()
     }
     if(role==='c'){
+     if(phone){
+      await page.setViewportSize({width:1120,height:520})
+      assert.equal(await page.locator('#site.cd,.cdRoot').count(),0)
+      await page.setViewportSize({width,height:850})
+     }
      if(!phone){
       await page.locator('.dashboard .welcome').waitFor()
       for(const w of [1023,1024,1120,1280,1440]){
@@ -304,6 +309,22 @@ async function ui(roles){
        else await page.locator('.dashboard .welcome').waitFor()
        await inspect('customer dashboard '+w)
       }
+      await nav('cd:menu')
+      await nav('cd:notifications')
+      await nav('account')
+      await nav('cd:personal')
+      await nav('cd:portrait')
+      await page.locator('#cdPortrait').setInputFiles(path.resolve('public/market/vehicle1.webp'))
+      await page.locator('#cdSavePortrait').click()
+      await page.locator('.personal .avatar img').waitFor()
+      await click('cd:portrait')
+      await click('cd:removePortrait')
+      await page.locator('#overlay').waitFor({state:'hidden'})
+      assert.equal((await active()).me.portrait,null)
+      await nav('cd:support')
+      await click('cd:contact')
+      await page.locator('#contact26').waitFor()
+      await click('close')
       await nav('mine')
       const colour=async selector=>page.locator(selector).first().evaluate(el=>getComputedStyle(el).backgroundColor)
       assert.equal(await colour('.pagetitle [data-a=post]'),'rgb(255, 100, 20)')
@@ -318,6 +339,16 @@ async function ui(roles){
        await page.locator('.publicgrid').waitFor()
        await nav('cd:return')
        await page.locator('.compareGrid').waitFor()
+       await page.locator('.offer .navy').first().click()
+       await page.locator('.talkpane #compose').waitFor()
+       assert.equal(await page.locator('.threadrow.current.new').count(),0)
+       await page.locator('.talkhead .tdStar').click()
+       await page.locator('.talkhead .tdStar.saved').waitFor()
+       await page.locator('.talkhead .tdStar').click()
+       await page.locator('.talkhead .tdStar:not(.saved)').waitFor()
+       await page.locator('#jobSelect').selectOption({index:1})
+       await inspect('filtered inbox')
+       await page.locator('#jobSelect').selectOption('0')
        await nav('mine')
       }
      }
@@ -359,6 +390,23 @@ async function ui(roles){
      }
      await form.locator('[name=from]').fill('Reading')
      await form.locator('[name=to]').fill('Newbury')
+     if(!phone){
+      await form.locator('[name=run]').selectOption('Non-running')
+      assert.equal(await form.locator('[name=method][disabled]').count(),2)
+      await form.locator('[name=run]').selectOption('Runs & drives')
+      for(const w of [1024,1100,1280,1440]){
+       await page.setViewportSize({width:w,height:850})
+       await inspect('quote layout '+w)
+       assert.equal(await page.locator('.quote-main .pickBody31').evaluateAll(nodes=>nodes.filter(n=>n.scrollWidth>n.clientWidth+3).length),0,'vehicle control overflow at '+w)
+      }
+      await page.setViewportSize({width:1023,height:850})
+      await page.locator('.quote-layout').waitFor({state:'detached'})
+      await page.setViewportSize({width:1440,height:850})
+      await page.locator('.quote-layout').waitFor()
+      assert.equal(await form.locator('[name=from]').inputValue(),'Reading')
+      assert.equal(await page.locator('.preview-car').count(),1)
+      console.log('QA PASS landscape phones, customer photos and filters, 1023 to 1440px quote controls and draft preservation')
+     }
      if(width<760&&await form.locator('[data-a=expand56]').isVisible())await click('expand56')
      await form.locator('.pick31 input:checked').first().dispatchEvent('change')
      await form.locator('[name=make]').fill('Test')

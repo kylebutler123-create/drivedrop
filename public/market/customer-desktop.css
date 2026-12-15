@@ -632,7 +632,7 @@
 #site.cd .cdRoot .requestFocus{position:static}
 #site.cd .cdRoot .offer .right{flex:none}
 #site.cd .cdRoot .row .grow{min-width:0}
-#site.cd .cdRoot .welCome h1,#site.cd .cdRoot .headcopy{overflow-wrap:anywhere}
+#site.cd .cdRoot .welcome h1,#site.cd .cdRoot .headcopy{overflow-wrap:anywhere}
 #site.cd #changeNotice{margin-bottom:22px}
 #site.cd #main.mailmain{height:calc(100% - 56px);min-height:545px;margin:30px auto 26px}
 #site.cd #main .mailgrid{grid-template-columns:minmax(410px,39%) minmax(0,1fr);border-radius:18px;background:#fff;border:1px solid #e3e9f1;box-shadow:0 4px 20px #15234607}
@@ -686,6 +686,48 @@
  #site.cd #main .talkjob .money small{font-size:.73rem}
  #site.cd #main #chips button{padding:0 9px;font-size:13px}
  #site.cd .cdRoot .date-choice{white-space:normal}
+}
+#site.cd #main #log .introquote .quoteheader{border:0;padding:0;margin:0}
+#site.cd #main #log .introquote .quoteheader span{font:inherit;color:inherit}
+#site.cd #main #log .chatbubble{border:0;box-shadow:none}
+#site.cd #main .talkhead #moreChat{border:0;background:transparent}
+#site.cd #main .talkhead #moreChat:hover{background:#eef3fa}
+#site.cd #main .talkhead .transporterHead svg{color:#0b2144}
+#site.cd #main .talkhead .transporterHead small em{color:#526581;font:inherit;border:0;margin:0;padding-left:4px}
+#site.cd #main .talkhead .transporterHead small em:before{content:"· "}
+#site.cd #main .talkhead .transporterHead .star{color:#ffaf1b}
+#site.cd #main .talkjob .spanlabel strong{white-space:normal}
+#site.cd #main .talkjob .grow>b,#site.cd #main .talkjob .grow>span{overflow-wrap:anywhere}
+#site.cd #main .replyform button.primary:hover{background:#e4540a}
+#site.cd #main .replyform .voiceicon:hover{background:#e5edf9}
+#site.cd .cdRoot .nav .badge{width:auto;min-width:19px;border-radius:12px;padding:0 4px}
+#site.cd .cdRoot .req .rinfo,#site.cd .cdRoot .req .rinfo h3{min-width:0}
+#site.cd .cdRoot .break,#site.cd .cdRoot .req .rinfo .row span{overflow-wrap:anywhere}
+#site.cd .cdRoot .req .reckon,#site.cd .cdRoot .req .endrow{flex:none}
+#site.cd .cdRoot .req .rinfo .row svg{flex:none}
+#site.cd .cdRoot .activity .well{min-width:0}
+#site.cd .cdRoot .publicbanner img{position:absolute;inset:0}
+#site.cd .cdRoot .publicbanner{height:clamp(160px,16vw,255px)}
+#site.cd .cdRoot .intro .avatar{z-index:1}
+#site.cd .cdRoot .quote-main .pickBody31{height:100%}
+#site.cd .cdRoot .quote-main .type31 .pickBody31{padding-inline:8px;gap:6px;font-size:12.7px}
+#site.cd .cdRoot .quote-main .type31 .pickBody31>svg{width:25px}
+#site.cd .cdRoot .quote-main .type31 .pickName31{white-space:normal;overflow-wrap:anywhere}
+#site.cd .cdRoot .quote-main .date-choice{white-space:normal;min-height:43px;height:auto}
+#site.cd .cdRoot .quote-main #windowval{flex:1;min-width:0}
+#site.cd .cdRoot .quote-main .uploader,#site.cd .cdRoot .quote-main .uploader .grow{min-width:0}
+#site.cd .cdRoot .quote-main .uploader .upload{white-space:nowrap}
+#site.cd .cdRoot .quote-main .uploader img{flex:none}
+@container quoteform (max-width:650px){
+ #site.cd .cdRoot .quote-main .type31 .pickGrid31{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(max-width:1230px){
+ #site.cd .cdRoot .identity b{max-width:106px}
+ #site.cd .cdRoot .top .bound{width:95%;gap:10px}
+ #site.cd .cdRoot .nav{gap:16px}
+ #site.cd .cdRoot .req:not(.mini) .thumb{width:23%}
+ #site.cd .cdRoot .quote-main .field{min-width:0}
+ #site.cd .cdRoot .quote-main .uploader{gap:6px}
 }
 
 }

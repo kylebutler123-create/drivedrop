@@ -1170,20 +1170,23 @@ const j=jobOf(q),dest=peer(q),key=draftsKey(q),connected=connection(q);
 const mine=!customer();
 const shortcut=(desktop?.enabled()||cd?.enabled())&&!paused(q)?icon('starChat:'+q.id,'saveStar',favourite(q)?'Remove from favourites':'Add to favourites','tdStar'+(favourite(q)?' saved':'')):''
 return `<div class="talkhead">${icon('back','','Back to messages','mobile backbtn').replace('</button>',ic('right')+'</button>')}${chatIdentity(dest,q)}${paused(q)?pill(iBlocked(q)?'Blocked':'Unavailable','','ban'):connection(q)?pill('Connected','green','ok'):pill(j.scrap?'Scrap offer':'Quote','peach',j.scrap?'recycle':'doc')}${shortcut}${menuToggle(q)}</div>
-<div class="talkjob">${thumb(j,true)}<div class="grow"><b>${esc(j.car)}</b><span>${route(j)}</span>${cd?.enabled()?cd.windowLabel(j):spanLabel(j)}${j.scrap?v5Tag(j):''}</div><span class="money">${money(q.price)}${cd?.enabled()?'<small>'+(j.scrap?'Scrap offer':'Transport quote')+'</small>':''}</span></div>
+<div class="talkjob">${thumb(j,true)}<div class="grow"><b>${esc(j.car)}</b><span>${route(j)}</span>${cd?.enabled()?cd.windowLabel(j):spanLabel(j)}${j.scrap&&!cd?.enabled()?v5Tag(j):''}</div><span class="money">${money(q.price)}${cd?.enabled()?'<small>'+(j.scrap?'Scrap offer':'Transport quote')+'</small>':''}</span></div>
 <div id="log" class="chatlog"><div class="priv">${ic('lock')} Private conversation</div>
-${hasOldQuote(q)?'':`<div class="introquote ${mine?'own':''}"><div class="quoteheader"><span>${ic(j.scrap?'recycle':'doc')} ${j.scrap?(mine?'Your purchase offer':'Purchase offer'):mine?'Your quote':'Transport quote'}${q.revised?' · Updated':''}</span><b>${money(q.price)}</b></div>${q.msg?`<p>${esc(q.msg)}</p>`:''}${q.voice?voiceClip(q.voice):''}${revisions(q)}${mine&&!connected&&!paused(q)&&isLive(j)?editControl(q):''}</div>`}
+${hasOldQuote(q)?'':`<div class="introquote ${mine?'own':''}"><div class="quoteheader"><span>${ic(j.scrap?'recycle':'doc')} ${j.scrap?(mine?'Your purchase offer':cd?.enabled()?'Offer to buy':'Purchase offer'):mine?'Your quote':'Transport quote'}${q.revised?' · Updated':''}</span><b>${money(q.price)}</b></div>${q.msg?`<p>${esc(q.msg)}</p>`:''}${q.voice?voiceClip(q.voice):''}${revisions(q)}${mine&&!connected&&!paused(q)&&isLive(j)?editControl(q):''}</div>`}
 ${(connected&&!hasOldQuote(q)?`<div class="connectednote">${ic('ok')} ${customer()?(j.scrap?'You replied to this offer':'You replied to this quote'):'Customer replied · Moved to Messages'}</div>`:'')}
 ${historyFor(q).map((m,i)=>bubble(m,i+cut(q))).join('')}
 </div>
-${paused(q)?blockedBar(q):`<div class="replybox">${j.withdrawn?'<div class="explain">This '+(j.scrap?'listing':'request')+' was deleted. You can still message each other.</div>':j.scrap?scrapChat(q,j):!connected?`<div class="explain">Reply to arrange collection and delivery. Your job stays live through <b>${day(j.end)}</b>.</div>`:''}
+${paused(q)?blockedBar(q):`<div class="replybox">${j.withdrawn?'<div class="explain">This '+(j.scrap?'listing':'request')+' was deleted. You can still message each other.</div>':cd?.enabled()?'':j.scrap?scrapChat(q,j):!connected?`<div class="explain">Reply to arrange collection and delivery. Your job stays live through <b>${day(j.end)}</b>.</div>`:''}
 ${voice?`<div class=audiosend>${recorderUI()}${btn('cancelvoice','Discard','text')}${btn('sendvoice:'+q.id,'Send','btn primary','send')}</div>`:
-`<form id="reply" data-id="${q.id}" class="replyform">${icon('picture:'+q.id,'picture','Add a photo','voiceicon photoButton')}${icon('voice','mic','Voice note','voiceicon')}<input id="compose" name="msg" value="${esc(typed[key]||'')}" placeholder="${connected?'Write a message…':j.scrap?'Reply to this offer…':'Reply to this quote…'}" autocomplete="off" required maxlength="750" aria-label="Write a reply"><button class="btn primary" aria-label="Send reply"><span class="desktop">${connected?'Send':'Reply'}</span>${ic('send')}</button></form>`}</div>`}`
+`<form id="reply" data-id="${q.id}" class="replyform">${icon('picture:'+q.id,'picture','Add a photo','voiceicon photoButton')}${icon('voice','mic','Voice note','voiceicon')}<input id="compose" name="msg" value="${esc(typed[key]||'')}" placeholder="${connected||cd?.enabled()?'Write a message…':j.scrap?'Reply to this offer…':'Reply to this quote…'}" autocomplete="off" required maxlength="750" aria-label="Write a reply"><button class="btn primary" aria-label="Send reply"><span class="desktop">${connected||cd?.enabled()?'Send':'Reply'}</span>${ic('send')}</button></form>`}</div>`}`
 }
 function messages(){
  const base=searchResults(),list=visibleMail(base);
  const q=(thread?inbox().find(a=>a.id===focusId):null)||list.find(a=>a.id===focusId)||list[0];
  if(q)focusId=q.id;else thread=false;
+ if(cd?.enabled()&&q?.unread===user&&folder!=='unread'){
+  markRead(q);q.unread=null;el('heading').innerHTML=cd.top()
+ }
  const c=customer(),jlist=jobs.filter(j=>inbox().some(x=>x.job===j.id));
  const premium=cd?.enabled()
  const title=premium?cd.inboxHead():`<div class="mailtitle"><h1>Messages</h1>${c?`<select id="jobSelect" aria-label="Filter by request"><option value="0">All requests</option>${jlist.map(j=>`<option value="${j.id}" ${jobFilter===j.id?'selected':''}>${esc(j.car)}${j.scrap?' · Scrap':''}</option>`).join('')}</select>`:btn('quotes','Quotes','btn slim','doc')}</div>`;
@@ -2472,7 +2475,8 @@ const cd=window.createCustomerDesktop?.({
  policy:policy26,faq:faq26,contactForm:()=>contact26(true),
  vehicleTypes,methods31,methodMarks31,vehicles31,runs31,why31,fits31,guide31,update31,
  money,windowText,jobOf,isLive,openJobs,inbox,latest,paused,hasOldQuote,historyFor,voiceClip,
- mapButton,unread,profileReviews26,markRead,
+ mapButton,unread,profileReviews26,
+ readAll(){for(const q of inbox())if(q.unread&&!paused(q)){q.unread=null;reading[q.id]=q.last}saveSettings()},
  get active(){return me?.role==='CUSTOMER'&&z.area==='app'&&!z.phone&&!inSignup()},
  get state(){return {mode,me,member:members[user],members,focusId,
   restricted:!!z.restricted[user],tickets:z.tickets.filter(t=>t.by===user),unread:unread()}},

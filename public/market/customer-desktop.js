@@ -392,10 +392,8 @@ function beforeAction(a){
 function backToQuotes(){
  if(!fromCompare||!selected)return false
  fromCompare=false
- const id=selected
  restoring=true
  app.jump('mine')
- selected=id
  return true
 }
 function portrait(){
@@ -431,14 +429,14 @@ function click(a){
  if(key==='filter'){requestTab=id;return render()}
  if(key==='compare'){
   if(!live().some(j=>j.id===id))return
-  if(app.state.mode!=='mine')app.jump('mine')
-  selected=id;ordering='Price'
-  history.pushState({comparison:id},'','/customer/requests')
+  ordering='Price';selected=id
+  if(app.state.mode!=='mine'){restoring=true;return app.jump('mine')}
+  history.pushState({comparison:id},'')
   return render()
  }
  if(key==='return')return app.chatReturn()
  if(key==='readall'){
-  for(const q of visible())if(q.unread&&!paused(q)){q.unread=null;app.markRead(q)}
+  app.readAll()
   render(true)
  }
  if(key==='portrait')return portrait()
