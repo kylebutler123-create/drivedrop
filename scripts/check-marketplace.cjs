@@ -412,7 +412,20 @@ async function ui(roles){
      await form.locator('[name=make]').fill('Test')
      await form.locator('[name=model]').fill('Model'+width)
      await form.locator('button:not([type]),button[type=submit]').last().click()
-     await page.getByText('Test Model'+width,{exact:true}).first().waitFor()
+     // Wait for the saved card, not the live copy in the form's summary.
+     const posted=phone?page:page.locator('.request .req')
+     await posted.getByText('Test Model'+width,{exact:true}).first().waitFor()
+     if(!phone){
+      await page.locator('.request .req').filter({hasText:'Test Model'+width}).locator('img.local').waitFor()
+      await nav('scrap')
+      await page.locator('#post [name=from]').fill('Newbury')
+      await page.locator('#post [name=make]').fill('QA')
+      await page.locator('#post [name=model]').fill('Scrap')
+      await page.locator('#post [name=v5]').selectOption('yes')
+      await page.locator('#post button[type=submit]').click()
+      await posted.getByText('QA Scrap',{exact:true}).first().waitFor()
+      console.log('QA PASS posted customer transport and scrap requests in My requests')
+     }
     }
     if(role==='t'){
      if(phone){

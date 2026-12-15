@@ -2280,13 +2280,18 @@ async function submitLive(f,d){
  }
  if(f.id==='post'){
   const scrap=!!f.dataset.scrap
+  const desktopPost=cd?.enabled()
   if(f.dataset.combined&&el('vehicle56').hidden)return expand56(true)
   if(!scrap&&!fits31(d))throw Error('Check the vehicle, running condition and transport type.')
   if(!d.date||!d.end||d.end<d.date||d.date<today)return openWindow()
   await send('post',{...d,scrap,image:scrap?scrapImage:photo})
   if(scrap){scrapImage='';scrapPic='blank';scrapDraft=null}
   else{photo='';draft=null;vehicleOpen56=false}
-  await refresh();jump('mine');return toast(scrap?'Scrap listing published.':'Quote request published.')
+  await refresh()
+  // A photo upload can finish after the customer has moved to a different page.
+  if(!desktopPost||mode===(scrap?'scrap':'post'))jump('mine')
+  else if(mode==='mine'||mode==='home')render(true)
+  return toast(scrap?'Scrap listing published.':'Quote request published.')
  }
  if(f.id==='bid'){
   if(recorder)throw Error('Stop recording before sending.')
