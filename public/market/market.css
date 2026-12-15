@@ -2224,7 +2224,7 @@ span.netValue,small.netValue{color:#08745c;font-weight:600}
 #site .methodFilter31 input[hidden],#site .methodFilter31 input[type=hidden]{display:none}
 #site .field.methodFilter31 .methodButton31{width:100%;border:1px solid #d8e0eb;border-radius:10px;min-height:47px;padding:8px 13px;justify-content:space-between;background:#fff;font-size:.96rem;font-weight:400;color:var(--ink)}
 #site .field.methodFilter31 .methodButton31[aria-expanded=true]{border-color:#ff7415;box-shadow:0 0 0 3px #ff751416}
-#site .field.methodFilter31 .methodButton31 .i{width:16px;height:16px;flex:none}
+#site .field.methodFilter31 .methodButton31 .i{flex:none}
 #site .field.methodFilter31 .methodButton31[aria-expanded=true] .i{transform:rotate(180deg)}
 #site .field.methodFilter31 .methodValue31,#site .field.methodFilter31 .transportMark,#site .field.methodFilter31 .optionTick{display:flex;align-items:center;gap:10px;white-space:nowrap}
 #site .field.methodFilter31 .transportMark svg{width:29px;height:22px;color:#183c65;display:block}
@@ -2242,10 +2242,15 @@ span.netValue,small.netValue{color:#08745c;font-weight:600}
 
 #site .methodFilter31 .methodMenu31 button:disabled{opacity:.45}
 #site .methodFilter31 .methodMenu31 button:focus-visible{outline:2px solid #3979ba}
-#site .jobFilterRow .methodButton31{min-height:42px;font-size:14px;gap:3px;padding:7px 6px}
-#site .jobFilterRow .methodValue31{gap:5px}
-#site .jobFilterRow .methodValue31 svg{width:22px}
-#site .jobFilterRow .methodButton31 .i{width:14px}
+#site #filters{grid-template-columns:minmax(0,1fr) minmax(158px,19%) minmax(190px,20%) minmax(154px,19%)}
+@container site (min-width:761px) and (max-width:975px){
+ #site #filters{grid-template-columns:minmax(0,1fr) 23% minmax(184px,25%) 22%}
+}
+#site #filters .methodButton31{min-height:42px;font-size:14px;gap:3px;padding:7px 6px}
+#site #filters .methodValue31{gap:5px}
+#site #filters .methodValue31 svg{width:22px}
+#site #filters .methodButton31 .i{width:14px}
+#site #moreFilters .methodFilter31{scroll-margin-block:14px}
 #site #moreFilters .methodButton31{font-size:16px;min-height:46px}
-#site #moreFilters .methodMenu31{position:static;min-width:0;box-shadow:none}
+#site #moreFilters .methodMenu31{position:static;min-width:0;box-shadow:none;max-height:min(320px,49dvh);overflow-y:auto}
 #site #moreFilters .methodMenu31 button{font-size:15px}

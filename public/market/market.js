@@ -266,7 +266,10 @@ function filters31(vehicleOnly=false,menu='transportList31'){
 function toggleMethod31(box,open,restore=false){
  const button=box.querySelector('.methodButton31'),list=box.querySelector('.methodMenu31');
  button.setAttribute('aria-expanded',String(open));list.hidden=!open;
- if(open)list.querySelector('[aria-selected=true]').focus({preventScroll:true});
+ if(open){
+  if(box.closest('#moreFilters'))box.scrollIntoView({block:'nearest',inline:'nearest'});
+  list.querySelector('[aria-selected=true]').focus({preventScroll:true});
+ }
  else if(restore)button.focus({preventScroll:true})
 }
 document.addEventListener('click',event=>{
