@@ -2170,6 +2170,13 @@ span.netValue,small.netValue{color:#08745c;font-weight:600}
  .mobilePhotoDialog .modalbody{padding-bottom:12px}
 }
 
+/* Mobile and touch layouts, including landscape phones. Icons use currentColor. */
+@media (max-width:1023px), (hover:none) and (pointer:coarse){
+ #site .btn.primary,
+ #site .datecell button.chosenDate,
+ #site .layout62 .submit62{color:#fff}
+}
+
 /* Voice notes in the optional mobile message field */
 .vnField{display:grid;gap:7px;min-width:0;color:#0b2144}
 .vnInput{position:relative;min-width:0}

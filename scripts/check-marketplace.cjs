@@ -430,7 +430,16 @@ async function ui(roles){
      if(width<=760)assert(await page.locator('#foot [data-a=scrap] svg').isVisible())
     }
     const nav=async k=>{step=k;await click(k);await inspect(k)}
-    if(role==='guest'){await nav('m29:login');await nav('join62');await nav('a62:1');await page.locator('[name=agree]').waitFor();await nav('z:terms')
+    if(role==='guest'){
+     if(phone)await checkLabel('.premiumQuoteButton')
+     await nav('m29:login')
+     await checkLabel('.submit62')
+     await nav('join62')
+     await checkLabel('.submit62')
+     await nav('a62:1')
+     await page.locator('[name=agree]').waitFor()
+     await checkLabel('.submit62')
+     await nav('z:terms')
      step='register and verify'
      await page.goto(base+'/register')
      if(width>760){await click('a62:1');await page.locator('#terms62').check()}
@@ -440,7 +449,7 @@ async function ui(roles){
      await page.locator('#pwd62').fill(testPassword)
      await page.locator('.submit62').click()
      await page.locator('#inputCode').waitFor()
-     await checkLabel('#checkCode',phone?'rgb(8, 31, 66)':'rgb(255, 255, 255)')
+     await checkLabel('#checkCode')
      const value=fs.readFileSync(tmp+'/mail','utf8').match(/code is\s+([0-9]{6})/)[1]
      await page.locator('#inputCode').fill(value)
      await page.locator('#checkCode').click()
@@ -535,7 +544,12 @@ async function ui(roles){
       await nav('folder:all')
      }
      await nav('account')
-     if(phone){await nav('profilepane:personal');await click('close')}
+     if(phone){
+      await checkLabel('.idaccount .orangeDisc')
+      await nav('profilepane:personal')
+      await checkLabel('#details .primary')
+      await click('close')
+     }
      else{
       for(const key of ['personal','security','notifications','support','tickets','terms','privacy'])await nav('cd:'+key)
       await nav('scrap')
@@ -553,7 +567,16 @@ async function ui(roles){
       assert.equal(await page.locator('.preview-car').count(),0)
       console.log('QA PASS customer desktop dashboard, comparisons, conversations, account and scrap photo')
      }
-     await nav('scrap');await nav('home');if(width>760)await nav('post')
+     await nav('scrap')
+     if(phone)await checkLabel('.sfSubmit')
+     await nav('home')
+     if(phone){
+      await checkLabel('#post .next56')
+      await click('window')
+      await checkLabel('.datecell .chosenDate')
+      await checkLabel('.calActions .primary')
+      await click('applyDays')
+     }else await nav('post')
      step='post form'
      const form=page.locator('#post')
      if(!phone){
@@ -588,6 +611,7 @@ async function ui(roles){
      }
      if(width<760&&await form.locator('[data-a=expand56]').isVisible())await click('expand56')
      await form.locator('.pick31 input:checked').first().dispatchEvent('change')
+     if(phone)await checkLabel('#post button[type=submit]')
      await form.locator('[name=make]').fill('Test')
      await form.locator('[name=model]').fill('Model'+width)
      await form.locator('button:not([type]),button[type=submit]').last().click()
@@ -611,7 +635,10 @@ async function ui(roles){
       await page.setViewportSize({width:1120,height:520})
       await page.locator('.newrow').first().waitFor()
       assert.equal(await page.locator('#site.td,.tdRoot').count(),0)
+      await checkLabel('.newrow .sendbid')
       await page.setViewportSize({width,height:850})
+      await checkLabel('#nearby .primary')
+      await checkLabel('.newrow .sendbid')
      }
      const card=page.locator('.newrow').first()
      step='available job pin and address'
@@ -638,7 +665,7 @@ async function ui(roles){
      assert(await bidForm.locator('textarea[name=msg]:not([required])').isVisible())
      assert.equal(await bidForm.locator('.vnMic').count(),phone?1:0)
      if(phone)assert(await bidForm.locator('.vnField + .btn.primary').isVisible())
-     else await checkLabel('#bid .btn.primary')
+     await checkLabel('#bid .btn.primary')
      await page.locator('#bid .mapTap').click()
      await page.locator('.routeDialog button').click()
      assert(await bidForm.isVisible())
@@ -656,7 +683,9 @@ async function ui(roles){
       assert(sent&&sent.price===145.50)
       if(withVoice)await checkBidNote(page,sent,roles.c,'quote',width)
       else assert(sent.msg===msg&&sent.voice===null)
+      await checkLabel('.quoteItem .editQuote','rgb(10, 32, 69)')
       await click('editQuote:'+sent.id)
+      await checkLabel('#bid .btn.primary')
       assert(await bidForm.locator('[data-a=record]').isVisible())
       await click('close')
       await active({action:'withdrawBid',id:sent.id})
@@ -675,6 +704,7 @@ async function ui(roles){
      if(phone){
       const voice=page.locator('#reply [data-a=voice]')
       await voice.waitFor()
+      await checkLabel('#reply .primary')
       assert(await voice.isEnabled())
       await click('back')
       console.log('QA PASS Messages voice note control',width)
@@ -697,8 +727,10 @@ async function ui(roles){
      }
      await page.locator('.scrapPic [aria-label="Collection map loaded"]').first().waitFor()
      step='new scrap offer'
+     if(phone)await checkLabel('.scrapCTAs .primary')
      await page.locator('.scrapCard [data-a^="bid:"]:visible').first().click()
      await bidForm.locator('.buytitle').waitFor()
+     await checkLabel('#bid .btn.primary')
      assert.equal(await bidForm.locator('.offerHelp, [data-a=record], #recordClip').count(),phone?0:3)
      const amount=bidForm.locator('input[name=amount]')
      assert.equal(await bidForm.locator('.vnMic').count(),phone?1:0)
@@ -826,12 +858,10 @@ async function ui(roles){
      }
     }
     if(role==='a'){
-     if(!phone){
-      await nav('z:myadmin')
-      await click('z:settings')
-      await checkLabel('#settings26 .primary')
-      await click('close')
-     }
+     await nav('z:myadmin')
+     await click('z:settings')
+     await checkLabel('#settings26 .primary')
+     await click('close')
      await nav('z:users')
      const order=page.locator('#sortBy26'),search=page.locator('#search26'),filter=page.locator('#filter26')
      const names=()=>page.locator('#results26 .grow b').allTextContents()
@@ -945,6 +975,7 @@ async function ui(roles){
      if(role==='c')assert.equal(await header.locator('[data-a=post]').innerText(),'Get a quote')
      console.log('QA PASS sign out, sign in, refresh and navigation',width,which)
     }
+    if(phone)console.log('QA PASS white mobile buttons',width,role)
     console.log('QA PASS UI',width,role)
    }catch(e){console.log('QA form error',(await page.locator('.formError, #toast, [aria-invalid=true] + small').allTextContents()).join(',').slice(0,240));console.log('QA UI failure',role,width,step,e.message.slice(0,270));errors.push(role+step)}
    await page.close()
