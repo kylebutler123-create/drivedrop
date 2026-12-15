@@ -18,7 +18,9 @@ async function initialState(){
 export async function GET(request:Request){
  // Resolve the session before sending the page, at every viewport size.
  const state=await initialState()
- const entry=new URL(request.url).searchParams.get('entry')||'/'
+ const url=new URL(request.url)
+ // The standalone server keeps the public pathname. Vercel also supplies the rewritten entry.
+ const entry=url.pathname==='/market'?(url.searchParams.get('entry')||'/'):url.pathname
  const page=Object.hasOwn(publicPages,entry)&&!(state?.role&&(entry==='/'||entry==='/get-quotes'))?entry as keyof typeof publicPages:null
  const headers={'Content-Type':'text/html; charset=utf-8','Cache-Control':'private, no-store','Vary':'Cookie, User-Agent, Sec-CH-UA-Mobile'}
  const guide=page&&servicePage(page,state?.role)

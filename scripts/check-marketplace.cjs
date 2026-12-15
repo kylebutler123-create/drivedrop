@@ -175,6 +175,7 @@ async function checkPublicSearch(roles){
   assert.equal(res.status,200,path)
   const html=await res.text()
   const title=html.match(/<title>([^<]+)<\/title>/)?.[1]
+  console.log('QA public route',path,title,html.match(/rel="canonical" href="([^"]+)"/)?.[1])
   assert(title&&!seen.has(title)&&title.includes('MoveAMotor'),path+' title')
   seen.add(title)
   assert(html.includes('rel="canonical" href="https://moveamotor.co.uk'+(path==='/'?'':path)+'"'),path+' canonical')
