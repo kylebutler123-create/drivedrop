@@ -306,11 +306,12 @@ function combined56(){
 }
 function dashboardQuote56(v,vehicleFields){
  const address=(key,label,marker)=>`<label class="leg56 ${marker}"><span class="dot56"></span><span class="value56"><small>${label}</small><input aria-label="${label}" autocomplete="off" name="${key}" placeholder="Town, address or postcode" value="${esc(v[key])}" required pattern=".*\\S.*" maxlength="45" enterkeyhint="next" aria-controls="vehicle56"></span></label>`;
- const open=vehicleOpen56;
+ const open=vehicleOpen56,advert=banner("dashboard");
  return `<div class="together56">
- <div class="phonehero" id="hero56">Welcome back, ${firstName()}<h1>Get a quote</h1></div>
+ ${advert||`<div class="phonehero" id="hero56">Welcome back, ${firstName()}<h1>Get a quote</h1></div>`}
  <div class="post merged56">
  <form class="panel" id="post" data-combined="yes">
+ ${advert?'<h2 class="quoteTitle">Get a quote</h2>':''}
  <section id="journey56" aria-label="Journey details">
  ${address('from','Collect from','pick56')}${address('to','Deliver to','drop56')}
  <input type="hidden" name="date" value="${esc(v.date)}"><input type="hidden" name="end" value="${esc(v.end)}">
@@ -622,7 +623,7 @@ const v=Object.assign({from:'',date:today,end:later(today,2),make:'',model:'',ty
  </section>
  </form>
 <aside class="panel scrapExplain desktop"><div class="sideart"></div><h2>How it works</h2>
- ${[['List your vehicle','Tell buyers about your vehicle and choose a collection window.'],['Compare purchase offers','Go to Requests and select View offers to compare prices and read reviews.'],['Arrange the sale','Reply to the buyer to agree payment and collection directly. There’s no collection fee.']].map(([a,b],i)=>`<div class="steps"><span class="number">${i+1}</span><div><b>${a}</b><p>${b}</p></div></div>`).join('')}</aside></div></div>`
+ ${[['List your vehicle','Tell buyers about your vehicle and choose a collection window.'],['Compare purchase offers','Go to Requests and select View offers to compare prices and read reviews.'],['Arrange the sale','Reply to the buyer to agree payment and collection directly. There’s no collection fee.']].map(([a,b],i)=>`<div class="steps"><span class="number">${i+1}</span><div><b>${a}</b><p>${b}</p></div></div>`).join('')}</aside></div>${banner('scrap')}</div>`
 }
 
 function scrapCard(j){
@@ -922,7 +923,7 @@ results.sort((a,b)=>filter.sort==='Nearest collection'?dist(a)-dist(b):filter.so
 let miss=filter.near&&!originTown(filter.near)&&!jobs.some(j=>norm(j.from).includes(norm(filter.near)));
 const heading=desktop?.enabled()?desktopListing(results.length):`<div class="mobile introJobs"><p>Ready for your next move?</p><h1>Available jobs</h1></div><div class="title desktop"><h1>Available jobs</h1></div>${nearby(results.length)}`;
 return `${heading}
-<div class="stack">${results.map(j=>job(j).replace('<div class="jobinfo">','<div class="jobinfo">'+(filter.near?pill(Math.round(dist(j))+' mi from '+esc(filter.near),'','pin'):''))).join('')||
+<div class="stack">${results.map((j,index)=>job(j).replace('<div class="jobinfo">','<div class="jobinfo">'+(filter.near?pill(Math.round(dist(j))+' mi from '+esc(filter.near),'','pin'):''))+(index===0?banner('jobs'):'')).join('')||
 (openJobs().some(j=>!j.scrap)?empty('No jobs match your search',miss?'Check the location or try a nearby postcode.':'Try a wider radius or clear your filters.','clear','Clear filters'):empty('No live jobs','New requests will appear here.'))}</div>`
 }
 let lastWithdrawal=null;
@@ -955,7 +956,7 @@ function myJobs(){
   const action=n?btn('filterjob:'+j.id,(j.scrap?'View offers · ':'View quotes · ')+n,'btn slim editQuote','chat'):pill(j.scrap?'Awaiting offers':'Awaiting quotes','peach');
   return `<section class="panel minejob">${thumb(j)}${infoRow(j)}<div class="jobperiod">${spanLabel(j)}</div><div class="q27actions">${action}${deleteControl(j)}</div></section>`
  };
- return `<div class="requestIntro"><div class="title requestTitle"><h1 tabindex="-1">My requests</h1>${btn('post','Get quotes','btn primary slim','plus')}</div><p>Compare transport quotes and scrap offers for each vehicle.</p></div><div class="stack">${live.length?live.map(renderItem).join('')+note('Requests stay live until the last collection date','You can delete a request sooner if you’ve found a transporter.','cal'):empty('No active requests','New requests will appear here when you ask for quotes or scrap offers.','post','Get quotes')}</div>`
+ return `<div class="requestIntro"><div class="title requestTitle"><h1 tabindex="-1">My requests</h1>${btn('post','Get quotes','btn primary slim','plus')}</div><p>Compare transport quotes and scrap offers for each vehicle.</p></div><div class="stack">${live.length?live.map(renderItem).join('')+note('Requests stay live until the last collection date','You can delete a request sooner if you’ve found a transporter.','cal'):empty('No active requests','New requests will appear here when you ask for quotes or scrap offers.','post','Get quotes')}${offersFor(false)}</div>`
 }
 function askDelete(j){
  if(!customer()||!isLive(j))return;
@@ -975,7 +976,8 @@ function askDelete(j){
 Object.assign(paths,{pencil:'m15 4 5 5M4 16 16 4a2.8 2.8 0 0 1 4 4L8 20l-5 1Z',shield:'m12 2 9 4v6c0 6-9 10-9 10S3 18 3 12V6ZM8 12l3 3 5-6',mail:'M3 5h18v14H3zM3 6l9 7 9-7',warning:'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M12 6v7m0 4h.01',camera:'M8 5 9.5 3h5L16 5h4a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2ZM16 13a4 4 0 1 1-8 0 4 4 0 1 1 8 0',help:'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M9 9a3 3 0 1 1 4 3c-1 .5-1 1-1 2M12 17h.01',exit:'M10 3H4v18h6M9 12h13m-5-5 5 5-5 5',bin:'M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7M14 10v7',business:'M2 22h20M4 22V3h10v19M14 10h6v12M8 7h2M8 11h2M8 15h2M8 22v-3h2v3',card:'M2 5h20v14H2zM2 9h20M6 15h4'});
 function home(){
 const field=(n,t,c)=>`<label class="homefield ${c}"><span class="stop"></span><span class="grow"><small>${t}</small><input name="${n}" placeholder="Start typing an address or postcode" aria-label="${t}" autocomplete="off"></span></label>`;
-return hero()+`<div class="mobile"><div class="phonehero">Welcome back, ${firstName()}<h1>Your next move,<br>simplified.</h1></div><form id="quick" class="panel quick">${field('from','Collect from','pick')}${field('to','Deliver to','drop')}<button class="btn primary lg full">Get quotes ${ic('arrow')}</button></form></div>${activity56()}`
+const advert=banner('dashboard')
+return (advert||hero())+`<div class="mobile"><div class="phonehero">Welcome back, ${firstName()}<h1>Your next move,<br>simplified.</h1></div><form id="quick" class="panel quick">${field('from','Collect from','pick')}${field('to','Deliver to','drop')}<button class="btn primary lg full">Get quotes ${ic('arrow')}</button></form></div>${activity56()}`
 }
 function activity56(){
 return `<div class="title activityTitle"><h2>Your activity</h2></div><div class="homeactivity">${[['mine','doc',openJobs().length,'Requests'],['inbox','chat',inbox().length,'Messages']].map(([k,i,n,l])=>btn(k,ic(i)+`<span class="grow"><b>${n}</b><small>${l}</small></span>${ic('right')}`,'listbtn')).join('')}</div>
@@ -1149,7 +1151,7 @@ const security=[['security','lock','Login & security','Email and password']];
 if(!c)security.unshift(['alerts','bell','Job email alerts','Your email preferences']);
 const support=[['help','help','Help & support','Quotes, scrap offers and safety'],['tickets','ticket','My support enquiries','View replies from support'],['terms','doc','Terms & Conditions','Marketplace rules'],['privacy','shield','Privacy Policy','How we use your information'],['signout','exit','Sign out','End this session on this device'],['delete','bin','Delete account','Review permanent account deletion']];
 return `<div class="${c?'mobile':'transacc'}"><div class="accountIntro"><h1>Your account</h1><p>${c?'Everything in one place.':'Send quotes, make offers and chat for free.'}</p></div><div class="idaccount">${accountPicture()}<div class="grow"><strong>${displayName()}</strong><span>${roleName()} account</span><small>${z.restricted[user]?'Restricted':'Active'}</small></div>${icon('profilepane:personal','pencil','Edit personal details','orangeDisc')}</div>
-<div class="accountgroups">${group(c?'Your details':'Profile & business',personal)}${group('Preferences',security)}${group('Support & account',support)}</div></div>${c?desktopCustomer():trAccount()}`
+${c?'':banner('business')+offersFor(true)}<div class="accountgroups">${group(c?'Your details':'Profile & business',personal)}${group('Preferences',security)}${group('Support & account',support)}</div></div>${c?desktopCustomer():trAccount()}`
 }
 function desktopCustomer(){
 const status=`<span class="customerAccountStatus isActive">${z.restricted[user]?'Restricted':'Active'}</span>`;
@@ -1603,6 +1605,8 @@ const f=el('post');f.elements.date.value=calStart;f.elements.end.value=calEnd;up
 }
 
 function handle(a,b){
+if(a.startsWith('enquire:')&&web26()&&z.page==='advertise')return advertising?.enquire(a.split(':')[1])
+if(a.startsWith('editPlacement:')&&admin26())return advertising?.edit(a.split(':')[1])
 if(a.startsWith('cd:'))return cd?.click(a.slice(3));
 if(cd?.enabled())cd.beforeAction(a)
 if(a.startsWith('td:'))return desktop?.click(a.slice(3));
@@ -1834,8 +1838,8 @@ const faq26=[
 
 const z={area:'web',page:'start',q:'',filter:'All',phone:false,history:[],seen:false,restricted:{},hiddenReviews:new Set(),log:[],existing:new Set(),cases:[],tickets:[]};
 Object.assign(paths,{group:'M15 21v-2a5 5 0 0 0-5-5H7a5 5 0 0 0-5 5v2M8.5 3a4 4 0 1 1 0 8 4 4 0 1 1 0-8M16 3a4 4 0 0 1 0 8M17 14q5 1 5 7',tiles:'M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z',star26:'m12 2 3.1 6.4 7 .9-5.1 5 1.3 7L12 18l-6.3 3.3 1.3-7-5.1-5 7-.9Z',globe:'M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0ZM2 12h20M12 2q-9 10 0 20 9-10 0-20',bars:'M3 6h18M3 12h18M3 18h18',undo26:'M4 10a8.5 8.5 0 1 1 1 6M4 4v6h6',ticket:'M3 4h18v16H3zM3 5l9 8 9-8'});
-const rows26=[['centre','home','Control Centre'],['users','group','User management'],['drivers','shield','Transporter accounts'],['requests','car','Customer requests'],['offers','newQuotes','Quotes & offers'],['reports','flag','Reported messages'],['reviews','star26','Review moderation'],['support','newMessages','Support inbox'],['activity','clock','Activity log'],['myadmin','user','Admin account']];
-const pub26={start:'Home',how:'How it works',client:'For customers',trader:'For transporters',about:'About us',help:'Help centre',contact:'Contact us',terms:'Terms & Conditions',privacy:'Privacy Policy',erase:'Delete account'};
+const rows26=[['centre','home','Control Centre'],['users','group','User management'],['drivers','shield','Transporter accounts'],['requests','car','Customer requests'],['offers','newQuotes','Quotes & offers'],['reports','flag','Reported messages'],['reviews','star26','Review moderation'],['support','newMessages','Support inbox'],['activity','clock','Activity log'],['advertising','globe','Advertising'],['myadmin','user','Admin account']];
+const pub26={start:'Home',how:'How it works',client:'For customers',trader:'For transporters',about:'About us',help:'Help centre',advertise:'Advertise with us',contact:'Contact us',terms:'Terms & Conditions',privacy:'Privacy Policy',erase:'Delete account'};
 const text26=(k,name)=>btn('z:'+k,name,'link26'), act26=(a,b,cl='')=>btn('z:'+a,b,'btn '+cl);
 let rev26=[];
 
@@ -1885,8 +1889,9 @@ function home35(){
  '<div class="premiumQuoteCard">'+card+'</div>'+
  '<ul class="premiumBenefits" aria-label="Why use MoveAMotor">'+benefits+'</ul>'+
  '<section class="premiumTransporter" aria-labelledby="premium-transporter-title"><div><h2 id="premium-transporter-title">Are you a transporter?</h2><p>Bid on delivery jobs and scrap vehicles.</p>'+action+'</div><span class="premiumTruck">'+truck35+'</span></section>'+
+ banner('homepage')+
  '<section class="premiumHow" aria-labelledby="premium-how-title"><h2 id="premium-how-title">How it works</h2><p>Move your vehicle or sell it for scrap in three steps.</p><ol>'+steps.map(([title,copy],i)=>'<li><span>'+(i+1)+'</span><div><h3>'+title+'</h3><p>'+copy+'</p></div></li>').join('')+'</ol></section>'+
- '<footer class="premiumFooter"><div><a class="premiumFooterBrand" data-a="z:start" href="/" aria-label="MoveAMotor home"><img src="'+logo35+'" width="120" height="31" alt="MoveAMotor"></a><nav aria-label="Homepage footer">'+link35('z:about','About')+link35('z:how','How it works')+link35('z:trader','For transporters')+link35('z:help','Help')+'</nav></div><nav class="serviceLinks" aria-label="Vehicle services"><a href="/get-quotes">Transport quotes</a><a href="/scrap-my-car">Scrap my car</a><a href="/non-running-car-transport">Non-runner transport</a><a href="/for-customers">For customers</a></nav><nav class="premiumLegal" aria-label="Legal information">'+link35('z:terms','Terms &amp; Conditions')+'<span>·</span>'+link35('z:privacy','Privacy Policy')+'</nav></footer></div>';
+ '<footer class="premiumFooter"><div><a class="premiumFooterBrand" data-a="z:start" href="/" aria-label="MoveAMotor home"><img src="'+logo35+'" width="120" height="31" alt="MoveAMotor"></a><nav aria-label="Homepage footer">'+link35('z:about','About')+link35('z:how','How it works')+link35('z:trader','For transporters')+link35('z:help','Help')+'</nav></div><nav class="serviceLinks" aria-label="Vehicle services"><a href="/get-quotes">Transport quotes</a><a href="/scrap-my-car">Scrap my car</a><a href="/non-running-car-transport">Non-runner transport</a><a href="/for-customers">For customers</a><a href="/advertise">Advertise with us</a></nav><nav class="premiumLegal" aria-label="Legal information">'+link35('z:terms','Terms &amp; Conditions')+'<span>·</span>'+link35('z:privacy','Privacy Policy')+'</nav></footer></div>';
 }
 
 const smallPublic36=matchMedia('(max-width: 1023px)');
@@ -1943,7 +1948,7 @@ function adminNav26(){
  let p=z.page;const md=inbox26().length,notes=z.seen?0:open26().length;
  const brand=`<button type="button" class="invLogo26" aria-label="MoveAMotor Control Centre" data-a="z:centre"></button>`;
  const nav=([k,i,l])=>btn('z:'+k,l,'sideLink26 '+(k===p?'now26':''),i);
- el('aside26').innerHTML=brand+`<nav aria-label="Administration">${rows26.slice(0,5).map(nav).join('')}<hr>${rows26.slice(5,9).map(nav).join('')}</nav><div class="low26">${nav(['terms','doc','Terms & privacy'])}${nav(['start','globe','View website'])}${nav(['myadmin','user','Admin account'])}</div>`;
+ el('aside26').innerHTML=brand+`<nav aria-label="Administration">${rows26.slice(0,5).map(nav).join('')}<hr>${rows26.slice(5,-1).map(nav).join('')}</nav><div class="low26">${nav(['terms','doc','Terms & privacy'])}${nav(['start','globe','View website'])}${nav(['myadmin','user','Admin account'])}</div>`;
  const util=(name,action,i,n)=>`<button class="util26" data-a="z:${action}" aria-label="${name}">${ic(i)}${n?`<span>${n}</span>`:''}</button>`;
  const title=rows26.find(r=>r[0]===p)?.[2]||'More';
  el('heading').innerHTML=brand+`<div class="bread26"><b>MoveAMotor</b> &nbsp; / &nbsp; Administration${p==='centre'?'':' &nbsp; / &nbsp; '+title}</div><div class="right26"><div class="adminMail26">${util('Support messages','support','newMessages',md)}</div>${util('Notifications','notes','bell',notes)}${btn('z:myadmin','<b class="initial26">A</b><span>Administrator</span>','adminBtn26')}</div>`;
@@ -2054,6 +2059,7 @@ function results26(){
 function adminPage26(){
  const p=z.page;
  if(p==='centre')return dashboard26();
+ if(p==='advertising')return advertising?.admin()||empty26('Refresh to load advertising settings.')
  if(p==='more')return summary26('More','Administration and site information')+`<div class="block26">${rows26.slice(2).filter(r=>!['requests','support'].includes(r[0])).map(([k,i,l])=>queue26(k,i,l,'')).join('')}${queue26('terms','doc','Terms & privacy','')}${queue26('start','globe','View website','')}</div>`;
  if(p==='activity')return summary26('Activity log','Account and moderation actions.')+`<div class="block26">${z.log.map(x=>`<div class="row26">${mark26('clock')}<div><b>${esc(x.what)}</b><small>Administrator · ${x.when}</small></div></div>`).join('')||empty26('No changes yet.')}</div>`;
  if(p==='myadmin')return summary26('Admin account','Manage your administrator preferences and site policies.')+`<div class="split26"><div class="block26">${head26('Administrator')}<div class="box26">${line26('Access','Administrator')}${line26('Account',loginEmail())}${line26('Email',members[user]?.verified?'Verified':'Unverified')}</div>${btn('profilepane:signout','Sign out','btn')}${queue26('settings','bell','Notification preferences','Reports and support enquiries')}</div><div class="block26">${head26('Policies & activity')}${queue26('terms','doc','Terms & Conditions','Review the marketplace terms')}${queue26('privacy','lock','Privacy Policy','View data and retention details')}${queue26('activity','clock','Activity log','Review administrative actions')}</div></div>`;
@@ -2171,6 +2177,7 @@ function home29(){
  <form id="find29" data-task="${tab}" aria-label="${x.tab}">${fields29(tab)}<button class="cta29" type="submit">${ic(s?'search':g?'recycle':'newQuotes')}<span>${s&&landing29.work.kind==='scrap'?'Find vehicles':x.action}</span></button></form>
  </div>
  <div class="stats29 bound29"><div><strong>4.8/5 <span class="rank29" aria-hidden="true">★★★★★</span></strong><span>Customer rating</span></div><div><strong>10,000+</strong><span>Vehicles delivered</span></div><div><strong>Free to use</strong><span>For customers and transporters</span></div></div>
+ ${banner('homepage')}
  <div class="feature29 bound29" id="steps29">
  <section><div class="sectionhead29"><span class="eyebrow29">How MoveAMotor works</span><h2 tabindex="-1">${x.how}</h2><p>${x.lead}</p></div>
  <div class="steps29">${x.steps.map(([i,h,b],n)=>`<article><span class="num29">${n+1}</span><span class="glyph29">${ic(i)}</span><h3>${h}</h3><p>${b}</p></article>`).join('')}</div></section>
@@ -2181,7 +2188,7 @@ function home29(){
  </div>`
 }
 function footer29(){
- const cols=[['Customers',[['m29:go:move','Get quotes'],['m29:go:sell','Sell for scrap'],['nonRunner','Non-runner transport'],['z:join','Create an account'],['a62:2','Customer login']]],['Transporters',[['m29:jobs','Find jobs'],['m29:scrap','Browse scrap vehicles'],['z:signup','Join for free'],['a62:3','Transporter login']]],['MoveAMotor',[['m29:how','How it works'],['z:about','About us'],['z:help','Help centre'],['z:contact','Contact us']]],['Policies',[['z:terms','Terms & Conditions'],['z:privacy','Privacy Policy'],['z:erase','Delete account']]]];
+ const cols=[['Customers',[['m29:go:move','Get quotes'],['m29:go:sell','Sell for scrap'],['nonRunner','Non-runner transport'],['z:join','Create an account'],['a62:2','Customer login']]],['Transporters',[['m29:jobs','Find jobs'],['m29:scrap','Browse scrap vehicles'],['z:signup','Join for free'],['a62:3','Transporter login']]],['MoveAMotor',[['m29:how','How it works'],['z:about','About us'],['z:help','Help centre'],['z:advertise','Advertise with us'],['z:contact','Contact us']]],['Policies',[['z:terms','Terms & Conditions'],['z:privacy','Privacy Policy'],['z:erase','Delete account']]]];
  return `<footer class="end29"><div class="bound29"><div class="links29"><div><a class="invLogo26" href="/" aria-label="MoveAMotor home"></a><p>MoveAMotor connects vehicle owners with independent UK transporters and scrap buyers.</p></div>${cols.map(([h,links])=>`<nav aria-label="${h}"><h3>${h}</h3>${links.map(([a,n])=>publicLink(a,n)).join('')}</nav>`).join('')}</div><div class="bottom29">© 2026 MoveAMotor. All rights reserved.</div></div></footer>`
 }
 function remember29(){
@@ -2220,7 +2227,7 @@ function publicNav26(){
 }
 function publicFooter26(){
  if(z.page==='start')return mobileHome36()?'':footer29();
- return `<footer class="foot26"><div><a class="invLogo26" href="/" aria-label="MoveAMotor home"></a><nav class="serviceLinks" aria-label="Vehicle services"><a href="/get-quotes">Transport quotes</a><a href="/scrap-my-car">Scrap my car</a><a href="/non-running-car-transport">Non-runner transport</a></nav>${['how','about','help','contact','terms','privacy','erase'].map(p=>publicLink('z:'+p,pub26[p],'link26')).join('')}</div></footer>`
+ return `<footer class="foot26"><div><a class="invLogo26" href="/" aria-label="MoveAMotor home"></a><nav class="serviceLinks" aria-label="Vehicle services"><a href="/get-quotes">Transport quotes</a><a href="/scrap-my-car">Scrap my car</a><a href="/non-running-car-transport">Non-runner transport</a></nav>${['how','about','help','advertise','contact','terms','privacy','erase'].map(p=>publicLink('z:'+p,pub26[p],'link26')).join('')}</div></footer>`
 }
 const back26=()=>z.history.length?btn('z:back','Back','back26','backArrow'):'';
 const anchors26=()=>`<div class="refs26"><b>Official guidance</b><a href="https://www.gov.uk/scrapped-and-written-off-vehicles" target="_blank" rel="noopener noreferrer">Scrapping your vehicle</a><a href="https://www.gov.uk/sold-bought-vehicle" target="_blank" rel="noopener noreferrer">DVLA transfers</a><a href="https://www.legislation.gov.uk/ukpga/1982/45/section/33A" target="_blank" rel="noopener noreferrer">Scottish metal dealers</a><a href="https://www.nidirect.gov.uk/articles/disposal-vehicle-end-its-life" target="_blank" rel="noopener noreferrer">Northern Ireland</a></div>`;
@@ -2244,6 +2251,7 @@ function publicPage26(){
  if(z.page==='start')return mobileHome36()?home35():home29();
  const p=z.page;
  if(policy26[p])return legal26(p);
+ if(p==='advertise')return advertising?.page()||contact26()
  if(p==='contact')return contact26();
  if(p==='erase')return `<div class="paper26 shortPage26">${back26()}${summary26('Delete your account','You can request deletion from the website or app.')}<div class="block26 prose26"><h2>Before you leave</h2><p>Save any quotes, photos or messages you still need and contact anyone you have made an agreement with. Closing your account does not cancel an agreement.</p><p>Sign in and go to Account, then Delete account. If you cannot sign in, contact support from the email address you used to register. We may need to check your identity.</p><p>We remove or anonymise profile and account information no longer needed. Copies of conversations, reports and older records may remain where necessary. See the Privacy Policy for details.</p><div class="row">${act26('contact','Contact support','primary')}${text26('privacy','Privacy Policy')}</div></div></div>`;
  if(p==='help')return `<div class="paper26 shortPage26">${back26()}${summary26('Help centre','Answers for customers, transporters and scrap buyers.')}<div class="block26 faq26">${faq26.map(([q,a],i)=>`<details class="clause26" ${i===0?'open':''}><summary>${q}${ic('down')}</summary><div><p>${a}</p>${i===3?anchors26():''}</div></details>`).join('')}<div class="after26">${act26('contact','Contact support','primary')}${text26('terms','Terms & Conditions')}</div></div></div>`;
@@ -2335,7 +2343,7 @@ function updatePublicHead(){
  }
 }
 let serviceIntent='';
-const publicRoutes={'/':'start','/terms':'terms','/privacy':'privacy','/help':'help','/contact':'contact','/about':'about','/for-customers':'client','/for-transporters':'trader','/how-it-works':'how','/delete-account':'erase'}
+const publicRoutes={'/':'start','/terms':'terms','/privacy':'privacy','/help':'help','/advertise':'advertise','/contact':'contact','/about':'about','/for-customers':'client','/for-transporters':'trader','/how-it-works':'how','/delete-account':'erase'}
 const apiPath='/api/market',firstName=()=>esc(me?.name.split(' ')[0]||''),fileUrl=id=>apiPath+'?file='+encodeURIComponent(id)
 let nextMode='',busy=false,reading={},savedSettings='',recorded='',recorder,recordTimer,refreshSeq=0
 async function request(url,data,method='POST'){
@@ -2363,7 +2371,11 @@ async function act(work){
  buttons.forEach(b=>b.disabled=true)
  try{await work()}catch(e){errorNotice(e)}finally{busy=false;buttons.forEach(b=>b.disabled=false)}
 }
+const advertising=window.createMarketAdvertising?.({esc,modal,send,refresh,render,toast})
+const banner=key=>advertising?.banner(key)||''
+const offersFor=trade=>advertising?.offers(trade)||''
 function hydrate(s){
+ advertising?.hydrate(s)
  today=s.today
  me=s.me
  if(!me)return
@@ -2743,6 +2755,8 @@ async function submitLive(f,d){
   if(inline)document.querySelector('#main [data-overview="'+f.id+'"] button')?.focus({preventScroll:true})
   return toast('Saved.')
  }
+ if(f.id==='advertEnquiry')return advertising?.submitEnquiry(d)
+ if(f.id==='placementForm'&&admin26())return advertising?.save(f,d)
  if(f.id==='contact26'){
   await send('contact',d);if(me)await refresh()
   f.reset();return modal('Enquiry received','<p>Your enquiry is now in the MoveAMotor support inbox.</p>')
@@ -2934,6 +2948,7 @@ async function startRecord(){
 }
 // Desktop-only views share the signed-in marketplace's actions and data.
 const desktop=window.createTransporterDesktop?.({
+ banner,offersFor,
  el,esc,act,modal,toast,refresh,send,photoData,render,jump,
  policy:policy26,faq:faq26,jobs:()=>openJobs().filter(j=>!j.scrap),
  contactForm:()=>contact26(true),
@@ -2946,6 +2961,7 @@ function desktopListing(n,scrap=false){
 }
 // Customer desktop is a view of the same session and marketplace records.
 const cd=window.createCustomerDesktop?.({
+ banner,offersFor,
  el,esc,act,modal,toast,refresh,send,photoData,render,jump,remember,chooseFile,chatReturn,
  policy:policy26,faq:faq26,contactForm:()=>contact26(true),
  vehicleTypes,methods31,methodMarks31,vehicles31,runs31,why31,fits31,guide31,update31,methodNames31,methodText31,mark31,
