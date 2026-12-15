@@ -28,11 +28,11 @@ window.createMarketAdvertising = function({esc,modal,send,refresh,render,toast})
   placements=state.placements||{}
   today=state.today
  }
- function external(entry,cls,html){
+ function external(entry,cls,html,slot){
   let url
   try{url=new URL(entry.url)}catch{return ''}
   if(url.protocol!=='https:'||url.username||url.password)return ''
-  return `<a href="${esc(url.href)}" class="${cls}" target="_blank" rel="sponsored nofollow noopener noreferrer" referrerpolicy="no-referrer">${html}${outside}</a>`
+  return `<a href="${esc(url.href)}" class="${cls}" ${slot?`data-placement="${slot}" data-advertiser="${esc(entry.brand)}"`:''} target="_blank"  rel="sponsored nofollow noopener noreferrer" referrerpolicy="no-referrer">${html}${outside}</a>`
  }
  function banner(key){
   if(!active(key))return ''
@@ -42,7 +42,7 @@ window.createMarketAdvertising = function({esc,modal,send,refresh,render,toast})
   const card=entry.art==='card'
   const cls=(card?'fleet':'valet')+(entry.art==='truck'?' adTruck':'')+(hero?' headAd':'')
   const tag=hero?'h1':'h2'
-  return `<section class="revenue promo ${cls}" data-placement="${key}" aria-label="Advertisement">
+  return `<section class="revenue promo ${cls}" data-placement="${key}" data-advertiser="${esc(entry.brand)}" aria-label="Advertisement">
    <div class="adDesc"><div class="sponsorline"><span class="adMarker">Ad</span><b>${esc(entry.brand)}</b></div>
    <${tag}>${esc(entry.title)}</${tag}><p>${esc(entry.copy)}</p></div>
    ${card?fuelCard:''}${action}</section>`
@@ -50,7 +50,7 @@ window.createMarketAdvertising = function({esc,modal,send,refresh,render,toast})
  function offers(trade){
   const content=services.filter(k=>(!trade||k!=='history')&&active(k)).map(k=>{
    const item=placements[k]
-   return external(item,'offerTile',drawings[k]+'<span class="offerCopy"><b>'+esc(item.title)+'</b><span>'+esc(item.brand)+'</span></span>')
+   return external(item,'offerTile',drawings[k]+'<span class="offerCopy"><b>'+esc(item.title)+'</b><span>'+esc(item.brand)+'</span></span>',k)
   }).join('')
   if(!content)return ''
   return `<section class="revenue offers"><div class="offerTop"><h2>${trade?'Business essentials':'Useful services'}</h2><span class="adMarker">Ad · Affiliate links</span></div>

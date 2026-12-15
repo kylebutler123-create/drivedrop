@@ -7,6 +7,7 @@ import {getFile,snapshot} from '@/lib/market-state'
 import {contact,mutate,notifySupport} from '@/lib/market-actions'
 import {sendTransactionalEmailSafely} from '@/lib/email'
 import {prisma} from '@/lib/prisma'
+import {recordAudience,audienceReport} from '@/lib/website-analytics'
 import {marketPoint} from '@/lib/market-point'
 export const dynamic='force-dynamic'
 const json=(data:unknown,status=200)=>Response.json(data,{status,headers:{'Cache-Control':'private, no-store','Vary':'Cookie'}})
@@ -14,6 +15,12 @@ export async function GET(request:Request){
  try{
   const u=await currentUser()
   const params=new URL(request.url).searchParams
+  if(params.has('audience')){
+   if(u?.role!=='ADMIN')return json({error:'Administrator access required.'},403)
+   const days=Number(params.get('audience'))
+   if(![1,7,30].includes(days))return json({error:'Invalid period.'},400)
+   return json(await audienceReport(days))
+  }
   if(params.has('contact')){
    if(u?.role!=='ADMIN')return json({error:'Administrator access required.'},403)
    const id=params.get('contact')||''
@@ -45,6 +52,13 @@ export async function POST(request:Request){
   const raw=await request.text()
   ensure(raw.length<2000000,'Attachment too large.')
   const d=JSON.parse(raw)
+  if(d?.action==='audience'){
+   if(raw.length>700)return json({error:'Invalid event.'},400)
+   const limit=checkRateLimit(request,'website-counts',240,60000)
+   if(!limit.allowed)return rateLimitResponse(limit.retryAfterSeconds)
+   await recordAudience(request,await currentUser(),d)
+   return json({ok:true})
+  }
   const u=await currentUser()
   if(['register','verify','changeEmail'].includes(d.action))return json(await verification(request,d,u))
   if(d.action==='contact'){

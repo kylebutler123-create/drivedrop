@@ -1817,7 +1817,8 @@ privacy:['Privacy Policy','How MoveAMotor uses information when you request quot
 ['Purposes and lawful bases','We use information needed to provide the account, matching, quote and messaging features you request under our contract with you. This includes service notices and alerts you choose. We use proportionate security logs, reports and support records for our legitimate interests in preventing misuse, answering complaints and protecting members, balanced against your rights.','We also process records to meet legal obligations. Where consent is the basis for an optional feature, you may withdraw it for future use. We do not use private messages or uploads for advertising under these terms.'],
 ['Providers and transfers','We use hosting, storage, authentication, email, mapping and security services to operate the marketplace. Access is limited to what is necessary. We may disclose information when required by law or necessary to protect legal rights. Where data is transferred outside the UK, applicable safeguards or an adequacy decision are required. Contact us for details of any safeguards.'],
 ['Retention and account deletion','We keep account data while needed to provide the account. A listing leaves search when it expires or is removed. Deleting a conversation removes it from your inbox, not necessarily the other participant’s copy. Reports, messages and security records may be retained as necessary to investigate abuse, resolve disputes, defend claims or comply with law.','Request deletion under Account or contact support if you cannot sign in. We remove or anonymise data we no longer need. Limited records from earlier bookings, verification checks or transactions may still be needed for legal, accounting and complaint obligations. Access is restricted.'],
-['Security and cookies','We use technical and organisational safeguards to limit unauthorised access. Protect your login and report suspicious access. Essential cookies and similar storage support sessions, security and preferences. You can change your optional website cookie choice under Ad cookie settings on this page.','If you allow Google Ads measurement, Google can use advertising cookies and similar storage to link an ad click to a completed customer or transporter registration, transport request or scrap listing. Google receives online identifiers, browser and device information, your IP address and the type of action. We do not include your contact details, messages or vehicle details in these events. We disable personalised advertising for this tag.','We remember your cookie choice in this browser for 180 days. Google click cookies can last up to 90 days. You can decline or withdraw permission here at any time without losing access to the service. Withdrawal stops future measurement in this browser.'],
+['Website analytics','If you allow website analytics, we use a random browser identifier for up to 30 days to estimate unique browsers. We count page views by UK day and hour, device category, traffic source and views and clicks for sponsor and affiliate placements. We use this information to improve MoveAMotor and report aggregate advertising results.','Our analytics table keeps a digest of the random ID and a random page reference for 30 days. It does not store IP addresses, account IDs, contact details, full URLs, search terms or messages. A traffic source category lasts up to 30 minutes after activity in the tab. We count registrations from account records separately. Only summary figures are shown to administrators. You can withdraw permission in Cookie settings.'],
+['Security and cookies','We use technical and organisational safeguards to limit unauthorised access. Protect your login and report suspicious access. Essential cookies and similar storage support sessions, security and preferences. You can change your optional website cookie choice under Cookie settings on this page.','If you allow Google Ads measurement, Google can use advertising cookies and similar storage to link an ad click to a completed customer or transporter registration, transport request or scrap listing. Google receives online identifiers, browser and device information, your IP address and the type of action. We do not include your contact details, messages or vehicle details in these events. We disable personalised advertising for this tag.','We remember your cookie choice in this browser for 180 days. Google click cookies can last up to 90 days. You can decline or withdraw permission here at any time without losing access to the service. Withdrawal stops future measurement in this browser.'],
 ['Your rights and complaints','Depending on the circumstances you can ask for access, correction, erasure, restriction or portability and object to certain uses. You can withdraw consent without affecting previous lawful use. We may need to verify your identity to protect your information.','Contact support@moveamotor.co.uk to exercise your rights or complain. You can also complain to the Information Commissioner’s Office at ico.org.uk. We will explain material changes to this notice and update the date when they apply.']
 ]]};
 const faq26=[
@@ -1837,8 +1838,8 @@ const faq26=[
 ];
 
 const z={area:'web',page:'start',q:'',filter:'All',phone:false,history:[],seen:false,restricted:{},hiddenReviews:new Set(),log:[],existing:new Set(),cases:[],tickets:[]};
-Object.assign(paths,{group:'M15 21v-2a5 5 0 0 0-5-5H7a5 5 0 0 0-5 5v2M8.5 3a4 4 0 1 1 0 8 4 4 0 1 1 0-8M16 3a4 4 0 0 1 0 8M17 14q5 1 5 7',tiles:'M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z',star26:'m12 2 3.1 6.4 7 .9-5.1 5 1.3 7L12 18l-6.3 3.3 1.3-7-5.1-5 7-.9Z',globe:'M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0ZM2 12h20M12 2q-9 10 0 20 9-10 0-20',bars:'M3 6h18M3 12h18M3 18h18',undo26:'M4 10a8.5 8.5 0 1 1 1 6M4 4v6h6',ticket:'M3 4h18v16H3zM3 5l9 8 9-8'});
-const rows26=[['centre','home','Control Centre'],['users','group','User management'],['drivers','shield','Transporter accounts'],['requests','car','Customer requests'],['offers','newQuotes','Quotes & offers'],['reports','flag','Reported messages'],['reviews','star26','Review moderation'],['support','newMessages','Support inbox'],['activity','clock','Activity log'],['advertising','globe','Advertising'],['myadmin','user','Admin account']];
+Object.assign(paths,{graph26:'M3 3v18h18M8 16v-4m5 4V6m5 10V9',group:'M15 21v-2a5 5 0 0 0-5-5H7a5 5 0 0 0-5 5v2M8.5 3a4 4 0 1 1 0 8 4 4 0 1 1 0-8M16 3a4 4 0 0 1 0 8M17 14q5 1 5 7',tiles:'M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z',star26:'m12 2 3.1 6.4 7 .9-5.1 5 1.3 7L12 18l-6.3 3.3 1.3-7-5.1-5 7-.9Z',globe:'M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0ZM2 12h20M12 2q-9 10 0 20 9-10 0-20',bars:'M3 6h18M3 12h18M3 18h18',undo26:'M4 10a8.5 8.5 0 1 1 1 6M4 4v6h6',ticket:'M3 4h18v16H3zM3 5l9 8 9-8'});
+const rows26=[['centre','home','Control Centre'],['users','group','User management'],['drivers','shield','Transporter accounts'],['requests','car','Customer requests'],['offers','newQuotes','Quotes & offers'],['reports','flag','Reported messages'],['reviews','star26','Review moderation'],['support','newMessages','Support inbox'],['activity','clock','Activity log'],['analytics','graph26','Website Analytics'],['advertising','globe','Advertising'],['myadmin','user','Admin account']];
 const pub26={start:'Home',how:'How it works',client:'For customers',trader:'For transporters',about:'About us',help:'Help centre',advertise:'Advertise with us',contact:'Contact us',terms:'Terms & Conditions',privacy:'Privacy Policy',erase:'Delete account'};
 const text26=(k,name)=>btn('z:'+k,name,'link26'), act26=(a,b,cl='')=>btn('z:'+a,b,'btn '+cl);
 let rev26=[];
@@ -1940,9 +1941,27 @@ function paint26(keep){
   adminNav26();
   el('main').innerHTML=`<div class="adminWrap26">${adminPage26()}</div>`;
   if(el('userSort26'))bindUserOrder26();
+  if(el('siteStats'))openSiteStats(el('siteStats'));
  }
  else {publicNav26();el('main').innerHTML=publicPage26()+publicFooter26()}
  el('scroll').scrollTop=sy;paintMaps()
+}
+let statsBundle
+async function openSiteStats(root){
+ try{
+  if(!statsBundle)statsBundle=new Promise((resolve,reject)=>{
+    const css=document.createElement('link')
+    css.rel='stylesheet';css.href='/market/report.css?v=1215stats1'
+    const js=document.createElement('script')
+    js.src='/market/report.js?v=1215stats1'
+    js.onload=resolve;js.onerror=reject
+    document.head.append(css,js)
+  })
+  await statsBundle
+  if(root.isConnected&&me?.role==='ADMIN')window.showSiteReport(root,esc)
+ }catch{
+  statsBundle=null;root.textContent='Unable to open analytics. Refresh the page to try again.'
+ }
 }
 function adminNav26(){
  let p=z.page;const md=inbox26().length,notes=z.seen?0:open26().length;
@@ -2059,6 +2078,7 @@ function results26(){
 function adminPage26(){
  const p=z.page;
  if(p==='centre')return dashboard26();
+ if(p==='analytics')return '<section id="siteStats" aria-label="Website Analytics"><p role="status">Loading website analytics…</p></section>'
  if(p==='advertising')return advertising?.admin()||empty26('Refresh to load advertising settings.')
  if(p==='more')return summary26('More','Administration and site information')+`<div class="block26">${rows26.slice(2).filter(r=>!['requests','support'].includes(r[0])).map(([k,i,l])=>queue26(k,i,l,'')).join('')}${queue26('terms','doc','Terms & privacy','')}${queue26('start','globe','View website','')}</div>`;
  if(p==='activity')return summary26('Activity log','Account and moderation actions.')+`<div class="block26">${z.log.map(x=>`<div class="row26">${mark26('clock')}<div><b>${esc(x.what)}</b><small>Administrator · ${x.when}</small></div></div>`).join('')||empty26('No changes yet.')}</div>`;
@@ -2234,7 +2254,7 @@ const anchors26=()=>`<div class="refs26"><b>Official guidance</b><a href="https:
 function legal26(k){
  const [title,sub,sections]=policy26[k],terms=k==='terms';
  const tabs=`<div class="docnav26">${btn('z:terms','Terms & Conditions',terms?'selected26':'')}${btn('z:privacy','Privacy Policy',terms?'':'selected26')}</div>`;
- return `<div class="paper26"><div class="docTop26">${back26()}<div class="spread"><span class="cap26">MoveAMotor legal</span>${flag26(terms?'Effective 14 December 2026':'Effective 15 December 2026','orange')}</div><h1>${title}</h1><p>${sub}</p>${tabs}${!terms&&window.MoveAMotorAds?'<button type="button" class="btn slim" data-ad-preferences>Ad cookie settings</button>':''}</div>
+ return `<div class="paper26"><div class="docTop26">${back26()}<div class="spread"><span class="cap26">MoveAMotor legal</span>${flag26(terms?'Effective 14 December 2026':'Effective 15 December 2026','orange')}</div><h1>${title}</h1><p>${sub}</p>${tabs}${!terms&&window.MoveAMotorAds?'<button type="button" class="btn slim" data-ad-preferences>Cookie settings</button>':''}</div>
  <div class="docGrid26"><aside><h3>On this page</h3>${sections.map(([name],i)=>btn('z:read:'+i,`<span>${i+1}</span>${name}`,'index26')).join('')}</aside>
  <div class="article26"><div class="key26">${mark26(terms?'ok':'shield','green')}<div><h2>${terms?'Free for customers and transporters':'Your information'}</h2><p>${terms?'No subscriptions, commission or cancellation fines. You agree the price and pay each other directly. MoveAMotor never handles the money.':'We use your details to connect you with other members, manage your account and investigate reports. There is no payment account to set up.'}</p></div></div>
  <div class="spread summary26"><b>${terms?'Marketplace terms':'Privacy notice'}</b>${btn('z:expand','Expand all','link26')}</div>${sections.map(([name,...copy],i)=>`<details class="clause26" id="section26-${i}" ${i===(terms?1:0)?'open':''}><summary><span>${i+1}.</span>${name}${ic('down')}</summary><div>${copy.map(v=>'<p>'+v+'</p>').join('')}${terms&&i===6?anchors26():!terms&&i===8?'<a href="https://ico.org.uk/make-a-complaint/" target="_blank" rel="noopener noreferrer">Contact the ICO</a>':''}</div></details>`).join('')}
@@ -2435,7 +2455,7 @@ async function refresh(){
 }
 function enter(k){
  if(!me)return showAccess()
- if(me.role==='ADMIN')return go26('centre')
+ if(me.role==='ADMIN')return go26(location.hash==='#analytics'||k==='analytics'?'analytics':'centre')
  z.area='app';z.page='app';z.history=[]
  const screens=customer()?['home','mine','account','post','scrap','inbox']:['jobs','quotes','inbox','account','scrap']
  jump(screens.includes(k)?k:screens[0])
@@ -2470,7 +2490,7 @@ function routeIn(){
   return modal('Choose a new password',`<form id="newPass" class="stack"><label>New password<input name="password" type="password" autocomplete="new-password" required minlength="8"></label><button class="btn primary">Save password</button></form>`)
  }
  if(publicRoutes[path]&&(path!=='/'||!me))return go26(publicRoutes[path])
- nextMode=path.includes('messages')?'inbox':path.includes('scrap')?'scrap':path.includes('account')?'account':path.includes('requests')?'mine':path.includes('get-quote')?'post':path.startsWith('/transporter/quotes')?'quotes':''
+ nextMode=path==='/admin'&&location.hash==='#analytics'?'analytics':path.includes('messages')?'inbox':path.includes('scrap')?'scrap':path.includes('account')?'account':path.includes('requests')?'mine':path.includes('get-quote')?'post':path.startsWith('/transporter/quotes')?'quotes':''
  if(serviceIntent){
   nextMode=serviceIntent==='scrap'?'scrap':'post';
   if(serviceIntent==='non-running'){
@@ -2489,6 +2509,8 @@ function afterRender(){
    if(serviceIntent&&inSignup()&&!web26())url+='?request='+serviceIntent;
    else if(!inSignup())serviceIntent='';
    if(url&&p+location.search!==url&&(p!==url||serviceIntent)){if(navigating)history.replaceState(null,'',url);else history.pushState(null,'',url)}
+   if(admin26()&&z.page==='analytics'&&location.hash!=='#analytics')history.replaceState(null,'','/admin#analytics')
+   else if(admin26()&&z.page!=='analytics'&&location.hash==='#analytics')history.replaceState(null,'','/admin')
    navigating=false
    desktop?.rememberPage()
    cd?.rememberPage()
@@ -2498,6 +2520,14 @@ function afterRender(){
   if(q?.unread===user&&(thread||el('site').clientWidth>760)&&el('log')&&folder!=='unread')markRead(q)
  }
  updatePublicHead()
+ try{
+   const excluded=admin26()||me?.role==='ADMIN'||['/reset-password','/forgot-password'].includes(location.pathname)
+   const name=web26()?z.page:inSignup()?(mode==='login62'?'login':'register'):
+     mode==='scrap'&&!customer()?'buy':mode==='account'&&!customer()?'business':
+     combined56()?'home':['home','post','mine','jobs','quotes','inbox','profile','account','scrap'].includes(mode)?mode:'other'
+   if(excluded)document.getElementById('mamAdChoice')?.remove()
+   window.MoveAMotorUsage?.route(excluded?'':name,excluded)
+ }catch{}
  saveSettings()
  paintMaps()
  if(web26()&&me)document.querySelectorAll('[data-a="m29:login"]').forEach(b=>b.textContent='My account')
