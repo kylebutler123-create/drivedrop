@@ -1292,13 +1292,14 @@ function bid(j,q=null){
 if(j.barred)return;
 if(!j||customer()||!isLive(j)||(!q&&byJob(j))||(q&&byJob(j)!==q))return;
 if(j.scrap)return scrapBid(j,q);
-let editing=!!q;
+const editing=!!q;
+const showQuoteExtras=editing||desktop?.enabled();
 modal(editing?'Edit quote':'Send quote',`<form class="stack" id="bid" data-id="${j.id}" data-edit="${q?.id||''}"><div class="bidtitle">${thumb(j)}<div><h3>${esc(j.car)}</h3><p>${route(j)}</p>${spanLabel(j)}</div></div>
 <p class="small">${esc(j.type)} · ${showMethod31(j.method)} · ${esc(j.run)}${j.notes?'<br>'+esc(j.notes):''}</p>
 <label>Your total price<div class="priceinput"><span>£</span><input class="large" name="amount" type="number" inputmode="decimal" min="1" max="99999" step=".01" required value="${q?.price??''}"></div></label>
 <label>Message with your quote (optional)<textarea name="msg" maxlength="500" placeholder="Introduce yourself and suggest a collection date.">${esc(q?.msg??'')}</textarea></label>
-<div>${recorderUI(q)}</div>
-${editing?note('Current quote · '+money(q.price),'The customer will see your updated quote in the same conversation.','chat'):note('Your quote goes to the customer’s Messages','It stays in your Quotes until they reply.','chat')}
+${showQuoteExtras?`<div>${recorderUI(q)}</div>
+${editing?note('Current quote · '+money(q.price),'The customer will see your updated quote in the same conversation.','chat'):note('Your quote goes to the customer’s Messages','It stays in your Quotes until they reply.','chat')}`:''}
 <button class="btn primary lg">${editing?'Update quote':'Send quote'} ${ic(editing?'ok':'send')}</button>${editing?btn('close','Cancel','text'):''}</form>`)
 }
 
