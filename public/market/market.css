@@ -1516,7 +1516,7 @@ span.netValue,small.netValue{color:#08745c;font-weight:600}
 .pickGroup31 legend{color:var(--navy);font-size:15px;line-height:1.4;font-weight:700;margin:0 0 9px;padding:0}
 .pickGrid31{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
 .post #post .pick31{display:block;position:relative;margin:0;line-height:1.23;cursor:pointer;font-weight:600;color:var(--navy)}
-.post #post .pick31 input[type=radio]{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none;display:block;top:48%;left:48%}
+.post #post .pick31 input:is([type=radio],[type=checkbox]){position:absolute;width:1px;height:1px;opacity:0;pointer-events:none;display:block;top:48%;left:48%}
 .pickBody31{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:7px;height:100%;min-height:82px;border:1px solid #cdd9e7;background:#fff;border-radius:11px;font-size:14px;padding:10px 4px;text-align:center;transition:background-color .14s,border-color .14s}
 .pickBody31>svg{width:45px;height:30px;color:#173b63}
 .pickBody31>svg.carrierIcon{width:41px}
@@ -2204,3 +2204,48 @@ span.netValue,small.netValue{color:#08745c;font-weight:600}
 @keyframes meter{from{transform:scaleY(.36)}to{transform:scaleY(1.07)}}
 @media(prefers-reduced-motion:reduce){#bid .vnBar.live i{animation:none}}
 @media(max-width:365px){.vnBar{gap:6px}.vnWave{gap:1px}}
+
+/* Keep the icon centred on the same text baseline as the running condition. */
+#site .mini31{display:inline;vertical-align:baseline;line-height:inherit;white-space:nowrap}
+#site .mini31 svg{margin-inline-end:5px;vertical-align:middle;width:23px;height:18px}
+#site .accepted31{display:flex;gap:1px 6px;align-items:baseline;flex-wrap:wrap;margin-top:2px}
+#site .unit31{white-space:nowrap}
+#site .detail26 .line26:has(.mini31){align-items:baseline}
+#site .line26 .accepted31{justify-content:flex-end;margin-top:0}
+@container site (min-width:761px) and (max-width:900px){
+ #site .newrow{grid-template-columns:19% minmax(245px,1.25fr) minmax(0,1fr) auto}
+}
+#site .method31 legend{width:100%}
+#site .methodHint31{float:right;color:#566b84;font-size:12px;font-weight:500;line-height:1.65}
+#site .methodFilter31{display:grid;grid-template-columns:minmax(0,1fr);gap:7px;font-weight:bold;position:relative;font-size:14px;min-width:0}
+#site .methodFilter31 button{display:flex;align-items:center;cursor:pointer;font-family:inherit;border:0;background:white}
+#site .methodFilter31 button:disabled{opacity:.45;cursor:not-allowed}
+#site .methodFilter31 button:focus-visible{outline:2px solid #3979ba;outline-offset:-2px}
+#site .methodFilter31 input[hidden],#site .methodFilter31 input[type=hidden]{display:none}
+#site .field.methodFilter31 .methodButton31{width:100%;border:1px solid #d8e0eb;border-radius:10px;min-height:47px;padding:8px 13px;justify-content:space-between;background:#fff;font-size:.96rem;font-weight:400;color:var(--ink)}
+#site .field.methodFilter31 .methodButton31[aria-expanded=true]{border-color:#ff7415;box-shadow:0 0 0 3px #ff751416}
+#site .field.methodFilter31 .methodButton31 .i{width:16px;height:16px;flex:none}
+#site .field.methodFilter31 .methodButton31[aria-expanded=true] .i{transform:rotate(180deg)}
+#site .field.methodFilter31 .methodValue31,#site .field.methodFilter31 .transportMark,#site .field.methodFilter31 .optionTick{display:flex;align-items:center;gap:10px;white-space:nowrap}
+#site .field.methodFilter31 .transportMark svg{width:29px;height:22px;color:#183c65;display:block}
+#site .field.methodFilter31 .methodMenu31{position:absolute;z-index:5;top:calc(100% + 7px);right:0;min-width:245px;width:100%;background:#fff;box-shadow:0 10px 28px #0c274326,0 2px 6px #0c274308;border:1px solid #d8e0eb;border-radius:14px;padding:5px}
+#site .field.methodFilter31 .methodMenu31 button{width:100%;font-size:.925rem;font-weight:500;justify-content:start;color:var(--ink);padding:10px 11px;gap:11px;min-height:48px;border-radius:9px;text-align:left;white-space:nowrap}
+#site .field.methodFilter31 .methodMenu31 button:not(:disabled):hover,#site .field.methodFilter31 .methodMenu31 button:focus-visible{background:#eef4fa}
+#site .field.methodFilter31 .methodMenu31 button[aria-selected=true]{background:#fff4e8;font-weight:700}
+#site .field.methodFilter31 button[aria-selected=true] .transportMark svg{color:#dd5d00}
+#site .field.methodFilter31 .optionTick{display:none;margin-left:auto}
+#site .field.methodFilter31 [aria-selected=true] .optionTick{display:flex}
+#site .field.methodFilter31 .optionTick svg{width:18px;height:18px;stroke:#e96910;fill:none;stroke-linecap:round;stroke-linejoin:round}
+#site .field.methodFilter31 .methodMenu31[hidden]{display:none}
+#site .field.methodFilter31 .methodButton31 .i{height:16px;width:19px;stroke:currentColor;fill:none;stroke-linejoin:round;stroke-linecap:round;stroke-width:1.8}
+#site .field.methodFilter31 .methodButton31[aria-expanded=false] .i{transform:none}
+
+#site .methodFilter31 .methodMenu31 button:disabled{opacity:.45}
+#site .methodFilter31 .methodMenu31 button:focus-visible{outline:2px solid #3979ba}
+#site .jobFilterRow .methodButton31{min-height:42px;font-size:14px;gap:3px;padding:7px 6px}
+#site .jobFilterRow .methodValue31{gap:5px}
+#site .jobFilterRow .methodValue31 svg{width:22px}
+#site .jobFilterRow .methodButton31 .i{width:14px}
+#site #moreFilters .methodButton31{font-size:16px;min-height:46px}
+#site #moreFilters .methodMenu31{position:static;min-width:0;box-shadow:none}
+#site #moreFilters .methodMenu31 button{font-size:15px}

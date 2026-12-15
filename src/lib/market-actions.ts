@@ -14,9 +14,10 @@ type Tx=Prisma.TransactionClient
 const id=z.string().regex(/^[a-z0-9-]{8,70}$/i)
 const text=(n:number)=>z.string().trim().min(1).max(n)
 const optional=(n:number)=>z.string().trim().max(n).optional().default('')
+const method=z.enum(['Any','Any transport','Driven','Open transport','Enclosed transport'])
 const listing=z.object({
  from:text(75),to:optional(75),type:z.enum(vehicleTypes),make:text(50),model:text(55),reg:optional(12),
- date:z.string(),end:z.string(),notes:optional(900),scrap:z.boolean(),method:z.enum(['Any','Driven','Open transport','Enclosed transport']).optional(),
+ date:z.string(),end:z.string(),notes:optional(900),scrap:z.boolean(),method:method.optional(),methods:z.array(method).min(1).max(3).optional(),
  run:z.enum(['Non-running','Runs & drives','Non-runner','Accident damage','Missing parts']),
  keys:z.enum(['Keys available','No keys']).optional(),v5:z.enum(['yes','no']).optional()
 })
@@ -131,13 +132,20 @@ async function run(tx:Tx,account:User,d:any):Promise<{reply?:{to:string,subject:
   ensure(c)
   const v=listing.parse(d)
   ensure(v.date>=todayUK()&&v.end>=v.date,'Check your collection window.')
-  const running=v.run==='Runs & drives', transportType=v.scrap?'SCRAP':transportTypeCategory(v.method)
+  const running=v.run==='Runs & drives'
+  const transportTypes=(v.methods??(v.method?[v.method]:[])).map(transportTypeCategory)
+  const transportType=v.scrap?'SCRAP':transportTypes[0]
   if(v.scrap)ensure(v.keys&&v.v5,'Select the keys and V5C options.')
-  else ensure(v.to&&v.method&&['Runs & drives','Non-running'].includes(v.run)&&isTransportRunningCompatible(transportType,running)&&isTransportVehicleCompatible(transportType,v.type),'Check the vehicle and transport method.')
+  else ensure(v.to&&transportTypes.length>0&&['Runs & drives','Non-running'].includes(v.run)
+   &&(!v.method||transportTypeCategory(v.method)===transportType)
+   &&new Set(transportTypes).size===transportTypes.length
+   &&(!transportTypes.includes('ANY')||transportTypes.length===1)
+   &&transportTypes.every(type=>isTransportRunningCompatible(type,running)&&isTransportVehicleCompatible(type,v.type)),
+   'Check the vehicle and transport method.')
   const collectionDate=parseCollectionDateInput(v.date),windowEnd=parseCollectionDateInput(v.end)
   const imageId=await attachment(tx,uid,'listing',d.image)
   await tx.transportJob.create({data:{customerId:uid,collection:v.from,delivery:v.to,vehicleType:v.type,vehicleMake:v.make,vehicleModel:v.model,registration:v.reg||null,
-   running,transportType,collectionDate,windowEnd,marketDetails:{scrap:v.scrap,condition:v.run,notes:v.notes,imageId,v5:v.v5||null,keys:v.keys||null}}})
+   running,transportType,collectionDate,windowEnd,marketDetails:{scrap:v.scrap,...(v.scrap?{}:{transportTypes}),condition:v.run,notes:v.notes,imageId,v5:v.v5||null,keys:v.keys||null}}})
   return {}
  }
  const target=id.parse(d.id)
