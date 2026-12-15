@@ -525,8 +525,12 @@ async function ui(roles){
      await page.locator('#checkCode').click()
      await click('finishJoin')
      await page.locator('[data-a="account"]:visible').first().waitFor()
+     if(phone)assert.equal(await page.locator('#post').evaluate(f=>new FormData(f).get('run')),'Non-running')
+     else await page.locator('.newrow').first().waitFor()
+    }
+    if(role==='c'){
+     step='signed-in service links'
      const checkRun=()=>page.locator('#post').evaluate(f=>new FormData(f).get('run'))
-     assert.equal(await checkRun(),'Non-running')
      await page.goto(base+'/scrap-my-car')
      await page.locator('.hero .action').click()
      await page.locator('#post[data-scrap]').waitFor()
@@ -535,6 +539,8 @@ async function ui(roles){
      await page.locator('#post').waitFor()
      assert.equal(await checkRun(),'Non-running')
      assert.equal(await page.locator('link[rel=canonical]').count(),0)
+     await page.goto(base)
+     await page.locator('#heading > *').first().waitFor({state:'attached'})
      console.log('QA PASS registration, non-runner preselection and signed-in scrap and transport forms',width)
     }
     if(role==='c'){
