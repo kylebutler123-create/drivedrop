@@ -1,5 +1,11 @@
-/* Shared account controls for the two desktop views. */
+/* Desktop controls shared by the public site, accounts and admin. */
 @media(min-width:1024px){
+/* Icons inherit the label colour. Keep touch-only tablets on the mobile palette. */
+@media (hover:hover), (pointer:fine), (pointer:none){
+#site:not(.phone) .btn.primary,
+#site:not(.phone) .datecell button.chosenDate{color:#fff}
+}
+
 #site.cd .cdRoot .cover .headcopy .sub{margin-bottom:0}
 #site:is(.cd,.td) :is(.cdRoot,.tdRoot) .profilePair{align-items:start}
 #site:is(.cd,.td) :is(.cdRoot,.tdRoot) .profilePair .tile{min-width:0}

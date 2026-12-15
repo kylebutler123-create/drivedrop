@@ -47,7 +47,7 @@ export async function GET(request:Request){
  ${transporterAssets||customerAssets?'<script defer src="/market/account-desktop.js?v=1215e"></script>':''}
  ${transporterAssets?'<link rel="stylesheet" media="(min-width:1024px)" href="/market/transporter-desktop.css?v=1215a"><script defer src="/market/transporter-desktop.js?v=1215e"></script>':''}
  ${customerAssets?'<link rel="stylesheet" media="(min-width:1024px)" href="/market/customer-desktop.css?v=1215c"><script defer src="/market/customer-desktop.js?v=1215e"></script>':''}
- ${transporterAssets||customerAssets?'<link rel="stylesheet" media="(min-width:1024px)" href="/market/account-desktop.css?v=1215e">':''}
+ ${!mobileClient?'<link rel="stylesheet" media="(min-width:1024px)" href="/market/account-desktop.css?v=1215f">':''}
  <meta property="og:title" content="${title}"><meta property="og:description" content="${description}">
  <meta property="og:image" content="https://moveamotor.co.uk/mobile-app/icon-512.png">
  ${entry==='/'?'<script type="application/ld+json">'+JSON.stringify(homeStructuredData)+'</script>':''}
