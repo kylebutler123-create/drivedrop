@@ -324,7 +324,7 @@ const unread=()=>inbox().filter(q=>q.unread===user).length;
 const day=s=>new Date(s+'T12:00:00Z').toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short',timeZone:'UTC'}).replace(',','');
 const later=(s,n)=>new Date(Date.parse(s+'T12:00:00Z')+n*86400000).toISOString().slice(0,10);
 const windowText=j=>day(j.date)+(j.end===j.date?'':' – '+day(j.end))+(j.hours?' · '+esc(j.hours):'');
-const spanLabel=j=>`<span class="spanlabel">${ic('cal')}${windowText(j)}</span>`;
+const spanLabel=j=>`<span class="spanlabel">${ic('cal')}${desktop?.enabled()?windowText(j).replace(/(\w{3}) (\d{1,2}) (\w{3})/g,'$1&nbsp;$2&nbsp;$3'):windowText(j)}</span>`;
 const unusedPeriodSummary=j=>j.date&&j.end&&j.end>=j.date?note(windowText(j),'Your advert stays live through '+day(j.end)+', even after you reply to a quote.','cal'):note('Choose a valid collection window','The latest date must be on or after the earliest date.','cal','warm');
 
 Object.assign(paths,{
@@ -490,6 +490,7 @@ const scrapLive=()=>jobs.filter(j=>j.scrap&&isLive(j));
 const scrapOnly=j=>!!j?.scrap;
 
 function scrapVehicle(j){
+ if(desktop?.enabled()&&mode==='scrap'&&j.image)return listingPhoto(j);
  if(j.image)return `<div class="photo customScrap"><img alt="${esc(j.car)}" src="${j.image}"></div>`;
  return photoHtml(j)
 }
@@ -622,8 +623,9 @@ function infoRow(j,pairAddresses=false){
 }
 function job(j){
 const q=byJob(j),ending=j.end===today;
-const action=z.restricted[user]&&!q?pill('Quoting restricted'): (j.barred)?pill('Contact unavailable','','ban'):q?pill(connection(q)?'In messages':'Quote sent · '+money(q.price),'green','ok'):btn('bid:'+j.id,'Send quote','btn primary sendbid');
-return `<article class="job newrow">${thumb(j)}<div class="jobinfo">${infoRow(j,true)}<div class="jobmeta">${esc(j.run)} · ${showMethod31(j.method)}</div></div><div class="jobperiod"><small>Collection window</small>${spanLabel(j)}${ending?'<small class="ending">Last day</small>':''}</div><div class="jobcta">${action}</div></article>`;
+const editable=desktop?.enabled()&&q&&!connection(q)&&!paused(q)&&!z.restricted[user]&&!j.barred;
+const action=editable?btn('editQuote:'+q.id,'Edit quote · '+money(q.price),'btn editQuote'):z.restricted[user]&&!q?pill('Quoting restricted'): (j.barred)?pill('Contact unavailable','','ban'):q?pill(connection(q)?'In messages':'Quote sent · '+money(q.price),'green','ok'):btn('bid:'+j.id,'Send quote','btn primary sendbid');
+return `<article class="job newrow">${thumb(j,true)}<div class="jobinfo">${infoRow(j,true)}<div class="jobmeta">${esc(j.run)} · ${showMethod31(j.method)}</div></div><div class="jobperiod"><small>Collection window</small>${spanLabel(j)}${ending?'<small class="ending">Last day</small>':''}</div><div class="jobcta">${action}</div></article>`;
 }
 const radii=[10,25,50,75,100,150,200].map(m=>m+' miles');
 const towns=[['Belfast','BT1',54.597,-5.93],['Bedford','MK40',52.136,-.467],['Port Talbot','SA13',51.598,-3.782],['Beckton','E6',51.515,.062],['Cardiff','CF10',51.481,-3.179],['Edinburgh','EH1',55.95,-3.19],['Glasgow','G1',55.86,-4.25],['Leeds','LS1',53.8,-1.55],['Liverpool','L1',53.405,-2.98],['Newcastle upon Tyne','NE1',54.978,-1.615],['Basingstoke','RG21',51.266,-1.087],['Reading','RG1',51.455,-.971],['Oxford','OX1',51.753,-1.259],['Swindon','SN1',51.557,-1.78],['Newbury','RG14',51.402,-1.323],['London','SW1A',51.5,-.14],['Southampton','SO14',50.91,-1.403],['Birmingham','B1',52.48,-1.905],['Winchester','SO23',51.06,-1.313],['Slough','SL1',51.51,-.59],['Bristol','BS1',51.454,-2.588],['Guildford','GU1',51.236,-.57],['Manchester','M1',53.48,-2.24],['Portsmouth','PO1',50.799,-1.089]];
@@ -696,7 +698,7 @@ function askWithdraw(q){
 function quotePage(){
 const wide=desktop?.enabled(),p=pending().filter(q=>!wide||desktop.matchQuote(jobOf(q).scrap)).sort((a,b)=>b.last-a.last);
 const heading=wide?desktop.quotesHeading():'<div class="title"><h1>My quotes</h1></div>';
-return `${heading}<div class="stack">${p.length?`${wide?'':'<p>When a customer replies, the conversation moves to Messages.</p>'}${p.map(q=>{let j=jobOf(q);return `<article class="panel quoteItem">${thumb(j)}${infoRow(j)}<div class="jobperiod"><small>Collection window</small>${spanLabel(j)}</div><div class="offered"><div class="q27price"><span class="money">${money(q.price)}</span><small>${j.scrap?'You pay · ':''}${q.revised?'Updated · ':''}Awaiting reply</small></div><div class="q27actions">${paused(q)?pill('Unavailable','','ban'):editControl(q)}<button class="delRequest" type="button" data-a="askWithdraw:${q.id}" aria-label="Delete ${j.scrap?'offer':'quote'} for ${esc(j.car)}">${ic('bin')} Delete</button></div></div><div class="quotefine">${q.msg?esc(q.msg):'Quote sent'} ${q.voice?player(q.voice):''}</div></article>`}).join('')}`:empty('No quotes awaiting a reply','New quotes and scrap offers appear here until the customer replies or the listing closes.','jobs','Browse jobs')}</div>`
+return `${heading}<div class="stack">${p.length?`${wide?'':'<p>When a customer replies, the conversation moves to Messages.</p>'}${p.map(q=>{let j=jobOf(q);return `<article class="panel quoteItem">${thumb(j,true)}${infoRow(j)}<div class="jobperiod"><small>Collection window</small>${spanLabel(j)}</div><div class="offered"><div class="q27price"><span class="money">${money(q.price)}</span><small>${j.scrap?'You pay · ':''}${q.revised?'Updated · ':''}Awaiting reply</small></div><div class="q27actions">${paused(q)?pill('Unavailable','','ban'):editControl(q)}<button class="delRequest" type="button" data-a="askWithdraw:${q.id}" aria-label="Delete ${j.scrap?'offer':'quote'} for ${esc(j.car)}">${ic('bin')} Delete</button></div></div><div class="quotefine">${q.msg?esc(q.msg):'Quote sent'} ${q.voice?player(q.voice):''}</div></article>`}).join('')}`:empty('No quotes awaiting a reply','New quotes and scrap offers appear here until the customer replies or the listing closes.','jobs','Browse jobs')}</div>`
 }
 
 const deleteControl=j=>`<button type="button" data-a="askDelete:${j.id}" class="delRequest" aria-label="Delete ${esc(j.car)} ${j.scrap?'listing':'request'}">${ic('bin')} Delete</button>`;
@@ -1162,8 +1164,9 @@ function chatPane(q){
 const j=jobOf(q),dest=peer(q),key=draftsKey(q),connected=connection(q);
 
 const mine=!customer();
-return `<div class="talkhead">${icon('back','','Back to messages','mobile backbtn').replace('</button>',ic('right')+'</button>')}${chatIdentity(dest,q)}${paused(q)?pill(iBlocked(q)?'Blocked':'Unavailable','','ban'):connection(q)?pill('Connected','green','ok'):pill(j.scrap?'Scrap offer':'Quote','peach',j.scrap?'recycle':'doc')}${menuToggle(q)}</div>
-<div class="talkjob">${thumb(j)}<div class="grow"><b>${esc(j.car)}</b><span>${route(j)}</span>${spanLabel(j)}${j.scrap?v5Tag(j):''}</div><span class="money">${money(q.price)}</span></div>
+const shortcut=desktop?.enabled()&&!paused(q)?icon('starChat:'+q.id,'saveStar',favourite(q)?'Remove from favourites':'Add to favourites','tdStar'+(favourite(q)?' saved':'')):''
+return `<div class="talkhead">${icon('back','','Back to messages','mobile backbtn').replace('</button>',ic('right')+'</button>')}${chatIdentity(dest,q)}${paused(q)?pill(iBlocked(q)?'Blocked':'Unavailable','','ban'):connection(q)?pill('Connected','green','ok'):pill(j.scrap?'Scrap offer':'Quote','peach',j.scrap?'recycle':'doc')}${shortcut}${menuToggle(q)}</div>
+<div class="talkjob">${thumb(j,true)}<div class="grow"><b>${esc(j.car)}</b><span>${route(j)}</span>${spanLabel(j)}${j.scrap?v5Tag(j):''}</div><span class="money">${money(q.price)}</span></div>
 <div id="log" class="chatlog"><div class="priv">${ic('lock')} Private conversation</div>
 ${hasOldQuote(q)?'':`<div class="introquote ${mine?'own':''}"><div class="quoteheader"><span>${ic(j.scrap?'recycle':'doc')} ${j.scrap?(mine?'Your purchase offer':'Purchase offer'):mine?'Your quote':'Transport quote'}${q.revised?' · Updated':''}</span><b>${money(q.price)}</b></div>${q.msg?`<p>${esc(q.msg)}</p>`:''}${q.voice?voiceClip(q.voice):''}${revisions(q)}${mine&&!connected&&!paused(q)&&isLive(j)?editControl(q):''}</div>`}
 ${(connected&&!hasOldQuote(q)?`<div class="connectednote">${ic('ok')} ${customer()?(j.scrap?'You replied to this offer':'You replied to this quote'):'Customer replied · Moved to Messages'}</div>`:'')}
@@ -1311,6 +1314,7 @@ return modal('Notifications','<div class="stack">'+(newNotes.length?newNotes.map
 
 if(k==='close')return closeModal();
 
+if(k==='vehiclePhoto'&&desktop?.enabled()&&j?.image)return modal(esc(j.car),`<div class="tdLargePhoto">${imgTag(j.image)}</div>`)
 if(k==='bid')return bid(j);
 if(k==='open'){
 if(mode!=='inbox'){mode='inbox';folder='all';jobFilter=0;query=''}
@@ -2013,8 +2017,12 @@ function mapFrame(j,large=false){
 function mapButton(j){
  return `<button type="button" class="map mapTap" data-a="road:${esc(j.id)}" aria-label="Enlarge ${j.scrap?'collection':'route'} map for ${esc(j.car)}">${mapFrame(j)}<i>${ic('expand')}</i></button>`
 }
-function thumb(j){
- return `<div class="thumb">${photoHtml(j)}${mapButton(j)}</div>`
+function listingPhoto(j){
+ if(!desktop?.enabled()||!j.image||!el('overlay').hidden)return photoHtml(j)
+ return `<button type="button" class="photo customScrap tdVehicle" data-a="vehiclePhoto:${esc(j.id)}" aria-label="Enlarge photo of ${esc(j.car)}">${imgTag(j.image)}</button>`
+}
+function thumb(j,zoom=false){
+ return `<div class="thumb">${zoom?listingPhoto(j):photoHtml(j)}${mapButton(j)}</div>`
 }
 const geoCache=new Map(),located=new Map()
 function locationTerms(raw){
@@ -2257,7 +2265,7 @@ async function submitLive(f,d){
   if(recorder)throw Error('Stop recording before sending.')
   const edit=f.dataset.edit
   await send('bid',{...d,id,edit,revision:quotes.find(a=>a.id===edit)?.revisionIndex,audio:recorded,keepVoice:!f.querySelector('[name=removeVoice]')?.checked})
-  clearRecord();await refresh();jump('quotes');return toast(edit?'Price updated.':'Sent to the customer’s Messages.')
+  clearRecord();await refresh();desktop?.clearTab();jump('quotes');return toast(edit?'Price updated.':'Sent to the customer’s Messages.')
  }
  if(f.id==='reply'||f.id==='sendPhotoForm'){
   const picture=f.id==='sendPhotoForm'?staged?.pic:null

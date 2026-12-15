@@ -128,7 +128,9 @@ async function testMarketplace(){
  await c({action:'withdraw',id:j.id})
  assert((await c()).quotes.find(v=>v.id===q.id).connected)
  await c({action:'restore',id:j.id})
- await c({...post,model:'Other'})
+ const sharp=require('sharp')
+ const jpeg=await sharp('public/market/vehicle1.webp').resize(128).jpeg().toBuffer()
+ await c({...post,model:'Other',image:'data:image/jpeg;base64,'+jpeg.toString('base64')})
  console.log('QA PASS post, scrap, quote, edit, conversation, reports, block, withdraw, undo, admin')
  return {c,t,a}
 }
@@ -292,9 +294,20 @@ async function ui(roles){
      await page.getByText('Test Model'+width,{exact:true}).first().waitFor()
     }
     if(role==='t'){
+     if(phone){
+      await page.setViewportSize({width:1120,height:520})
+      await page.locator('.newrow').first().waitFor()
+      assert.equal(await page.locator('#site.td,.tdRoot').count(),0)
+      await page.setViewportSize({width,height:850})
+     }
      const card=page.locator('.newrow').first()
      step='available job pin and address'
      await checkAddressLayout(page,card,width)
+     if(!phone){
+      await page.locator('.newrow .tdVehicle').first().click()
+      await page.locator('.tdLargePhoto img').waitFor()
+      await click('close')
+     }
      step='listing map'
      const map=card.locator('[aria-label="Route map loaded"]')
      await map.waitFor()
@@ -310,14 +323,32 @@ async function ui(roles){
      assert(await page.locator('#bid').isVisible())
      await click('close')
      await nav('quotes')
+     if(!phone){
+      await click('td:tab:2')
+      assert(await page.locator('.quoteItem').count()>0)
+      await click('td:tab:1')
+      assert.equal(await page.locator('.quoteItem').count(),0)
+      await click('td:tab:0')
+     }
      await nav('inbox')
      if(width>760){
       await page.locator('.mailrows [data-a^="open:"]:visible').first().click()
       for(const k of ['#heading','.mailpanel','.talkpane','.replybox'])assert(await page.locator(k).first().isVisible(),k)
+      await page.locator('.talkhead .tdStar').click()
+      await page.locator('.talkhead .tdStar.saved').waitFor()
+      await page.locator('.talkhead .tdStar').click()
+      await page.locator('.talkhead .tdStar:not(.saved)').waitFor()
       await page.locator('#query').fill('non-existent')
       await page.locator('.neutralPane').waitFor()
      }
      await nav('scrap')
+     if(!phone){
+      await page.locator('#nearby [name=within]').selectOption({label:'50 miles'})
+      assert.equal(await page.locator('#nearby [name=within]').inputValue(),'50 miles')
+      await click('clear')
+      await page.locator('#msort').selectOption({label:'Newest request'})
+      await click('clear')
+     }
      await page.locator('.scrapPic [aria-label="Collection map loaded"]').first().waitFor()
      await nav('account')
      assert.equal(await page.locator('.tdRoot .sidebar').isVisible(),!phone)

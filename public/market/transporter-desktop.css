@@ -348,4 +348,39 @@
 }
 @media(prefers-reduced-motion:reduce){#site.td .tdRoot *{transition:none!important;scroll-behavior:auto!important}}
 
+#site.td #main .jobperiod .spanlabel{flex-wrap:nowrap;line-height:1.55}
+#site.td #main .jobcta{width:100%;display:flex;justify-content:end}
+#site.td #main .jobcta .editQuote{background:#fff;border:1px solid #dbe2ec;color:#0b2144;padding-inline:7px}
+#site.td #main .jobcta .editQuote:hover{background:#fff3ea;border-color:#ffab7b}
+#site.td #main .tdVehicle{cursor:zoom-in;overflow:hidden;padding:0;border:none;display:block}
+#site.td #main .tdVehicle img{width:100%;height:100%;object-fit:cover;transition:transform .22s}
+#site.td #main .tdVehicle:hover img{transform:scale(1.04)}
+#site.td .tdLargePhoto img{width:100%;max-height:64vh;object-fit:contain;display:block;border-radius:12px}
+#site.td #main .tdStar{display:grid;place-items:center;flex:none;border:0;background:none;cursor:pointer;width:37px;height:37px;color:#304765;border-radius:10px}
+#site.td #main .tdStar svg{width:21px;height:21px}
+#site.td #main .tdStar:hover{background:#f0f4f9}
+#site.td #main .tdStar.saved svg{fill:#ffb722;color:#ce7800}
+#site.td #main .talkjob{background:#f8fafd}
+#site.td #main .talkjob .money{display:block;font-weight:750;font-size:1.25rem}
+#site.td #main .chatlog{background:#fff}
+#site.td #main .chatbubble:not(.withImage){background:#eff3f9;border:none;border-radius:15px 15px 15px 4px;padding:12px 16px}
+#site.td #main .chatbubble.own:not(.withImage){background:#123361;color:white;border-radius:15px 15px 4px 15px}
+#site.td #main .replyform [type=submit],#site.td #main .replyform .primary,#site.td #main .empty .primary,#site.td #main .neutralPane .primary{background:#ff6414;color:#fff;border:0;box-shadow:none;border-radius:10px}
+#site.td #main .quoteItem .offered{display:grid;gap:10px;min-width:0}
+#site.td #main .quoteItem .q27price{display:flex;justify-content:space-between;align-items:center;gap:9px;flex-wrap:wrap}
+#site.td #main .quoteItem .q27price small{background:#fff3e6;color:#994409;font-weight:700;font-size:.78rem;border-radius:30px;padding:5px 9px}
+#site.td #main .quoteItem .q27price .money{font-size:1.22rem}
+#site.td #main .quoteItem .q27actions{justify-content:flex-end}
+#site.td #main .quoteItem .q27actions .editQuote{background:white;border-color:#dbe2ec;flex:1}
+#site.td #main .quoteItem .q27actions .editQuote:hover{background:#fff3ea}
+#site.td #main .quoteItem{grid-template-columns:24% minmax(0,1fr) 23% minmax(214px,auto)}
+#site.td #main .quoteItem .offered{max-width:262px}
+@media(max-width:1230px){
+ #site.td #main .newrow{grid-template-columns:23% minmax(0,1fr) 23% 18%}
+ #site.td #main .quoteItem{grid-template-columns:21% minmax(0,1fr) 23% 220px}
+ #site.td #main .jobperiod{padding-inline:9px 0}
+ #site.td #main .jobperiod .spanlabel{font-size:.85rem;letter-spacing:-.025em;gap:5px}
+ #site.td #main .jobcta .btn{font-size:.86rem}
+}
+
 }
