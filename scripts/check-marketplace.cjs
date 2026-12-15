@@ -279,6 +279,11 @@ async function ui(roles){
      const overflow=await page.locator('#scroll').evaluate(el=>el.scrollWidth-el.clientWidth)
      if(overflow>3)throw Error('Horizontal overflow '+overflow)
     }
+    const checkLabel=async (selector,colour='rgb(255, 255, 255)')=>{
+     const label=page.locator(selector).first()
+     assert.equal(await label.evaluate(el=>getComputedStyle(el).color),colour,selector)
+     for(const stroke of await label.locator('svg[stroke="currentColor"]').evaluateAll(nodes=>nodes.map(el=>getComputedStyle(el).stroke)))assert.equal(stroke,colour,selector+' icon')
+    }
     await inspect('home')
     assert.equal(await page.locator('#site.cd').count(),Number(role==='c'&&!phone))
     if(phone)assert.equal(await page.locator('[src*="customer-desktop"],[href*="customer-desktop"]').count(),0)
@@ -303,6 +308,7 @@ async function ui(roles){
      await page.locator('#pwd62').fill(testPassword)
      await page.locator('.submit62').click()
      await page.locator('#inputCode').waitFor()
+     await checkLabel('#checkCode',phone?'rgb(8, 31, 66)':'rgb(255, 255, 255)')
      const value=fs.readFileSync(tmp+'/mail','utf8').match(/code is\s+([0-9]{6})/)[1]
      await page.locator('#inputCode').fill(value)
      await page.locator('#checkCode').click()
@@ -366,6 +372,7 @@ async function ui(roles){
        await nav('cd:filter:'+type)
        const compare=page.locator('.endrow .btn').filter({hasText:'Compare'}).first()
        assert.equal(await compare.evaluate(el=>getComputedStyle(el).backgroundColor),'rgb(11, 33, 68)')
+       await checkLabel('.request .btn.navy')
        await compare.click()
        await inspect('compare '+type)
        assert.equal(await colour('.offer .navy'),'rgb(11, 33, 68)')
@@ -401,7 +408,10 @@ async function ui(roles){
       for(const key of ['personal','security','notifications','support','tickets','terms','privacy'])await nav('cd:'+key)
       await nav('scrap')
       await page.locator('#post [name=make]').fill('QA')
-      await click('window');await click('applyDays')
+      await click('window')
+      await checkLabel('.datecell .chosenDate')
+      await checkLabel('.calActions .primary')
+      await click('applyDays')
       const [chooser]=await Promise.all([page.waitForEvent('filechooser'),click('cd:replace-photo')])
       await chooser.setFiles(path.resolve('public/market/vehicle1.webp'))
       await page.locator('.preview-car').waitFor()
@@ -416,7 +426,10 @@ async function ui(roles){
      const form=page.locator('#post')
      if(!phone){
       assert.deepEqual(await form.locator('.vehicle-data [name]').evaluateAll(a=>a.map(x=>x.name)),['make','model','run','reg'])
-      await click('window');await click('applyDays')
+      await click('window')
+      await checkLabel('.datecell .chosenDate')
+      await checkLabel('.calActions .primary')
+      await click('applyDays')
       const [file]=await Promise.all([page.waitForEvent('filechooser'),click('cd:replace-photo')])
       await file.setFiles(path.resolve('public/market/vehicle1.webp'))
       await page.locator('.preview-car').waitFor()
@@ -486,6 +499,7 @@ async function ui(roles){
      await page.keyboard.press('Escape')
      await page.locator('[data-a^="bid:"]:visible').first().click()
      await inspect('send quote')
+     if(!phone)await checkLabel('#bid .btn.primary')
      await page.locator('#bid .mapTap').click()
      await page.locator('.routeDialog button').click()
      assert(await page.locator('#bid').isVisible())
@@ -610,6 +624,12 @@ async function ui(roles){
      }
     }
     if(role==='a'){
+     if(!phone){
+      await nav('z:myadmin')
+      await click('z:settings')
+      await checkLabel('#settings26 .primary')
+      await click('close')
+     }
      await nav('z:users')
      const order=page.locator('#sortBy26'),search=page.locator('#search26'),filter=page.locator('#filter26')
      const names=()=>page.locator('#results26 .grow b').allTextContents()
