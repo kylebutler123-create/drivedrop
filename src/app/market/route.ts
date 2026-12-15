@@ -25,6 +25,10 @@ export async function GET(request:Request){
  const panel=`<div class="panel" style="max-width:750px;margin:3rem auto"><h1>MoveAMotor</h1><p>Compare UK vehicle transport quotes and scrap offers. Agree the price and collection directly.</p><nav><a href="/get-quotes">Get free quotes</a> · <a href="/for-transporters">Find jobs</a> · <a href="/how-it-works">How it works</a> · <a href="/help">Help</a> · <a href="/contact">Contact</a></nav>Enable JavaScript to sign in and manage requests.</div>`
  const mobileHome=state&&!state.role&&entry==='/'
  const mobileQuote=state?.role==='CUSTOMER'&&['/','/customer','/get-quotes'].includes(entry)
+ const mobileClient=request.headers.get('sec-ch-ua-mobile')==='?1'||/Android|Mobile|iPhone|iPad|iPod|WebView/i.test(request.headers.get('user-agent')||'')
+ // Signed-out users may sign in without a navigation. The client also checks
+ // role, device and viewport before mounting any transporter presentation.
+ const transporterAssets=!mobileClient&&(!state?.role||state.role==='TRANSPORTER')
  const html=`<!doctype html><html lang="en-GB"><head>
  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
  <meta name="theme-color" content="#091f43"><meta name="referrer" content="strict-origin-when-cross-origin">
@@ -39,14 +43,15 @@ export async function GET(request:Request){
  ${mobileHome?'<link rel="preload" as="image" href="/market/mobileLogo.svg" media="(max-width:1023px)"><link rel="preload" as="image" href="/market/seaside.webp" media="(max-width:1023px)">':''}
  ${mobileQuote?'<link rel="preload" as="image" href="/market/intro.webp" media="(max-width:760px)">':''}
  <link rel="stylesheet" href="/market/market.css?v=1214f">
+ ${transporterAssets?'<link rel="stylesheet" media="(min-width:1024px)" href="/market/transporter-desktop.css?v=1215a"><script defer src="/market/transporter-desktop.js?v=1215a"></script>':''}
  <meta property="og:title" content="${title}"><meta property="og:description" content="${description}">
  <meta property="og:image" content="https://moveamotor.co.uk/mobile-app/icon-512.png">
  ${entry==='/'?'<script type="application/ld+json">'+JSON.stringify(homeStructuredData)+'</script>':''}
  <style>html.opening #stage{visibility:hidden}html.opening body{background:#f5f7fb}</style><script>document.documentElement.classList.add("opening")</script>
- <script defer blocking="render" src="/market/market.js?v=1214f" onerror="document.documentElement.classList.remove('opening');document.addEventListener('DOMContentLoaded',function(){document.getElementById('main').textContent='Unable to open MoveAMotor. Please refresh the page.'})"></script>
+ <script defer blocking="render" src="/market/market.js?v=1215a" onerror="document.documentElement.classList.remove('opening');document.addEventListener('DOMContentLoaded',function(){document.getElementById('main').textContent='Unable to open MoveAMotor. Please refresh the page.'})"></script>
  </head><body>
 <div id="stage"><div id="site"><aside id="aside26"></aside><header id="heading"></header><div id="scroll"><main id="main"><noscript>${panel}</noscript></main></div><nav id="foot" aria-label="Mobile navigation"></nav><div id="overlay" hidden><div id="dialog" role="dialog" aria-modal="true" aria-labelledby="dtitle"></div></div><div id="toast" role="status" hidden></div></div></div>
 ${state?'<script type="application/json" id="initialMarket">'+state.json+'</script>':''}
 </body></html>`
- return new Response(html,{headers:{'Content-Type':'text/html; charset=utf-8','Cache-Control':'private, no-store','Vary':'Cookie'}})
+ return new Response(html,{headers:{'Content-Type':'text/html; charset=utf-8','Cache-Control':'private, no-store','Vary':'Cookie, User-Agent, Sec-CH-UA-Mobile'}})
 }

@@ -72,18 +72,18 @@ export async function snapshot(u:User|null){
  const business=u.role==='TRANSPORTER'?{
   company:p.business??legacy?.businessName??'',number:p.companyNumber??legacy?.companyNumber??'',
   address:p.businessAddress??legacy?.businessAddress??'',years:p.yearsOperating??legacy?.yearsOperating??'',
-  web:p.website??legacy?.website??'',logo:media(p.logoId)||profileImageUrl(legacy?.profileImagePath),
-  truck:media(p.truckId)||profileImageUrl(legacy?.truckPhotoPath)
+  web:p.website??legacy?.website??'',logo:p.logoId===null?null:media(p.logoId)||profileImageUrl(legacy?.profileImagePath),
+  truck:p.truckId===null?null:media(p.truckId)||profileImageUrl(legacy?.truckPhotoPath)
  }:undefined
- return {today,me:{id:uid,email:u.email,carried:u.emailVerificationSource==='existing-account',name:u.name,joined:u.createdAt,phone:u.phone||legacy?.phone||null,business,role:u.role,daily:u.dailyJobEmails,declared:hasDeclaration(u)},jobs:listings,quotes,
+ return {today,me:{id:uid,email:u.email,carried:u.emailVerificationSource==='existing-account',name:u.name,joined:u.createdAt,phone:u.phone||legacy?.phone||null,business,role:u.role,daily:u.dailyJobEmails,declared:hasDeclaration(u),declaredAt:u.role==='TRANSPORTER'?u.insuranceDeclaredAt:undefined},jobs:listings,quotes,
   members:members.map(m=>{
    const p:any=m.marketProfile||{}
    const old=m.transporterVerification
    const profilePhotos=m.role==='TRANSPORTER'&&(m.id===uid||customer)?{
-    logo:media(p.logoId)||profileImageUrl(old?.profileImagePath),truck:media(p.truckId)||profileImageUrl(old?.truckPhotoPath)
+    logo:p.logoId===null?null:media(p.logoId)||profileImageUrl(old?.profileImagePath),truck:p.truckId===null?null:media(p.truckId)||profileImageUrl(old?.truckPhotoPath)
    }:{}
    return {...profilePhotos,id:m.id,role:m.role,restricted:m.workRestricted,declared:hasDeclaration(m),verified:!!m.emailVerifiedAt,version:m.insuranceDeclarationVersion,
-    name:m.role==='TRANSPORTER'?(p.business||old?.businessName||m.name):m.name,photo:media(p.imageId)||profileImageUrl(old?.transporterPhotoPath),town:p.town||'',bio:p.bio||''}
+    name:m.role==='TRANSPORTER'?(p.business||old?.businessName||m.name):m.name,photo:p.imageId===null?null:media(p.imageId)||profileImageUrl(old?.transporterPhotoPath),town:p.town||'',bio:p.bio||''}
   }),reviews:reviews.map(r=>({id:r.id,owner:r.transporterId,visible:r.moderationStatus==='VISIBLE',row:[r.customer.name.split(' ')[0],r.booking.job.vehicleMake+' '+r.booking.job.vehicleModel,dateKey(r.createdAt),r.rating,r.body||'']})),
   blocks:blocks.filter(b=>ids.has(b.blockerId)&&ids.has(b.blockedId)).map(b=>[b.blockerId,b.blockedId]),
   settings:inbox?.settings||{},tickets:tickets.map(t=>({...t.content as object,id:t.id,kind:t.kind,by:t.author,done:t.done,response:t.response,when:dateKey(t.createdAt)})),
