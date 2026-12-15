@@ -79,6 +79,15 @@ async function testMarketplace(){
  const details={action:'desktopProfile',name:'Transporter Test',business:'Example Logistics',phone:'07700900000',town:'Reading',businessAddress:'Private office',yearsOperating:'4',website:'example.test',companyNumber:'TEST',bio:'Transport in the UK'}
  await c(details,400)
  await t(details)
+ const business={...details,action:'desktopBusiness',name:'Should be ignored',phone:'Ignored'}
+ await c(business,400)
+ await t(business)
+ assert.equal((await t()).me.name,details.name)
+ await c({action:'removeProfilePhoto',slot:'avatar'},400)
+ await t({action:'removeProfilePhoto',slot:'unknown'},400)
+ await t({action:'removeProfilePhoto',slot:'avatar'})
+ assert.equal((await t()).members.find(m=>m.id===tId).photo,null)
+ console.log('QA PASS profile controls restricted to owner and correct fields')
  assert.equal((await t()).me.business.address,details.businessAddress)
  const person=await (await contact(a)).json()
  assert.equal(person.email,'transporter@example.test')
@@ -119,7 +128,21 @@ async function testMarketplace(){
  await c({action:'withdraw',id:j.id})
  assert((await c()).quotes.find(v=>v.id===q.id).connected)
  await c({action:'restore',id:j.id})
- await c({...post,model:'Other'})
+ const sharp=require('sharp')
+ const jpeg=await sharp('public/market/vehicle1.webp').resize(128).jpeg().toBuffer()
+ const portrait={action:'customerPortrait',image:'data:image/jpeg;base64,'+jpeg.toString('base64')}
+ await t(portrait,400)
+ await c(portrait)
+ const src=(await c()).me.portrait
+ assert(src.startsWith('/api/market?file='))
+ const mediaFor=async who=>(await fetch(base+src,{headers:{cookie:who.cookie}})).status
+ assert.equal(await mediaFor(c),200)
+ assert.equal(await mediaFor(t),404)
+ assert.equal(await mediaFor(a),404)
+ await c({...portrait,image:null})
+ assert.equal(await mediaFor(c),404)
+ console.log('QA PASS private customer portrait')
+ await c({...post,model:'Other',image:'data:image/jpeg;base64,'+jpeg.toString('base64')})
  console.log('QA PASS post, scrap, quote, edit, conversation, reports, block, withdraw, undo, admin')
  return {c,t,a}
 }
@@ -133,6 +156,7 @@ async function checkFirstPage(roles){
   assert(html.includes('<main id="main"><noscript>'))
   assert(html.includes('blocking="render"'))
   assert(!html.includes(testPassword))
+  if(ua&&/Mobile|iPhone|Android/i.test(ua))assert(!/transporter-desktop|customer-desktop/.test(html))
   assert(!html.includes('passwordHash'))
   const raw=html.match(/<script type="application\/json" id="initialMarket">([\s\S]*?)<\/script>/)?.[1]
   assert(raw&&!raw.includes('<'))
@@ -242,6 +266,10 @@ async function ui(roles){
      if(overflow>3)throw Error('Horizontal overflow '+overflow)
     }
     await inspect('home')
+    assert.equal(await page.locator('#site.cd').count(),Number(role==='c'&&!phone))
+    if(phone)assert.equal(await page.locator('[src*="customer-desktop"],[href*="customer-desktop"]').count(),0)
+    assert.equal(await page.locator('#site.td').count(),Number(role==='t'&&!phone))
+    if(phone)assert.equal(await page.locator('[src*="transporter-desktop"],[href*="transporter-desktop"]').count(),0)
     assert.equal(marketReads,0,'First render should use initial session data')
     assert(!await page.locator('html.opening').count())
     if(role==='c'||role==='t'){
@@ -267,22 +295,153 @@ async function ui(roles){
      await click('finishJoin')
      await page.locator('[data-a="account"]:visible').first().waitFor()
     }
-    if(role==='c'){await nav('mine');await nav('inbox');await page.locator('.mailrows [data-a^="open:"]:visible').first().click();await inspect('thread');if(width<=760)await click('back');await nav('account');await nav('profilepane:personal');await click('close');await nav('scrap');await nav('home');if(width>760)await nav('post')
+    if(role==='c'){
+     if(phone){
+      await page.setViewportSize({width:1120,height:520})
+      assert.equal(await page.locator('#site.cd,.cdRoot').count(),0)
+      await page.setViewportSize({width,height:850})
+     }
+     if(!phone){
+      await page.locator('.dashboard .welcome').waitFor()
+      for(const w of [1023,1024,1120,1280,1440]){
+       await page.setViewportSize({width:w,height:850})
+       if(w===1023)await page.locator('.cdRoot').first().waitFor({state:'detached'})
+       else await page.locator('.dashboard .welcome').waitFor()
+       await inspect('customer dashboard '+w)
+      }
+      await nav('cd:menu')
+      await nav('cd:notifications')
+      await nav('account')
+      await nav('cd:personal')
+      await nav('cd:portrait')
+      await page.locator('#cdPortrait').setInputFiles(path.resolve('public/market/vehicle1.webp'))
+      await page.locator('#cdSavePortrait').click()
+      await page.locator('.personal .avatar img').waitFor()
+      await click('cd:portrait')
+      await click('cd:removePortrait')
+      await page.locator('#overlay').waitFor({state:'hidden'})
+      assert.equal((await active()).me.portrait,null)
+      await nav('cd:support')
+      await click('cd:contact')
+      await page.locator('#contact26').waitFor()
+      await click('close')
+      await nav('mine')
+      const colour=async selector=>page.locator(selector).first().evaluate(el=>getComputedStyle(el).backgroundColor)
+      assert.equal(await colour('.pagetitle [data-a=post]'),'rgb(255, 100, 20)')
+      for(const type of ['Transport','Scrap']){
+       await nav('cd:filter:'+type)
+       const compare=page.locator('.endrow .btn').filter({hasText:'Compare'}).first()
+       assert.equal(await compare.evaluate(el=>getComputedStyle(el).backgroundColor),'rgb(11, 33, 68)')
+       await compare.click()
+       await inspect('compare '+type)
+       assert.equal(await colour('.offer .navy'),'rgb(11, 33, 68)')
+       await page.locator('.offer .link').first().click()
+       await page.locator('.publicgrid').waitFor()
+       await nav('cd:return')
+       await page.locator('.compareGrid').waitFor()
+       await page.locator('.offer .navy').first().click()
+       await page.locator('.talkpane #compose').waitFor()
+       assert.equal(await page.locator('.threadrow.current.new').count(),0)
+       await page.locator('.talkhead .tdStar').click()
+       await page.locator('.talkhead .tdStar.saved').waitFor()
+       await page.locator('.talkhead .tdStar').click()
+       await page.locator('.talkhead .tdStar:not(.saved)').waitFor()
+       await page.locator('#jobSelect').selectOption({index:1})
+       await inspect('filtered inbox')
+       await page.locator('#jobSelect').selectOption('0')
+       await nav('mine')
+      }
+     }
+     await nav('mine');await nav('inbox');await page.locator('.mailrows [data-a^="open:"]:visible').first().click();await inspect('thread');if(width<=760)await click('back');if(!phone){
+      await page.locator('.talkjob').getByText('Collection window',{exact:false}).first().waitFor()
+      const pos=async selector=>page.locator(selector).first().boundingBox()
+      assert(Math.abs((await pos('#jobSelect')).y-(await pos('#chips button')).y)<6)
+      await page.locator('#query').fill('no match 12349')
+      await click('showall')
+      await nav('folder:star')
+      await nav('folder:all')
+     }
+     await nav('account')
+     if(phone){await nav('profilepane:personal');await click('close')}
+     else{
+      for(const key of ['personal','security','notifications','support','tickets','terms','privacy'])await nav('cd:'+key)
+      await nav('scrap')
+      await page.locator('#post [name=make]').fill('QA')
+      await click('window');await click('applyDays')
+      const [chooser]=await Promise.all([page.waitForEvent('filechooser'),click('cd:replace-photo')])
+      await chooser.setFiles(path.resolve('public/market/vehicle1.webp'))
+      await page.locator('.preview-car').waitFor()
+      assert.equal(await page.locator('.preview-car').getAttribute('src'),await page.locator('.uploader img').getAttribute('src'))
+      assert.equal(await page.locator('#post [name=make]').inputValue(),'QA')
+      await click('cd:unattach')
+      assert.equal(await page.locator('.preview-car').count(),0)
+      console.log('QA PASS customer desktop dashboard, comparisons, conversations, account and scrap photo')
+     }
+     await nav('scrap');await nav('home');if(width>760)await nav('post')
      step='post form'
      const form=page.locator('#post')
+     if(!phone){
+      assert.deepEqual(await form.locator('.vehicle-data [name]').evaluateAll(a=>a.map(x=>x.name)),['make','model','run','reg'])
+      await click('window');await click('applyDays')
+      const [file]=await Promise.all([page.waitForEvent('filechooser'),click('cd:replace-photo')])
+      await file.setFiles(path.resolve('public/market/vehicle1.webp'))
+      await page.locator('.preview-car').waitFor()
+      assert.equal(await page.locator('.preview-car').getAttribute('src'),await page.locator('.uploader img').getAttribute('src'))
+     }
      await form.locator('[name=from]').fill('Reading')
      await form.locator('[name=to]').fill('Newbury')
+     if(!phone){
+      await form.locator('[name=run]').selectOption('Non-running')
+      assert.equal(await form.locator('[name=method][disabled]').count(),2)
+      await form.locator('[name=run]').selectOption('Runs & drives')
+      for(const w of [1024,1100,1280,1440]){
+       await page.setViewportSize({width:w,height:850})
+       await inspect('quote layout '+w)
+       assert.equal(await page.locator('.quote-main .pickBody31').evaluateAll(nodes=>nodes.filter(n=>n.scrollWidth>n.clientWidth+3).length),0,'vehicle control overflow at '+w)
+      }
+      await page.setViewportSize({width:1023,height:850})
+      await page.locator('.quote-layout').waitFor({state:'detached'})
+      await page.setViewportSize({width:1440,height:850})
+      await page.locator('.quote-layout').waitFor()
+      assert.equal(await form.locator('[name=from]').inputValue(),'Reading')
+      assert.equal(await page.locator('.preview-car').count(),1)
+      console.log('QA PASS landscape phones, customer photos and filters, 1023 to 1440px quote controls and draft preservation')
+     }
      if(width<760&&await form.locator('[data-a=expand56]').isVisible())await click('expand56')
      await form.locator('.pick31 input:checked').first().dispatchEvent('change')
      await form.locator('[name=make]').fill('Test')
      await form.locator('[name=model]').fill('Model'+width)
      await form.locator('button:not([type]),button[type=submit]').last().click()
-     await page.getByText('Test Model'+width,{exact:true}).first().waitFor()
+     // Wait for the saved card, not the live copy in the form's summary.
+     const posted=phone?page:page.locator('.request .req')
+     await posted.getByText('Test Model'+width,{exact:true}).first().waitFor()
+     if(!phone){
+      await page.locator('.request .req').filter({hasText:'Test Model'+width}).locator('img.local').waitFor()
+      await nav('scrap')
+      await page.locator('#post [name=from]').fill('Newbury')
+      await page.locator('#post [name=make]').fill('QA')
+      await page.locator('#post [name=model]').fill('Scrap')
+      await page.locator('#post [name=v5]').selectOption('yes')
+      await page.locator('#post button[type=submit]').click()
+      await posted.getByText('QA Scrap',{exact:true}).first().waitFor()
+      console.log('QA PASS posted customer transport and scrap requests in My requests')
+     }
     }
     if(role==='t'){
+     if(phone){
+      await page.setViewportSize({width:1120,height:520})
+      await page.locator('.newrow').first().waitFor()
+      assert.equal(await page.locator('#site.td,.tdRoot').count(),0)
+      await page.setViewportSize({width,height:850})
+     }
      const card=page.locator('.newrow').first()
      step='available job pin and address'
      await checkAddressLayout(page,card,width)
+     if(!phone){
+      await page.locator('.newrow .tdVehicle').first().click()
+      await page.locator('.tdLargePhoto img').waitFor()
+      await click('close')
+     }
      step='listing map'
      const map=card.locator('[aria-label="Route map loaded"]')
      await map.waitFor()
@@ -298,23 +457,85 @@ async function ui(roles){
      assert(await page.locator('#bid').isVisible())
      await click('close')
      await nav('quotes')
+     if(!phone){
+      await click('td:tab:2')
+      assert(await page.locator('.quoteItem').count()>0)
+      await click('td:tab:1')
+      assert.equal(await page.locator('.quoteItem').count(),0)
+      await click('td:tab:0')
+     }
      await nav('inbox')
      if(width>760){
       await page.locator('.mailrows [data-a^="open:"]:visible').first().click()
       for(const k of ['#heading','.mailpanel','.talkpane','.replybox'])assert(await page.locator(k).first().isVisible(),k)
+      await page.locator('.talkhead .tdStar').click()
+      await page.locator('.talkhead .tdStar.saved').waitFor()
+      await page.locator('.talkhead .tdStar').click()
+      await page.locator('.talkhead .tdStar:not(.saved)').waitFor()
       await page.locator('#query').fill('non-existent')
       await page.locator('.neutralPane').waitFor()
      }
      await nav('scrap')
+     if(!phone){
+      await page.locator('#nearby [name=within]').selectOption({label:'50 miles'})
+      assert.equal(await page.locator('#nearby [name=within]').inputValue(),'50 miles')
+      await click('clear')
+      await page.locator('#msort').selectOption({label:'Newest request'})
+      await click('clear')
+     }
      await page.locator('.scrapPic [aria-label="Collection map loaded"]').first().waitFor()
      await nav('account')
-     assert.equal(await page.locator('.transporterDesk').isVisible(),width>760)
-     assert.equal(await page.locator('.transacc').isVisible(),width<=760)
-     if(width>760){
-      await click('editD')
-      await page.locator('#desktopProfile [name=business]').fill('Example Transport')
-      await page.locator('#desktopProfile button').last().click()
-      await page.getByText('Example Transport',{exact:true}).last().waitFor()
+     assert.equal(await page.locator('.tdRoot .sidebar').isVisible(),!phone)
+     assert.equal(await page.locator('.transacc').isVisible(),phone)
+     if(!phone){
+      for(const w of [1023,1024,1120,1280,1440]){
+       await page.setViewportSize({width:w,height:850})
+       await page.locator(w===1023?'.transacc':'.tdRoot .sidebar').waitFor()
+       await inspect('account '+w)
+      }
+      await click('td:menu')
+      await click('alerts')
+      await page.getByRole('heading',{name:'Notifications'}).waitFor()
+      await click('close')
+      await nav('td:business')
+      await page.locator('#desktopBusiness [name=business]').fill('Example Transport')
+      await page.locator('#desktopBusiness [type=submit]').click()
+      await page.locator('.identity b').filter({hasText:'Example Transport'}).waitFor()
+      assert.equal((await active()).me.business.company,'Example Transport')
+      await nav('td:personal')
+      assert.equal(await page.locator('#details [name=phone]').inputValue(),'07700900000')
+      await nav('td:photos')
+      await click('td:photo:logo')
+      await page.locator('#tdPhoto').setInputFiles(path.resolve('public/market/vehicle1.webp'))
+      await page.locator('[data-a="td:save:logo"]:enabled').waitFor()
+      await click('td:save:logo')
+      await page.locator('.gallery .frame img[alt="Business logo"]').waitFor()
+      assert((await active()).me.business.logo)
+      await click('td:photo:logo')
+      await click('td:askremove:logo')
+      await click('td:remove:logo')
+      await page.locator('.gallery .frame img[alt="Business logo"]').waitFor({state:'detached'})
+      assert.equal((await active()).me.business.logo,null)
+      await nav('td:public')
+      const publicInfo=await page.locator('.publicgrid').innerText()
+      assert(!/07700900000|transporter@example.test|Private office/.test(publicInfo))
+      for(const section of ['insurance','reviews','alerts'])await nav('td:'+section)
+      const was=(await active()).me.daily
+      await click('td:daily')
+      await page.locator('.switch[aria-checked="'+(!was)+'"]').waitFor()
+      assert.equal((await active()).me.daily,!was)
+      await click('td:daily')
+      await page.locator('.switch[aria-checked="'+was+'"]').waitFor()
+      await nav('td:security')
+      await click('profilepane:password')
+      await page.locator('form#password').waitFor()
+      await click('close')
+      await nav('td:support')
+      await click('td:contact')
+      await page.locator('#contact26').waitFor()
+      await click('close')
+      for(const section of ['tickets','privacy','terms'])await nav('td:'+section)
+      console.log('QA PASS transporter desktop screens, privacy, breakpoint and saved preferences')
      }
     }
     if(role==='a'){

@@ -80,6 +80,15 @@ async function run(tx:Tx,account:User,d:any):Promise<{reply?:{to:string,subject:
   await tx.marketInbox.upsert({where:{owner:uid},create:{owner:uid,settings:parsed},update:{settings:parsed}})
   return {}
  }
+ if(a==='customerPortrait'){
+  ensure(c)
+  const profile:any=u.marketProfile||{}
+  const value=z.union([z.string().min(1),z.null()]).parse(d.image)
+  const portraitId=await attachment(tx,uid,'portrait',value)
+  if(profile.portraitId)await tx.marketMedia.deleteMany({where:{id:profile.portraitId,author:uid,kind:'portrait'}})
+  await tx.user.update({where:{id:uid},data:{marketProfile:{...profile,portraitId}}})
+  return {}
+ }
  if(a==='details'){
   await tx.user.update({where:{id:uid},data:{name:text(56).parse(d.name),phone:contactNumber.parse(d.phone)}})
   return {}

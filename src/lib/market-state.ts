@@ -75,7 +75,7 @@ export async function snapshot(u:User|null){
   web:p.website??legacy?.website??'',logo:p.logoId===null?null:media(p.logoId)||profileImageUrl(legacy?.profileImagePath),
   truck:p.truckId===null?null:media(p.truckId)||profileImageUrl(legacy?.truckPhotoPath)
  }:undefined
- return {today,me:{id:uid,email:u.email,carried:u.emailVerificationSource==='existing-account',name:u.name,joined:u.createdAt,phone:u.phone||legacy?.phone||null,business,role:u.role,daily:u.dailyJobEmails,declared:hasDeclaration(u),declaredAt:u.role==='TRANSPORTER'?u.insuranceDeclaredAt:undefined},jobs:listings,quotes,
+ return {today,me:{id:uid,portrait:customer?media(p.portraitId):undefined,email:u.email,carried:u.emailVerificationSource==='existing-account',name:u.name,joined:u.createdAt,phone:u.phone||legacy?.phone||null,business,role:u.role,daily:u.dailyJobEmails,declared:hasDeclaration(u),declaredAt:u.role==='TRANSPORTER'?u.insuranceDeclaredAt:undefined},jobs:listings,quotes,
   members:members.map(m=>{
    const p:any=m.marketProfile||{}
    const old=m.transporterVerification
