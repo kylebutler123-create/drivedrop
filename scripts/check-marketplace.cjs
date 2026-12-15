@@ -188,6 +188,9 @@ async function checkAddressLayout(page,card,width){
  const columns=width===1440?[320,820,1120,1440]:[width]
  for(const w of columns){
   if(w!==page.viewportSize().width)await page.setViewportSize({width:w,height:850})
+  // matchMedia switches the rendered card asynchronously at the desktop breakpoint.
+  await page.locator(w>=1024?'#site.td .newrow':'#site:not(.td) .newrow').first().waitFor()
+  await page.evaluate(()=>document.fonts.ready.then(()=>true))
   const failures=await card.locator('.routeinfo .addresses').evaluate(row=>{
    const pairs=[...row.querySelectorAll('.stopPair')]
    const labels=pairs.map(pair=>pair.querySelector('bdi'))
@@ -552,7 +555,8 @@ async function ui(roles){
      const names=()=>page.locator('#results26 .grow b').allTextContents()
      const alphabetical=await names()
      assert.deepEqual(alphabetical,[...alphabetical].sort(new Intl.Collator('en-GB',{numeric:true,sensitivity:'base'}).compare))
-     assert(alphabetical.includes(phone?'Example Logistics':'Example Transport'))
+     const business=(await active()).members.find(m=>m.role==='TRANSPORTER').name
+     assert(alphabetical.includes(business))
      assert.equal(await order.locator('b').innerText(),'Name A–Z')
      await filter.selectOption('Customer')
      await search.fill('ORDER')
