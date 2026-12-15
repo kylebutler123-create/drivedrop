@@ -37,7 +37,7 @@ const icons={
  note:'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0ZM12 11v5m0-9h.01'
 }
 const ic=(n,c='')=>n?`<svg class="i ${c}" aria-hidden="true" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="${icons[n]}"/></svg>`:''
-const direct={jobs:'jobs',quotes:'quotes',messages:'inbox',scrap:'scrap',overview:'account',signout:'profilepane:signout',delete:'profilepane:delete',email:'profilepane:email',password:'profilepane:password',close:'close'}
+const direct={notifications:'alerts',jobs:'jobs',quotes:'quotes',messages:'inbox',scrap:'scrap',overview:'account',signout:'profilepane:signout',delete:'profilepane:delete',email:'profilepane:email',password:'profilepane:password',close:'close'}
 const action=k=>direct[k]||'td:'+k
 function btn(a,t,c='btn',i='',label=''){return `<button type="button" data-a="${action(a)}" class="${c}" ${label?`aria-label="${e(label)}" title="${e(label)}"`:''}>${ic(i)}${t}</button>`}
 const icon=(a,i,l,c='square')=>btn(a,'',c,i,l), tag=(t,i='',cl='')=>`<span class="tag ${cl}">${ic(i)}${t}</span>`,status=(t,a='')=>a?btn(a,t,'status','ok'):`<span class="status">${ic('ok')}${t}</span>`,
@@ -74,12 +74,12 @@ function top(){
  return `<div class="tdRoot"><div class="top"><div class="bound">
  ${icon('jobs','','MoveAMotor · Available jobs','logo')}
  <nav class="nav links" aria-label="Transporter navigation">${Object.entries(topNav).map(([k,t])=>{
-   const on=action(k)===mode
+   const on=action(k)===mode||(k==='messages'&&mode==='profile')
    const badge=k==='messages'&&unread?`<span class="badge">${unread}</span>`:''
    return `<button type="button" data-a="${action(k)}"${on?' class="selected on" aria-current="page"':''}>${t}${badge}</button>`
  }).join('')}</nav>
  <div class="who"><button class="identity" type="button" data-a="td:menu" aria-expanded="false" aria-controls="accountmenu">${owner()}<span><b class="truncate">${e(company())}</b><small>Transporter</small></span>${ic('down')}</button>
- <div id="accountmenu" class="menu" hidden>${btn('overview','My account','','user')+btn('public','View public profile','','eye')+btn('support','Help & support','','help')+btn('signout','Sign out','danger','exit')}</div></div>
+ <div id="accountmenu" class="menu" hidden>${btn('overview','My account','','user')+btn('public','View public profile','','eye')+btn('notifications','Notifications','','bell')+btn('support','Help & support','','help')+btn('signout','Sign out','danger','exit')}</div></div>
  </div></div></div>`
 }
 function sidebar(){return `<aside class="sidebar card"><h2>My account</h2><nav class="side" aria-label="Account settings">${side.map(([k,i,t])=>k?btn(k,t,k==='signout'?'exit':k===({tickets:'support',public:'business'}[page]||page)?'selected':'',i):'<hr>').join('')}</nav></aside>`}
@@ -222,7 +222,7 @@ function listingHeading(n,scrap,filters){
  const {filter:f,radii,towns,sortTypes,usingGPS}=filters
  const title=scrap?'Scrap vehicles':'Available jobs'
  const intro=scrap?'Make an offer to buy a vehicle and arrange collection with the seller.':'Find a vehicle to transport and send the customer your price.'
- const selects=(scrap?filters.types.split('</label>')[0]+'</label>':filters.types)
+ const selects=filters.types
   .replaceAll('<label>','<label class="field">').replaceAll('<select ','<span class="select"><select ').replaceAll('</select>','</select>'+ic('down')+'</span>')
  const count=n+' '+(scrap?'vehicle':'job')+(n===1?'':'s')+(f.near?' near '+e(f.near)+' · '+e(f.within)+(usingGPS?' · Current location':''):' available')
  return `<div class="tdRoot"><div class="stack sectionHead">${pageTitle(intro,btn('alerts','Job email alerts','btn','bell'),title)}
@@ -262,7 +262,7 @@ function click(a){
  if(key==='contact')return modal('Contact support',app.contactForm())
  if(key==='tickets'||key==='faq'){supportTab=key;return render(true)}
  if(key==='scrollreviews')return el('allreviews')?.scrollIntoView({block:'start'})
- if(key==='rating'){reviewFilter=+id;return render(true)}
+ if(key==='rating'){reviewFilter=+id;render(true);return $('.tdRoot [name=rating]')?.focus({preventScroll:true})}
  if(key==='tab'){tab=+id;return render(true)}
  if(!Object.hasOwn(photoLabels,id))return
  if(key==='photo'||key==='askremove'){draftImage=null;return editPhoto(id,key==='askremove')}
@@ -283,16 +283,17 @@ document.addEventListener('change',({target:t})=>{
  if(!t.closest('.tdRoot'))return
  if(t.name==='rating'){reviewFilter=parseInt(t.value)||0;render(true);$('.tdRoot [name=rating]')?.focus({preventScroll:true})}
  if(t.id==='tdPhoto'&&t.files.length)act(async()=>{
-  const img=await photoData(t.files[0])
-  if(!t.isConnected)return
+  const file=t.files[0]
+  const img=await photoData(file)
+  if(!t.isConnected||file!==t.files[0])return
   draftImage=img;editPhoto(t.dataset.key);$('#dialog [data-a^="td:save:"]')?.focus()
  })
 })
 document.addEventListener('click',event=>{
- if(!event.target.closest('.tdRoot .who'))showMenu(false)
+ if(!event.target.closest('.tdRoot .identity'))showMenu(false)
 })
 document.addEventListener('keydown',event=>{
- if(event.key==='Escape'&&el('accountmenu')&&!el('accountmenu').hidden){showMenu(false);$('.tdRoot .identity')?.focus()}
+ if(event.key==='Escape'&&el('accountmenu')&&!el('accountmenu').hidden){event.stopImmediatePropagation();showMenu(false);$('.tdRoot .identity')?.focus()}
 })
 return {enabled,top,account,click,reset,rememberPage,listingHeading,quotesHeading,
  matchQuote:scrap=>!tab||tab===(scrap?2:1),clearTab:()=>{tab=0},clearPhoto:()=>{draftImage=null}}

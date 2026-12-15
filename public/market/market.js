@@ -208,11 +208,11 @@ function showMethod31(s){
  const found=methods31.find(m=>m.name===s);
  return found?'<span class="mini31">'+methodMarks31[found.code]+esc(found.name)+'</span>':esc(s)
 }
-function filters31(){
+function filters31(vehicleOnly=false){
  const enclosed=filter.method==='Enclosed transport';
  const vehicleRows=['All vehicle types',...vehicleTypes].map(t=>'<option '+(t===filter.type?'selected ':'')+(enclosed&&vehicleTypes.includes(t)&&!isTransportVehicleCompatible('ENCLOSED',t)?'disabled':'')+'>'+esc(t)+'</option>').join('');
  const methodRows=[{name:'Any transport type',label:'All transport types'},...methods31].map(m=>'<option value="'+esc(m.name)+'" '+(m.name===filter.method?'selected ':'')+(vehicleTypes.includes(filter.type)&&!isTransportVehicleCompatible(m.name,filter.type)?'disabled':'')+'>'+esc(m.label)+'</option>').join('');
- return '<label>Vehicle type<select name="type">'+vehicleRows+'</select></label><label>Transport type<select name="method">'+methodRows+'</select></label>';
+ return '<label>Vehicle type<select name="type">'+vehicleRows+'</select></label>'+(vehicleOnly?'':'<label>Transport type<select name="method">'+methodRows+'</select></label>');
 }
 
 let vehicleOpen56=false;
@@ -2432,7 +2432,7 @@ const desktop=window.createTransporterDesktop?.({
   restricted:!!z.restricted[user],tickets:z.tickets.filter(t=>t.by===user),unread:unread()}}
 })
 function desktopListing(n,scrap=false){
- return desktop.listingHeading(n,scrap,{filter,radii,towns,sortTypes,usingGPS,types:filters31(),active:Object.keys(orig()).some(k=>filter[k]!==orig()[k])})
+ return desktop.listingHeading(n,scrap,{filter,radii,towns,sortTypes,usingGPS,types:filters31(scrap),active:Object.keys(orig()).some(k=>filter[k]!==orig()[k])})
 }
 let navigating=true,noticeDismissed=false
 window.addEventListener('popstate',()=>{navigating=true;remember();routeIn()})
