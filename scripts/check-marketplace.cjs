@@ -228,6 +228,66 @@ async function checkAddressLayout(page,card,width){
   console.log('QA PASS available job pin and delivery arrow',w)
  }
 }
+async function checkMobilePortrait(page,active,role,width){
+ const picker=page.locator('#mobilePortrait'),button=page.locator('.idaccount .displayPhoto')
+ const save=picker.locator('.confirmPhoto'),cancel=picker.locator('.cancelPhoto')
+ const photo=async()=>{
+  const s=await active()
+  return role==='c'?s.me.portrait:s.members.find(m=>m.id===s.me.id).photo
+ }
+ const pick=async camera=>{
+  const [chooser]=await Promise.all([page.waitForEvent('filechooser'),picker.locator(camera?'#takePortrait':'#choosePortrait').click()])
+  await chooser.setFiles(path.resolve('public/market/vehicle1.webp'))
+  await picker.locator('.portraitPreview img').waitFor()
+  assert(await save.isEnabled())
+ }
+ assert.equal(await photo(),null)
+ assert.equal(await button.getAttribute('aria-label'),'Add your photo')
+ await button.locator('.pf').click()
+ await picker.waitFor()
+ assert.equal(await picker.locator('#portraitCamera').getAttribute('capture'),'user')
+ assert.equal(await picker.locator('#portraitLibrary').getAttribute('capture'),null)
+ assert(await save.isDisabled())
+ assert.equal(await picker.locator('.removePhoto').isVisible(),false)
+ await picker.locator('#portraitLibrary').setInputFiles({name:'bad.txt',mimeType:'text/plain',buffer:Buffer.from('invalid')})
+ await picker.locator('.hint.error').waitFor()
+ assert(await save.isDisabled())
+ await pick(width===390)
+ await cancel.click()
+ await picker.waitFor({state:'detached'})
+ assert.equal(await photo(),null)
+ await button.locator('.cameraBadge').click()
+ await pick(width===412)
+ await save.click()
+ await button.locator('img').waitFor()
+ const url=await photo()
+ assert(url.startsWith('/api/market?file='))
+ assert.equal(await button.locator('img').getAttribute('src'),url)
+ await page.reload()
+ await button.locator('img').waitFor()
+ assert.equal(await page.locator('#heading .liveAvatar img').getAttribute('src'),url)
+ assert.equal(await button.getAttribute('aria-label'),'Change your photo')
+ assert(await button.locator('img').evaluate(img=>img.complete&&img.naturalWidth>0))
+ if(role==='t'){
+  await page.locator('[data-a="profilepane:business"]:visible').click()
+  await page.locator('#dialog [data-a="profilepane:photo"]').click()
+ }else await button.click()
+ await picker.locator('.removePhoto').click()
+ assert.equal(await save.innerText(),'Remove photo')
+ await cancel.click()
+ assert.equal(await photo(),url)
+ await picker.locator('.removePhoto').click()
+ await save.click()
+ await picker.waitFor({state:'detached'})
+ assert.equal(await photo(),null)
+ assert.equal(await button.locator('img').count(),0)
+ assert.equal(await page.locator('#heading .liveAvatar img').count(),0)
+ await page.locator('.idaccount .orangeDisc').click()
+ await page.locator('#dialog #details').waitFor()
+ await page.locator('#dialog [data-a=close]').first().click()
+ console.log('QA PASS mobile account photo chooser, camera input, cancellation, save, reload, removal and pencil',role,width)
+}
+
 async function ui(roles){
  process.env.AWS_EXECUTION_ENV='AWS_Lambda_nodejs22.x'
  const chromium=(await import(require.resolve('@sparticuz/chromium',{paths:[tmp]}))).default
@@ -695,6 +755,11 @@ async function ui(roles){
     if(role==='c'||role==='t'){
      step='refresh'
      await nav('account')
+     if(phone){
+      step='mobile profile picture'
+      await checkMobilePortrait(page,active,role,width)
+      step='refresh'
+     }
      const which=role==='c'?'customer':'transporter'
      const header=page.locator('#heading .links')
      const activeNav=phone?page.locator('#foot [data-a=account]'):header
