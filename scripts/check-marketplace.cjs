@@ -149,6 +149,7 @@ async function testMarketplace(){
  await c({...portrait,image:null})
  assert.equal(await mediaFor(c),404)
  console.log('QA PASS private customer portrait')
+ await c({...post,to:'',scrap:true,model:'Salvage',v5:'yes',keys:'Keys available'})
  await c({...post,model:'Other',image:'data:image/jpeg;base64,'+jpeg.toString('base64')})
  console.log('QA PASS post, scrap, quote, edit, conversation, reports, block, withdraw, undo, admin')
  return {c,t,a}
@@ -619,6 +620,39 @@ async function ui(roles){
       await click('clear')
      }
      await page.locator('.scrapPic [aria-label="Collection map loaded"]').first().waitFor()
+     step='new scrap offer'
+     await page.locator('.scrapCard [data-a^="bid:"]:visible').first().click()
+     await bidForm.locator('.buytitle').waitFor()
+     assert.equal(await bidForm.locator('.offerHelp, [data-a=record], #recordClip').count(),phone?0:3)
+     const amount=bidForm.locator('input[name=amount]')
+     const message=bidForm.locator('textarea[name=msg]')
+     assert(await message.isVisible())
+     assert.equal(await message.getAttribute('required'),null)
+     if(phone){
+      assert.match(await bidForm.locator('label:has(input[name=amount])').innerText(),/^Your offer for the vehicle\s*£\s*$/)
+      assert(await bidForm.locator('label:has(textarea) + .priceTotal').isVisible())
+     }
+     await amount.fill('350')
+     assert.equal(await bidForm.locator('#sellerGets').innerText(),'£350')
+     await amount.fill('285.50')
+     assert.equal(await bidForm.locator('#sellerGets').innerText(),'£285.50')
+     assert((await bidForm.locator('.priceTotal').innerText()).includes('No collection fee'))
+     if(phone){
+      step='send mobile scrap offer'
+      const job=await bidForm.getAttribute('data-id')
+      const msg=width===390?'Can collect on Friday':''
+      if(msg)await message.fill(msg)
+      await bidForm.getByRole('button',{name:'Send offer'}).click()
+      await page.locator('.quoteItem .money').filter({hasText:'£285.50'}).first().waitFor()
+      const sent=(await active()).quotes.find(q=>q.job===job&&q.active)
+      assert(sent&&sent.price===285.50&&sent.msg===msg&&sent.voice===null)
+      await click('editQuote:'+sent.id)
+      assert(await bidForm.locator('.offerHelp').isVisible())
+      assert(await bidForm.locator('[data-a=record]').isVisible())
+      await click('close')
+      await active({action:'withdrawBid',id:sent.id})
+     }else await click('close')
+     console.log('QA PASS scrap offer form',width)
      await nav('account')
      assert.equal(await page.locator('.tdRoot .sidebar').isVisible(),!phone)
      assert.equal(await page.locator('.transacc').isVisible(),phone)

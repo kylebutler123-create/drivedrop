@@ -565,12 +565,13 @@ function scrapFeed(){
 }
 function scrapBid(j,q){
  const editing=!!q;
+ const showOfferExtras=editing||desktop?.enabled();
  modal(editing?'Edit purchase offer':'Offer to buy',`<form class="stack" id="bid" data-id="${j.id}" data-edit="${q?.id||''}">
  <div class="bidtitle buytitle">${thumb(j)}<div><h3>${esc(j.car)}</h3><p>${esc(j.from)}</p>${spanLabel(j)}${v5Tag(j)}</div></div>
  <label>Your offer for the vehicle<div class="priceinput"><span>£</span><input class="large" name="amount" type="number" inputmode="decimal" min="0.01" max="99999" step=".01" required value="${q?.price??''}"></div>
- <small class="offerHelp">You pay the seller and collect the vehicle. Follow local licensing and payment rules. No cash for vehicles scrapped in England or Wales.</small></label>
+ ${showOfferExtras?'<small class="offerHelp">You pay the seller and collect the vehicle. Follow local licensing and payment rules. No cash for vehicles scrapped in England or Wales.</small>':''}</label>
  <label>Message (optional)<textarea name="msg" maxlength="500">${esc(q?.msg??'')}</textarea></label>
-<div>${recorderUI(q)}</div>
+ ${showOfferExtras?`<div>${recorderUI(q)}</div>`:''}
  <div class="priceTotal"><div><span>Seller receives</span><strong id="sellerGets" aria-live="polite">${money(q?.price??0)}</strong></div><small>${ic('ok')} No collection fee</small></div>
  ${editing?'<small>Current offer · '+money(q.price)+' · Updates appear in the same conversation.</small>':''}
  <button class="btn primary lg">${editing?'Update offer':'Send offer'} ${ic(editing?'ok':'send')}</button></form>`)
