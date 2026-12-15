@@ -1,0 +1,60 @@
+@font-face{font-family:DD;src:url(/market/regular.woff) format('woff');font-weight:400 549;font-display:swap}
+@font-face{font-family:DD;src:url(/market/bold.woff) format('woff');font-weight:550 950;font-display:swap}
+:root{--navy:#091f43;--orange:#fc6412;--line:#d9e2ed;--grey:#435b77}
+*{box-sizing:border-box}
+body{margin:0;background:#f6f9fc;color:var(--navy);font:16px/1.48 DD,Arial,sans-serif}
+h1,h2,h3,p{margin:0}h1,h2,h3{letter-spacing:-.028em;line-height:1.15;text-wrap:balance}
+h2{font-size:clamp(25px,2.6vw,33px)}h3{font-size:21px}
+a{color:inherit;text-decoration:none}a:hover{text-decoration:underline;text-underline-offset:4px}
+a:focus-visible,summary:focus-visible{outline:3px solid #489ef0;outline-offset:4px}
+.wrap{width:min(91%,1200px);margin-inline:auto}
+header{background:white;position:relative;z-index:1}
+header .wrap,header nav,.buttons,.action,.bottom,footer nav{display:flex;align-items:center;gap:24px}
+header .wrap{min-height:82px;font-weight:600}
+.brand{margin-right:auto}.brand img{display:block;width:clamp(145px,18vw,204px);height:auto}
+header nav{font-size:15px}
+.account{background:var(--navy);color:white;padding:11px 23px;border-radius:8px;white-space:nowrap}
+svg{width:22px;height:22px;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;fill:none;flex:none}
+.menu{display:none}
+.hero{color:white;background:linear-gradient(90deg,#061c39 0%,#082343f2 30%,#0c284bbc 50%,#0a27450a 78%),url(/market/coast.webp) 78% center/cover}
+.copy{max-width:min(600px,57%);padding:clamp(44px,5.4vw,78px) 0}
+.tag{display:flex;align-items:center;gap:10px;font-weight:700;text-transform:uppercase;letter-spacing:1.8px;font-size:12px}
+.tag:before{content:'';height:3px;width:27px;background:var(--orange)}
+h1{font-size:clamp(39px,4.25vw,59px);line-height:1.05;margin:18px 0}
+.copy p{font-size:clamp(17px,1.5vw,20px);max-width:28em;color:#f6faff;text-shadow:0 1px 3px #001b3c}
+.buttons{margin-top:27px;flex-wrap:wrap;gap:15px 24px}
+.action{width:fit-content;padding:14px 23px;min-height:51px;background:linear-gradient(110deg,#ff7719,#f6600b);color:white;border-radius:9px;gap:15px;font-size:17px;font-weight:700;box-shadow:0 5px 12px #0519381a}
+.action:hover{background:#e95607;text-decoration:none}.buttons>a+a{text-decoration:underline;text-underline-offset:4px;font-weight:600;font-size:15px}
+.steps{padding-block:42px 32px}.cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;margin-top:21px}
+article,.questions{background:white;border:1px solid var(--line);border-radius:17px;box-shadow:0 4px 12px #0c2d5007}
+article{padding:24px}article span{display:grid;place-items:center;background:#fff1e7;color:#a83a00;width:40px;height:40px;border-radius:12px;font-size:16px;font-weight:bold;margin-bottom:18px}
+article p,.questions p{color:var(--grey);margin-top:10px}
+.questions{display:grid;grid-template-columns:1fr 2fr;gap:20px;padding:30px}
+summary{cursor:pointer;list-style:none}summary::-webkit-details-marker{display:none}
+.questions summary{display:flex;gap:18px;align-items:center;justify-content:space-between;font-size:18px;font-weight:700}
+.questions summary::after{content:'+';color:#c44e07;font-size:24px;line-height:1}
+.questions details[open] summary::after{content:'−'}
+.questions details+details{margin-top:18px;border-top:1px solid var(--line);padding-top:18px}
+.bottom{margin-block:28px 42px;justify-content:space-between;border-radius:17px;padding:27px 30px;background:var(--navy);color:white}
+.bottom h2{font-size:clamp(22px,2vw,28px)}
+footer{background:#071b3a;color:white;padding:30px 0}footer nav{flex-wrap:wrap;font-size:14px;gap:14px 24px}
+@media(max-width:910px){
+ header .wrap{min-height:67px;gap:14px}header .wrap>nav{display:none}
+ .account{padding:8px 14px;font-size:14px}.menu{display:block}
+ .menu summary{display:grid;place-items:center;min-height:44px;width:33px}
+ .menu nav{position:absolute;right:4.5%;top:94%;padding:12px;flex-direction:column;align-items:stretch;gap:0;background:white;box-shadow:0 8px 35px #061c393d;border-radius:13px;max-height:76dvh;overflow:auto}
+ .menu a{padding:10px 16px}.copy{max-width:69%}.hero{background-position:70% center}
+ .cards{gap:11px}article{padding:16px}.questions{grid-template-columns:1fr}.bottom .action{flex:none}
+}
+@media(max-width:700px){
+ .hero{background:linear-gradient(0deg,#071d3e 0%,#071d3ee8 53%,#091d3994 75%,#0c284b14 96%),url(/market/seaside.webp) center 38%/cover}
+ .copy{max-width:none;padding:clamp(110px,32vw,183px) 0 28px}h1{font-size:clamp(32px,8.6vw,42px);margin:13px 0}
+ .tag{font-size:11px}.buttons{margin-top:21px}.buttons,.bottom{flex-direction:column;gap:16px}.action{width:100%;justify-content:center}
+ .steps{padding-block:27px 17px}.cards{grid-template-columns:minmax(0,1fr);margin-top:17px}
+ article{display:grid;grid-template-columns:33px minmax(0,1fr);column-gap:13px;align-items:center;padding:18px}
+ article span{margin:0;width:33px;height:33px;font-size:14px}article h3{font-size:19px}article p{grid-column:2;margin-top:4px}
+ .questions{padding:20px 18px}.questions summary{font-size:17px}
+ .bottom{padding:22px 18px;margin-block:18px 28px;text-align:center}footer nav{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+}
+@media(max-width:365px){header .wrap{gap:6px}.brand img{width:126px}.account{padding:8px 10px}.action{padding-inline:13px}}
+

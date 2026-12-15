@@ -1823,7 +1823,9 @@ const faq26=[
 ['Who pays for a scrap vehicle?','The buyer pays the seller the agreed offer and collects the vehicle without a separate collection charge. Check V5C status, ownership and the rules for your location. See section 7 of the terms for licensed activity, disposal and payment restrictions.'],
 ['How do I delete a quote or scrap offer?','Before the customer replies, open Quotes, choose Delete and confirm. This removes your price and attached message from the customer’s inbox. You can briefly undo the deletion or send another price if the listing is still open. Existing conversations stay in Messages.'],
 ['How can I change a quote or an offer?','Open Quotes and choose Edit quote or Edit offer. After a customer replies you’ll find the conversation in Messages. Agree changes with them before changing any deal.'],
+['Can we still message after my request expires?','Yes. Existing chats stay open in Messages. Unanswered quotes and offers disappear when the collection window ends.'],
 ['What happens if plans change?','A customer can delete a listing from Requests. It also expires at the end of the last collection date. Existing chats remain. If you already agreed a job or sale, contact each other directly to change or cancel it. MoveAMotor has no cancellation fines.'],
+['Which transport types can I choose?','Select one or more suitable transport types, or choose Any transport for a vehicle that runs and drives. Non-running vehicles must be carried. Open transport is available for all vehicle types. Enclosed transport is available for cars, motorcycles and classic or prestige vehicles.'],
 ['Does MoveAMotor check insurance?','Transporters confirm their own insurance and licences at sign-up. Email verification confirms access to an email address. Ask for evidence of cover for your vehicle and the agreed service before handing over the keys.'],
 ['How do I report a problem?','Use the three dots in a conversation to report a specific message or block the sender. For a listing, review or account problem, contact support. If a payment looks fraudulent, contact your payment provider promptly. We can investigate misuse but cannot reverse a direct payment.'],
 ['What if my vehicle is damaged?','Keep dated photos, condition notes and copies of your agreement. Tell the transporter promptly and contact the relevant insurer. For unsafe conduct or a suspicious profile, contact support so we can investigate.'],
@@ -1852,9 +1854,17 @@ const coastal35='/market/seaside.webp',logo35='/market/mobileLogo.svg';
 const arrow35='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h16m-6-6 6 6-6 6"/></svg>';
 const benefits35=["<svg viewBox=\"0 0 40 44\" fill=\"none\" stroke=\"#071c43\" stroke-width=\"2.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M8 3h17l9 9v28H8a3 3 0 0 1-3-3V6a3 3 0 0 1 3-3ZM25 3v10h9M12 18h14M12 24h14M12 30h8\"/><path d=\"M25 40h9V27\" stroke=\"#ff6b0c\"/></svg>", "<svg viewBox=\"0 0 40 44\" fill=\"none\" stroke=\"#071c43\" stroke-width=\"2.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M20 3 36 9v13c0 10-16 18-16 18S4 32 4 22V9Z\"/><path d=\"m13 22 5 5 10-12\" stroke=\"#ff6b0c\"/></svg>", "<svg viewBox=\"0 0 40 44\" fill=\"none\" stroke=\"#071c43\" stroke-width=\"2.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M36 18c0 11-16 24-16 24S4 29 4 18a16 16 0 1 1 32 0Z\"/><circle cx=\"20\" cy=\"18\" r=\"9\" fill=\"#ff6b0c\" stroke=\"none\"/></svg>"];
 const truck35='<svg class="mpIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 5h12v13H2ZM14 9h5l3 5v4h-8"/><circle cx="6" cy="18" r="2"/><circle cx="18" cy="18" r="2"/></svg>';
-const link35=(k,html,cls='')=>'<a href="#" data-a="'+k+'" class="'+cls+'">'+html+'</a>';
+const serviceLinks={nonRunner:'/non-running-car-transport','m29:go:move':'/get-quotes','m29:go:sell':'/scrap-my-car','m29:how':'/how-it-works','m29:login':'/login','z:signup':'/register?role=transporter'};
+function publicHref(k){
+ return serviceLinks[k]||(k.startsWith('z:')&&Object.keys(publicRoutes).find(path=>publicRoutes[path]===k.slice(2)))
+}
+function publicLink(k,html,cls=''){
+ const href=publicHref(k);
+ return href?'<a href="'+href+'" class="'+cls+'">'+html+'</a>':btn(k,html,cls)
+}
+const link35=(k,html,cls='')=>'<a href="'+(publicHref(k)||'#')+'" data-a="'+k+'" class="'+cls+'">'+html+'</a>';
 function head35(){
- return '<a aria-label="MoveAMotor home" href="#" data-a="z:start"><img src="'+logo35+'" alt="MoveAMotor" width="143" height="40"></a><div>'+link35('m29:login','Sign in')+'<button type="button" data-a="menu35" aria-label="Open menu" aria-haspopup="dialog"><svg class="mpIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 5h18M3 12h18M3 19h18"/></svg></button></div>'
+ return '<a aria-label="MoveAMotor home" href="/" data-a="z:start"><img src="'+logo35+'" alt="MoveAMotor" width="143" height="40"></a><div>'+link35('m29:login','Sign in')+'<button type="button" data-a="menu35" aria-label="Open menu" aria-haspopup="dialog"><svg class="mpIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 5h18M3 12h18M3 19h18"/></svg></button></div>'
 }
 function menu35(){
  const links=[['z:start','Home','home32'],['m29:go:move','Get free quotes','carCarrier'],['m29:go:sell','Sell for scrap','recycle'],['z:how','How it works','doc'],['z:client','For customers','car'],['z:trader','For transporters','truck'],['z:about','About MoveAMotor','group'],['z:help','Help & FAQ','help'],['z:contact','Contact us','mail']];
@@ -1876,7 +1886,7 @@ function home35(){
  '<ul class="premiumBenefits" aria-label="Why use MoveAMotor">'+benefits+'</ul>'+
  '<section class="premiumTransporter" aria-labelledby="premium-transporter-title"><div><h2 id="premium-transporter-title">Are you a transporter?</h2><p>Bid on delivery jobs and scrap vehicles.</p>'+action+'</div><span class="premiumTruck">'+truck35+'</span></section>'+
  '<section class="premiumHow" aria-labelledby="premium-how-title"><h2 id="premium-how-title">How it works</h2><p>Move your vehicle or sell it for scrap in three steps.</p><ol>'+steps.map(([title,copy],i)=>'<li><span>'+(i+1)+'</span><div><h3>'+title+'</h3><p>'+copy+'</p></div></li>').join('')+'</ol></section>'+
- '<footer class="premiumFooter"><div><a class="premiumFooterBrand" data-a="z:start" href="#" aria-label="MoveAMotor home"><img src="'+logo35+'" width="120" height="31" alt="MoveAMotor"></a><nav aria-label="Homepage footer">'+link35('z:about','About')+link35('z:how','How it works')+link35('z:trader','For transporters')+link35('z:help','Help')+'</nav></div><nav class="premiumLegal" aria-label="Legal information">'+link35('z:terms','Terms &amp; Conditions')+'<span>·</span>'+link35('z:privacy','Privacy Policy')+'</nav></footer></div>';
+ '<footer class="premiumFooter"><div><a class="premiumFooterBrand" data-a="z:start" href="/" aria-label="MoveAMotor home"><img src="'+logo35+'" width="120" height="31" alt="MoveAMotor"></a><nav aria-label="Homepage footer">'+link35('z:about','About')+link35('z:how','How it works')+link35('z:trader','For transporters')+link35('z:help','Help')+'</nav></div><nav class="serviceLinks" aria-label="Vehicle services"><a href="/get-quotes">Transport quotes</a><a href="/scrap-my-car">Scrap my car</a><a href="/non-running-car-transport">Non-runner transport</a><a href="/for-customers">For customers</a></nav><nav class="premiumLegal" aria-label="Legal information">'+link35('z:terms','Terms &amp; Conditions')+'<span>·</span>'+link35('z:privacy','Privacy Policy')+'</nav></footer></div>';
 }
 
 const smallPublic36=matchMedia('(max-width: 1023px)');
@@ -2129,8 +2139,8 @@ const freshHome29=()=>({tab:'move',review:0,move:{},sell:{},work:{within:"25 mil
 let landing29=freshHome29();
 const nav29=[['how','How It Works'],['client','For Customers'],['trader','For Transporters'],['about','About Us'],['help','Help']];
 function header29(){
- return '<button class="word29" data-a="z:start" aria-label="MoveAMotor home"></button>'+
- '<nav aria-label="Main navigation">'+nav29.map(([k,n])=>btn(k==='how'?'m29:how':'z:'+k,n)).join('')+'</nav>'+
+ return '<a href="/" class="word29" aria-label="MoveAMotor home"></a>'+
+ '<nav aria-label="Main navigation">'+nav29.map(([k,n])=>publicLink('z:'+k,n)).join('')+'</nav>'+
  '<div class="entry29">'+btn('m29:login','Log in','login29')+btn('m29:go:move','Get quotes','cta29')+icon('z:menu','bars','Website menu','more29')+'</div>'
 }
 function review29(){
@@ -2171,8 +2181,8 @@ function home29(){
  </div>`
 }
 function footer29(){
- const cols=[['Customers',[['m29:go:move','Get quotes'],['m29:go:sell','Sell for scrap'],['z:join','Create an account'],['a62:2','Customer login']]],['Transporters',[['m29:jobs','Find jobs'],['m29:scrap','Browse scrap vehicles'],['z:signup','Join for free'],['a62:3','Transporter login']]],['MoveAMotor',[['m29:how','How it works'],['z:about','About us'],['z:help','Help centre'],['z:contact','Contact us']]],['Policies',[['z:terms','Terms & Conditions'],['z:privacy','Privacy Policy'],['z:erase','Delete account']]]];
- return `<footer class="end29"><div class="bound29"><div class="links29"><div><button class="invLogo26" data-a="z:start" aria-label="MoveAMotor home"></button><p>MoveAMotor connects customers and independent transporters across the UK.</p></div>${cols.map(([h,links])=>`<nav aria-label="${h}"><h3>${h}</h3>${links.map(([a,n])=>btn(a,n)).join('')}</nav>`).join('')}</div><div class="bottom29">© 2026 MoveAMotor. All rights reserved.</div></div></footer>`
+ const cols=[['Customers',[['m29:go:move','Get quotes'],['m29:go:sell','Sell for scrap'],['nonRunner','Non-runner transport'],['z:join','Create an account'],['a62:2','Customer login']]],['Transporters',[['m29:jobs','Find jobs'],['m29:scrap','Browse scrap vehicles'],['z:signup','Join for free'],['a62:3','Transporter login']]],['MoveAMotor',[['m29:how','How it works'],['z:about','About us'],['z:help','Help centre'],['z:contact','Contact us']]],['Policies',[['z:terms','Terms & Conditions'],['z:privacy','Privacy Policy'],['z:erase','Delete account']]]];
+ return `<footer class="end29"><div class="bound29"><div class="links29"><div><a class="invLogo26" href="/" aria-label="MoveAMotor home"></a><p>MoveAMotor connects vehicle owners with independent UK transporters and scrap buyers.</p></div>${cols.map(([h,links])=>`<nav aria-label="${h}"><h3>${h}</h3>${links.map(([a,n])=>publicLink(a,n)).join('')}</nav>`).join('')}</div><div class="bottom29">© 2026 MoveAMotor. All rights reserved.</div></div></footer>`
 }
 function remember29(){
  const f=el('find29');if(f){
@@ -2206,11 +2216,11 @@ function choose29(a){
 
 function publicNav26(){
  if(z.page==='start'){el('heading').innerHTML=mobileHome36()?head35():header29();return}
- el('heading').innerHTML=`<button class="invLogo26" data-a="z:start" aria-label="MoveAMotor home"></button><nav>${['how','client','trader','help','contact'].map(k=>btn('z:'+k,pub26[k],k===z.page?'now26':'')).join('')}</nav><div class="right26">${act26('join','Sign up','primary slim')}${icon('z:menu','bars','Website menu','menu26')}</div>`
+ el('heading').innerHTML=`<a class="invLogo26" href="/" aria-label="MoveAMotor home"></a><nav>${['how','client','trader','help','contact'].map(k=>publicLink('z:'+k,pub26[k],k===z.page?'now26':'')).join('')}</nav><div class="right26">${act26('join','Sign up','primary slim')}${icon('z:menu','bars','Website menu','menu26')}</div>`
 }
 function publicFooter26(){
  if(z.page==='start')return mobileHome36()?'':footer29();
- return `<footer class="foot26"><div><button class="invLogo26" aria-label="MoveAMotor home" data-a="z:start"></button>${['how','about','help','contact','terms','privacy','erase'].map(p=>text26(p,pub26[p])).join('')}</div></footer>`
+ return `<footer class="foot26"><div><a class="invLogo26" href="/" aria-label="MoveAMotor home"></a><nav class="serviceLinks" aria-label="Vehicle services"><a href="/get-quotes">Transport quotes</a><a href="/scrap-my-car">Scrap my car</a><a href="/non-running-car-transport">Non-runner transport</a></nav>${['how','about','help','contact','terms','privacy','erase'].map(p=>publicLink('z:'+p,pub26[p],'link26')).join('')}</div></footer>`
 }
 const back26=()=>z.history.length?btn('z:back','Back','back26','backArrow'):'';
 const anchors26=()=>`<div class="refs26"><b>Official guidance</b><a href="https://www.gov.uk/scrapped-and-written-off-vehicles" target="_blank" rel="noopener noreferrer">Scrapping your vehicle</a><a href="https://www.gov.uk/sold-bought-vehicle" target="_blank" rel="noopener noreferrer">DVLA transfers</a><a href="https://www.legislation.gov.uk/ukpga/1982/45/section/33A" target="_blank" rel="noopener noreferrer">Scottish metal dealers</a><a href="https://www.nidirect.gov.uk/articles/disposal-vehicle-end-its-life" target="_blank" rel="noopener noreferrer">Northern Ireland</a></div>`;
@@ -2226,7 +2236,7 @@ function legal26(k){
 const features26={
  start:['Vehicle transport, simplified.','Get quotes for your move or offers for a scrap vehicle. Talk directly to transporters across the UK.'],
  how:['How it works','Request a price, compare replies and agree everything directly with the other person.'],
- client:['Find a transporter','Compare quotes, check reviews and choose who to talk to. It’s free to request quotes.'],
+ client:['Find a transporter','Compare transport quotes, check reviews and choose who to talk to. It’s free to request quotes.'],
  trader:['Find your next job','Browse jobs, quote for transport and make offers on scrap vehicles. No subscription or commission.'],
  about:['About MoveAMotor','We connect people who need a vehicle moved or collected for scrap with independent transporters and buyers across the UK.']
 };
@@ -2293,6 +2303,38 @@ new ResizeObserver(syncDashboard56).observe(el('site'));
 
 
 
+// Keep the head in step with navigation that stays in the marketplace.
+const publicInfo=JSON.parse(el('publicInfo')?.textContent||'null');
+function updatePublicHead(){
+ if(!publicInfo)return;
+ const path=location.pathname;
+ const page=web26()&&Object.hasOwn(publicInfo.pages,path)?publicInfo.pages[path]:null;
+ const title=page?.title||'MoveAMotor | Your account';
+ const description=page?.description||'Manage your UK transport quotes and scrap offers.';
+ const url=page?publicInfo.origin+(path==='/'?'':path):'';
+ document.title=title;
+ function set(selector,tag,attrs,value){
+  const previous=document.head.querySelector(selector);
+  if(!value){previous?.remove();return}
+  const node=previous||document.createElement(tag);
+  for(const [key,v] of Object.entries(attrs))if(node.getAttribute(key)!==v)node.setAttribute(key,v);
+  if(!previous)document.head.append(node)
+ }
+ function meta(name,value){
+  const attr=name.startsWith('og:')?'property':'name';
+  set('meta['+attr+'="'+name+'"]','meta',{[attr]:name,content:value},value)
+ }
+ meta('description',description);meta('og:title',title);meta('og:description',description);meta('og:url',url);
+ meta('robots',page&&publicInfo.production?'index,follow,max-image-preview:large':'noindex,nofollow');
+ set('link[rel=canonical]','link',{rel:'canonical',href:url},url);
+ const schema=el('homeSchema');
+ if(!page||path!=='/')schema?.remove();
+ else if(!schema){
+  const ld=document.createElement('script');ld.id='homeSchema';ld.type='application/ld+json';
+  ld.textContent=JSON.stringify(publicInfo.home);document.head.append(ld)
+ }
+}
+let serviceIntent='';
 const publicRoutes={'/':'start','/terms':'terms','/privacy':'privacy','/help':'help','/contact':'contact','/about':'about','/for-customers':'client','/for-transporters':'trader','/how-it-works':'how','/delete-account':'erase'}
 const apiPath='/api/market',firstName=()=>esc(me?.name.split(' ')[0]||''),fileUrl=id=>apiPath+'?file='+encodeURIComponent(id)
 let nextMode='',busy=false,reading={},savedSettings='',recorded='',recorder,recordTimer,refreshSeq=0
@@ -2389,6 +2431,7 @@ function enter(k){
  if(!customer()&&filter.near)findNear()
 }
 function route29(tab,kind){
+ serviceIntent='';
  remember29()
  const v=landing29[tab]
  nextMode=tab==='sell'?'scrap':tab==='work'?kind||v.kind||'jobs':'post'
@@ -2407,6 +2450,8 @@ function routeIn(){
  cd?.restore(history.state)
  const path=location.pathname.replace(/\/+$/,'')||'/'
  const params=new URLSearchParams(location.search)
+ const intent=params.get('request');
+ serviceIntent=['/register','/login','/get-quotes','/scrap'].includes(path)&&['quote','non-running','scrap'].includes(intent)?intent:'';
  const role=(params.get('role')||'').toLowerCase()==='transporter'||path.startsWith('/transporter')?'driver':'customer'
  if(path==='/reset-password'||path==='/forgot-password'){
   if(me)go26('start');else showAccess(role,true)
@@ -2415,14 +2460,24 @@ function routeIn(){
  }
  if(publicRoutes[path]&&(path!=='/'||!me))return go26(publicRoutes[path])
  nextMode=path.includes('messages')?'inbox':path.includes('scrap')?'scrap':path.includes('account')?'account':path.includes('requests')?'mine':path.includes('get-quote')?'post':path.startsWith('/transporter/quotes')?'quotes':''
+ if(serviceIntent){
+  nextMode=serviceIntent==='scrap'?'scrap':'post';
+  if(serviceIntent==='non-running'){
+   const methods=(draft?.methods||[]).filter(v=>v==='Open transport'||v==='Enclosed transport');
+   if(!methods.length)methods.push('Open transport');
+   draft={...draft,run:'Non-running',method:methods[0],methods}
+  }
+ }
  if(me)return enter(nextMode)
  showAccess(role,!['/register','/get-quotes','/signup','/scrap'].includes(path))
 }
 function afterRender(){
  const p=location.pathname
  if(p!=='/reset-password'&&p!=='/forgot-password'&&typeof history!=='undefined'){
-   const url=web26()?Object.keys(publicRoutes).find(path=>publicRoutes[path]===z.page):admin26()?'/admin':inSignup()?(mode==='login62'?'/login':'/register'):({mine:'/customer/requests',home:'/customer',post:'/get-quotes',inbox:'/messages',profile:'/messages',account:'/account',jobs:'/transporter',quotes:'/transporter/quotes',scrap:'/scrap'})[mode]
-   if(url&&p!==url){if(navigating)history.replaceState(null,'',url);else history.pushState(null,'',url)}
+   let url=web26()?Object.keys(publicRoutes).find(path=>publicRoutes[path]===z.page):admin26()?'/admin':inSignup()?(mode==='login62'?'/login':'/register'):({mine:'/customer/requests',home:'/customer',post:'/get-quotes',inbox:'/messages',profile:'/messages',account:'/account',jobs:'/transporter',quotes:'/transporter/quotes',scrap:'/scrap'})[mode]
+   if(serviceIntent&&inSignup()&&!web26())url+='?request='+serviceIntent;
+   else if(!inSignup())serviceIntent='';
+   if(url&&p+location.search!==url&&(p!==url||serviceIntent)){if(navigating)history.replaceState(null,'',url);else history.pushState(null,'',url)}
    navigating=false
    desktop?.rememberPage()
    cd?.rememberPage()
@@ -2434,6 +2489,7 @@ function afterRender(){
   const q=quotes.find(x=>x.id===focusId)
   if(q?.unread===user&&(thread||el('site').clientWidth>760)&&el('log')&&folder!=='unread')markRead(q)
  }
+ updatePublicHead()
  saveSettings()
  paintMaps()
  if(web26()&&me)document.querySelectorAll('[data-a="m29:login"]').forEach(b=>b.textContent='My account')

@@ -167,7 +167,34 @@ async function testMarketplace(){
  console.log('QA PASS post, scrap, quote, edit, conversation, reports, block, withdraw, undo, admin')
  return {c,t,a}
 }
+async function checkPublicSearch(roles){
+ const paths=['/','/get-quotes','/scrap-my-car','/non-running-car-transport','/for-customers','/for-transporters','/how-it-works','/about','/contact','/help','/privacy','/terms']
+ const seen=new Set()
+ for(const path of paths){
+  const res=await fetch(base+path)
+  assert.equal(res.status,200,path)
+  const html=await res.text()
+  const title=html.match(/<title>([^<]+)<\/title>/)?.[1]
+  assert(title&&!seen.has(title)&&title.includes('MoveAMotor'),path+' title')
+  seen.add(title)
+  assert(html.includes('rel="canonical" href="https://moveamotor.co.uk'+(path==='/'?'':path)+'"'),path+' canonical')
+  assert.match(html,/<meta name="description" content="[^"]{45,}"/)
+  assert.match(html,/<meta name="robots" content="noindex,nofollow"/,'Keep previews out of search')
+  assert.match(html,/<h1>[^<]+<\/h1>/)
+  const visible=html.replace(/<noscript>[\s\S]*?<\/noscript>/g,'')
+  for(const href of ['/get-quotes','/scrap-my-car','/non-running-car-transport','/for-transporters']){
+   if(href!==path)assert(visible.includes('href="'+href+'"'),path+' link to '+href)
+  }
+  assert(!html.includes('@example.test'))
+ }
+ for(const path of ['/login','/register','/account','/messages','/customer/requests','/transporter','/scrap','/admin','/get-quotes']){
+  const html=await (await fetch(base+path,{headers:{cookie:roles.c.cookie}})).text()
+  assert(html.includes('noindex,nofollow')&&!html.includes('rel="canonical"'),path+' private')
+ }
+ console.log('QA PASS 12 public pages, canonical links, preview robots, first HTML and private account boundaries')
+}
 async function checkFirstPage(roles){
+ await checkPublicSearch(roles)
  const get=(api,ua='Desktop')=>fetch(base+'/account',{headers:{cookie:api?.cookie||'','user-agent':ua}})
  const read=async (api,ua)=>{
   const response=await get(api,ua)
@@ -445,6 +472,32 @@ async function ui(roles){
     const nav=async k=>{step=k;await click(k);await inspect(k)}
     if(role==='guest'){
      if(phone)await checkLabel('.premiumQuoteButton')
+     step='public landing pages'
+     for(const [path,intent] of [['/get-quotes','quote'],['/scrap-my-car','scrap'],['/non-running-car-transport','non-running']]){
+      assert(await page.locator('footer a[href="'+path+'"]').first().isVisible(),path+' discovery link')
+      await page.locator('footer a[href="'+path+'"]').first().click()
+      await page.locator('main .hero .action').waitFor()
+      assert.equal(new URL(page.url()).pathname,path)
+      assert.equal(await page.locator('h1').count(),1)
+      assert.equal(await page.locator('main .hero .action').getAttribute('href'),'/register?request='+intent)
+      for(const w of width===1440?[320,390,768,912,1024,1440]:[width]){
+       await page.setViewportSize({width:w,height:850})
+       await page.evaluate(()=>document.fonts.ready)
+       assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),path+' overflow '+w)
+       assert(await page.locator('main .hero .action').isVisible())
+      }
+      if(intent==='scrap'){
+       await page.locator('main .hero .action').click()
+       await page.locator('#name62').waitFor()
+       await click('sign62')
+       await page.locator('#mail62').waitFor()
+       assert(new URL(page.url()).searchParams.get('request')==='scrap')
+       assert.equal(await page.locator('link[rel=canonical]').count(),0)
+      }
+      await page.goto(base)
+      await page.locator('#heading > *').first().waitFor({state:'attached'})
+     }
+     console.log('QA PASS mobile and desktop guide links, navigation, buttons and fit',width)
      await nav('m29:login')
      await checkLabel('.submit62')
      await nav('join62')
@@ -454,7 +507,10 @@ async function ui(roles){
      await checkLabel('.submit62')
      await nav('z:terms')
      step='register and verify'
-     await page.goto(base+'/register')
+     await page.goto(base+'/non-running-car-transport')
+     await page.locator('.hero .action').click()
+     await page.locator('#name62').waitFor()
+     assert(new URL(page.url()).searchParams.get('request')==='non-running')
      if(width>760){await click('a62:1');await page.locator('#terms62').check()}
      await page.locator('#name62').fill('User Example')
      await page.locator('#mail62').fill('signup'+width+'@example.test')
@@ -468,6 +524,17 @@ async function ui(roles){
      await page.locator('#checkCode').click()
      await click('finishJoin')
      await page.locator('[data-a="account"]:visible').first().waitFor()
+     const checkRun=()=>page.locator('#post').evaluate(f=>new FormData(f).get('run'))
+     assert.equal(await checkRun(),'Non-running')
+     await page.goto(base+'/scrap-my-car')
+     await page.locator('.hero .action').click()
+     await page.locator('#post[data-scrap]').waitFor()
+     await page.goto(base+'/non-running-car-transport')
+     await page.locator('.hero .action').click()
+     await page.locator('#post').waitFor()
+     assert.equal(await checkRun(),'Non-running')
+     assert.equal(await page.locator('link[rel=canonical]').count(),0)
+     console.log('QA PASS registration, non-runner preselection and signed-in scrap and transport forms',width)
     }
     if(role==='c'){
      if(phone){

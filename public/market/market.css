@@ -2254,3 +2254,16 @@ span.netValue,small.netValue{color:#08745c;font-weight:600}
 #site #moreFilters .methodButton31{font-size:16px;min-height:46px}
 #site #moreFilters .methodMenu31{position:static;min-width:0;box-shadow:none;max-height:min(320px,49dvh);overflow-y:auto}
 #site #moreFilters .methodMenu31 button{font-size:15px}
+
+/* Public navigation uses real destinations while account actions stay as buttons. */
+#site.web26 #heading nav a,.links29 nav a,.foot26 a{color:inherit;text-decoration:none}
+#site.landing29 #heading nav a{display:inline-flex;align-items:center;font-weight:650;min-height:42px}
+#site.web26 #heading nav a:hover,#site.web26 #heading nav a.now26,.links29 nav a:hover,.foot26 a:hover{color:#ff974b}
+#site.landing29 #heading nav a:hover{color:#c94700}
+.links29 nav a{font-size:14px;font-weight:400;color:#d8e4f5;text-align:left}
+.foot26 .serviceLinks{display:flex;flex-wrap:wrap;gap:8px 20px;width:100%;order:2;font-size:14px;color:#d8e4f5}
+.premiumFooter nav.serviceLinks{display:flex;flex-wrap:wrap;justify-content:flex-start;gap:0 14px}
+.premiumFooter nav.serviceLinks a{min-height:32px;font-size:12px;color:#354f73}
+.publicIntro{width:min(92%,780px);margin:36px auto;display:grid;gap:18px}
+.publicIntro nav{display:flex;flex-wrap:wrap;gap:12px 18px}
+.publicIntro a{color:#19548c;text-underline-offset:4px}
