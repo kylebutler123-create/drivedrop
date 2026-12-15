@@ -287,6 +287,7 @@ const inp=(k,n,cl='')=>`<label class="${cl}">${n}<span class="fieldline">${k==='
 if(!fits31(v))v.method='Open transport';
 if(!vehicleTypes.includes(v.type))v.type='Car';
 if(!runs31.includes(v.run))v.run=runs31[0];
+if(cd?.enabled())return cd.form(v,false);
 const step=(i,icn,t,d)=>`<div class="step"><span>${i}</span>${ic(icn)}<div><h2>${t}</h2><p>${d}</p></div></div>`;
 const vehicleFields=`<div class="two">${fields31(v)}${inp('make','Make')}${inp('model','Model')}<label class="wide">Registration (optional)<input name="reg" maxlength="12" value="${esc(v.reg)}" placeholder="e.g. AB12 CDE"></label>
 <div class="spread wide photochoice">${photo?photoHtml({image:photo,car:'Vehicle'}):''}<div class="grow"><b>Vehicle photo</b><br><small>${photo?'Photo added':'Optional'}</small></div>${btn('photo',photo?'Remove':'Add photo','btn slim')}</div><label class="wide">Additional details<textarea name="notes" maxlength="450">${esc(v.notes)}</textarea></label></div>`;
@@ -347,6 +348,7 @@ function viewProfile(q){
  mode='profile';focusId=q.id;thread=true;render()
 }
 function chatReturn(){
+ if(cd?.enabled()&&cd.backToQuotes())return;
  const state=returnFromProfile;mode='inbox';focusId=state?.q||focusId;thread=true;render();
  if(state){inboxY=state.list;const list=mailList();if(list)list.scrollTop=state.list;const log=el('log');if(log)log.scrollTop=state.scroll}
 }
@@ -504,6 +506,7 @@ function v5Tag(j){
 function scrapForm(){
  if(scrapDraft?.date<today)scrapDraft=null;
 const v=Object.assign({from:'',date:today,end:later(today,2),make:'',model:'',type:'Car',run:'Non-runner',keys:'Keys available',notes:''},scrapDraft||{});
+ if(cd?.enabled())return cd.form(v,true);
  const opt=(key,label,list,empty=false)=>`<label class="sfField"><span>${label}</span><span class="sfSelect"><select name="${key}" ${empty?'required':''}>${empty?'<option value="" disabled '+(!v[key]?'selected':'')+'>Select</option>':''}${list.map(item=>{const [val,text]=Array.isArray(item)?item:[item,item];return `<option value="${esc(val)}" ${v[key]===val?'selected':''}>${esc(text)}</option>`}).join('')}</select>${ic('down')}</span></label>`;
  const heading=(id,icon,title)=>`<div class="sfHead"><span>${ic(icon)}</span><h2 id="${id}">${title}</h2></div>`;
  return `<div class="scrapWrap sellerOffer">
@@ -610,6 +613,7 @@ if(c){
 }
 el('foot').innerHTML=mobileTabs.map(x=>link(x,true)).join('');
 if(desktop?.enabled())el('heading').innerHTML=desktop.top();
+if(cd?.enabled())el('heading').innerHTML=cd.top();
 }
 function hero(){
 let c=customer();return `<section class="hero ${c?'customer':''}"><div><div class="eyebrow">${c?'Customer account':'Transporter account'}</div><h1>${c?'Welcome back, '+firstName()+'.':'Your delivery workspace'}</h1><p>${c?'Get quotes for your vehicle transport. Compare prices and reply in Messages.':'It’s free to quote on jobs. When a customer replies, arrange collection and delivery in Messages.'}</p>${c?btn('post','Get quotes'+ic('arrow'),'btn primary'):btn('quotes','My quotes','btn glass','doc')+' '+btn('inbox','Messages','btn glass','chat')}</div></section>`
@@ -1164,9 +1168,9 @@ function chatPane(q){
 const j=jobOf(q),dest=peer(q),key=draftsKey(q),connected=connection(q);
 
 const mine=!customer();
-const shortcut=desktop?.enabled()&&!paused(q)?icon('starChat:'+q.id,'saveStar',favourite(q)?'Remove from favourites':'Add to favourites','tdStar'+(favourite(q)?' saved':'')):''
+const shortcut=(desktop?.enabled()||cd?.enabled())&&!paused(q)?icon('starChat:'+q.id,'saveStar',favourite(q)?'Remove from favourites':'Add to favourites','tdStar'+(favourite(q)?' saved':'')):''
 return `<div class="talkhead">${icon('back','','Back to messages','mobile backbtn').replace('</button>',ic('right')+'</button>')}${chatIdentity(dest,q)}${paused(q)?pill(iBlocked(q)?'Blocked':'Unavailable','','ban'):connection(q)?pill('Connected','green','ok'):pill(j.scrap?'Scrap offer':'Quote','peach',j.scrap?'recycle':'doc')}${shortcut}${menuToggle(q)}</div>
-<div class="talkjob">${thumb(j,true)}<div class="grow"><b>${esc(j.car)}</b><span>${route(j)}</span>${spanLabel(j)}${j.scrap?v5Tag(j):''}</div><span class="money">${money(q.price)}</span></div>
+<div class="talkjob">${thumb(j,true)}<div class="grow"><b>${esc(j.car)}</b><span>${route(j)}</span>${cd?.enabled()?cd.windowLabel(j):spanLabel(j)}${j.scrap?v5Tag(j):''}</div><span class="money">${money(q.price)}${cd?.enabled()?'<small>'+(j.scrap?'Scrap offer':'Transport quote')+'</small>':''}</span></div>
 <div id="log" class="chatlog"><div class="priv">${ic('lock')} Private conversation</div>
 ${hasOldQuote(q)?'':`<div class="introquote ${mine?'own':''}"><div class="quoteheader"><span>${ic(j.scrap?'recycle':'doc')} ${j.scrap?(mine?'Your purchase offer':'Purchase offer'):mine?'Your quote':'Transport quote'}${q.revised?' · Updated':''}</span><b>${money(q.price)}</b></div>${q.msg?`<p>${esc(q.msg)}</p>`:''}${q.voice?voiceClip(q.voice):''}${revisions(q)}${mine&&!connected&&!paused(q)&&isLive(j)?editControl(q):''}</div>`}
 ${(connected&&!hasOldQuote(q)?`<div class="connectednote">${ic('ok')} ${customer()?(j.scrap?'You replied to this offer':'You replied to this quote'):'Customer replied · Moved to Messages'}</div>`:'')}
@@ -1181,11 +1185,12 @@ function messages(){
  const q=(thread?inbox().find(a=>a.id===focusId):null)||list.find(a=>a.id===focusId)||list[0];
  if(q)focusId=q.id;else thread=false;
  const c=customer(),jlist=jobs.filter(j=>inbox().some(x=>x.job===j.id));
- const title=`<div class="mailtitle"><h1>Messages</h1>${c?`<select id="jobSelect" aria-label="Filter by request"><option value="0">All requests</option>${jlist.map(j=>`<option value="${j.id}" ${jobFilter===j.id?'selected':''}>${esc(j.car)}${j.scrap?' · Scrap':''}</option>`).join('')}</select>`:btn('quotes','Quotes','btn slim','doc')}</div>`;
+ const premium=cd?.enabled()
+ const title=premium?cd.inboxHead():`<div class="mailtitle"><h1>Messages</h1>${c?`<select id="jobSelect" aria-label="Filter by request"><option value="0">All requests</option>${jlist.map(j=>`<option value="${j.id}" ${jobFilter===j.id?'selected':''}>${esc(j.car)}${j.scrap?' · Scrap':''}</option>`).join('')}</select>`:btn('quotes','Quotes','btn slim','doc')}</div>`;
  const noMail=!!jobFilter||query?empty('No matching messages','Try a different search or filter.','showall','Show all'):folder==='unread'?empty('All caught up','You have no unread messages.','showall','Show all'):folder==='star'?empty('No favourites yet','Open a conversation and choose Add to favourites from the three-dot menu.','showall','Show all'):folder!=='all'?empty('No conversations here','Try another filter.','showall','Show all'):c?empty('Waiting for quotes','New quotes will appear here, ready for you to reply.','mine','Requests'):empty('No customer replies yet','Your sent quotes stay in Quotes until the customer replies.','quotes','View Quotes');
  const active=currentList();
  return `<div class="inboxView ${thread?'reading':''}"><div class="mailgrid ${q?'':'emptygrid'}"><div id="mailScroll" class="mailpanel" role="region" aria-label="Message list">${title}
- <div class="findbox"><label class="searchline">${ic('search')}<input type="search" aria-label="Search messages" id="query" placeholder="Search messages" value="${esc(query)}" autocomplete="off"></label>${chips(base)}
+ <div class="findbox"><label class="searchline">${ic('search')}<input type="search" aria-label="Search messages" id="query" placeholder="Search messages" value="${esc(query)}" autocomplete="off"></label>${premium?cd.filters(jlist,jobFilter,folder,customLists()):chips(base)}
  ${active?'<div class="spread listSummary"><strong>'+esc(active.name)+'</strong>'+btn('editList','Edit list','text','pencil')+'</div>':''}</div>
  <div class="mailrows">${list.map(a=>swipeItem(a,a.id===q.id)).join('')||noMail}</div>
  ${blockedList()}${list.length?`<div class="mailfoot">${ic('lock')} ${c?'Only the transporter you reply to sees your message.':'Only you and the customer can see your messages.'}</div>`:''}</div>
@@ -1208,6 +1213,7 @@ ${editing?note('Current quote · '+money(q.price),'The customer will see your up
 }
 
 function jump(k,which=0,open=false){
+if(cd?.enabled())cd.navigate(k);
 mode=k;focusId=which;thread=open;filterOpen=false;query='';folder='all';jobFilter=0;voice=false;render()
 }
 
@@ -1218,13 +1224,14 @@ el('aside26').innerHTML='';
 if(keep&&mailList()?.clientHeight){inboxY=mailList().scrollTop;chipX=el('chips').scrollLeft}
 const y=keep?el('scroll').scrollTop:0;if(!preserveDialog)closeModal();el('toast').hidden=true;topBar();nav();
 el('main').className=mode==='inbox'?'mailmain':'';
-el('main').innerHTML=combined56()?post(true):({home,post,mine:myJobs,account,inbox:messages,jobs:listings,quotes:quotePage,profile,join:registration,login62:registration,verify:checkEmail,verified,scrap:customer()?scrapForm:scrapFeed})[mode]();
+el('main').innerHTML=(cd?.enabled()?cd.body():null)??(combined56()?post(true):({home,post,mine:myJobs,account,inbox:messages,jobs:listings,quotes:quotePage,profile,join:registration,login62:registration,verify:checkEmail,verified,scrap:customer()?scrapForm:scrapFeed})[mode]());
 if(z.restricted[user]&&['account','post','jobs','quotes','scrap','mine','home'].includes(mode))el('main').insertAdjacentHTML('afterbegin',`<div class="block26 prose26"><b>${customer()?'Posting':'Quoting'} restricted</b><p>You can still use existing conversations.</p><div>${text26('contact','Ask support for a review')}</div></div>`);
 el('scroll').scrollTop=y;if(mode==='inbox')setupPanel(keep);let l=el('log');if(l){l.scrollTop=l.scrollHeight;for(let img of l.querySelectorAll('img')){img.addEventListener('load',()=>{if(l.isConnected)l.scrollTop=l.scrollHeight},{once:true})}}
 if(el('post'))updateWindow();
 }
 function updateWindow(){
 const f=el('post'),v=formdata(f);
+if(cd?.enabled())cd.summary(f,v);
 el('windowval').textContent=windowText(v);el('until').textContent=(f.dataset.scrap?'Your listing':'Your request')+' stays live through '+day(v.end)+'.';
 }
 function openWindow(){
@@ -1262,6 +1269,8 @@ const f=el('post');f.elements.date.value=calStart;f.elements.end.value=calEnd;up
 }
 
 function handle(a,b){
+if(a.startsWith('cd:'))return cd?.click(a.slice(3));
+if(cd?.enabled())cd.beforeAction(a)
 if(a.startsWith('td:'))return desktop?.click(a.slice(3));
 if(a==='account')desktop?.reset();
 if(a==='quotes')desktop?.clearTab();
@@ -1314,7 +1323,7 @@ return modal('Notifications','<div class="stack">'+(newNotes.length?newNotes.map
 
 if(k==='close')return closeModal();
 
-if(k==='vehiclePhoto'&&desktop?.enabled()&&j?.image)return modal(esc(j.car),`<div class="tdLargePhoto">${imgTag(j.image)}</div>`)
+if(k==='vehiclePhoto'&&(desktop?.enabled()||cd?.enabled())&&j?.image)return modal(esc(j.car),`<div class="tdLargePhoto">${imgTag(j.image)}</div>`)
 if(k==='bid')return bid(j);
 if(k==='open'){
 if(mode!=='inbox'){mode='inbox';folder='all';jobFilter=0;query=''}
@@ -1358,6 +1367,7 @@ else if(e.target===el('overlay'))closeModal()
 });
 document.addEventListener('input',e=>{
 const t=e.target;
+if(cd?.enabled()&&t.form?.id==='post')cd.summary(t.form,formdata(t.form))
 if(t.form?.id==='post'&&!t.form.dataset.scrap&&['make','model'].includes(t.name))t.dataset.dirty='y';
 if(t.name==='amount'&&el('sellerGets')){
  const a=t.valueAsNumber;
@@ -1374,6 +1384,7 @@ query=t.value;let pos=t.selectionStart;thread=false;voice=false;render(true);el(
 });
 document.addEventListener('change',e=>{
 const t=e.target;
+if(cd?.enabled()&&t.form?.id==='post'){cd.summary(t.form,formdata(t.form));remember();return}
 if(t.form?.id==='post'&&!t.form.dataset.scrap&&t.matches('.pick31 input')){
 
  update31(t.form);remember();return
@@ -1389,6 +1400,11 @@ if(t.form?.id==='find29'){
 }
 if(t.id==='fromFiles'||t.id==='fromCamera')return loadPicture(t);
 
+if(cd?.enabled()&&t.id==='jobSelect'&&t.value.startsWith('folder:')){
+ const id=t.value.slice(7)
+ if(id==='new'){t.value=String(jobFilter);return listEditor()}
+ jobFilter=0;folder=id;focusId=0;query='';thread=false;voice=false;return render()
+}
 if(t.id==='jobSelect'){jobFilter=t.value==='0'?0:t.value;thread=false;voice=false;folder='all';query='';return render()}
 if(t.id==='msort'){if(el('nearby'))Object.assign(filter,formdata(el('nearby')));filter.near=filter.near.trim();filter.sort=t.value;render(true)}
 else if(t.form?.id==='filters'||t.form?.id==='nearby'||t.form?.id==='moreFilters'){
@@ -1531,6 +1547,11 @@ const smallPublic36=matchMedia('(max-width: 1023px)');
 function mobileHome36(){return z.phone||smallPublic36.matches}
 smallPublic36.addEventListener('change',()=>{
  if(web26()&&z.page==='start'&&!z.phone){remember29();paint26(false)}
+ if(cd&&me?.role==='CUSTOMER'&&z.area==='app'&&el('site').classList.contains('cd')!==cd.enabled()){
+  remember()
+  if(el('dialog').querySelector('.cdRoot'))closeModal()
+  render(true,!el('overlay').hidden)
+ }
  if(me?.role==='TRANSPORTER'&&z.area==='app'&&!z.phone&&desktop&&el('site').classList.contains('td')!==desktop.enabled()){
   remember()
   const open=!el('overlay').hidden
@@ -1541,6 +1562,7 @@ smallPublic36.addEventListener('change',()=>{
 function topBar(){
  phone=z.phone;el('site').className=(phone?'phone ':'')+(admin26()?'admin26':web26()?(z.page==='start'?(mobileHome36()?'web26 landing29 mp36':'web26 landing29'):'web26'):customer()?'c':'');
  if(desktop?.enabled())el('site').classList.add('td');
+ if(cd?.enabled())el('site').classList.add('cd');
 }
 function go26(page){
  if(web26()&&z.page==='start')remember29();
@@ -1972,6 +1994,7 @@ function outside(){
 }
 function routeIn(){
  desktop?.reset(history.state?.section)
+ cd?.restore(history.state)
  const path=location.pathname.replace(/\/+$/,'')||'/'
  const params=new URLSearchParams(location.search)
  const role=(params.get('role')||'').toLowerCase()==='transporter'||path.startsWith('/transporter')?'driver':'customer'
@@ -1992,6 +2015,7 @@ function afterRender(){
    if(url&&p!==url){if(navigating)history.replaceState(null,'',url);else history.pushState(null,'',url)}
    navigating=false
    desktop?.rememberPage()
+   cd?.rememberPage()
  }
  if(me?.carried&&me.role!=='ADMIN'&&z.area==='app'&&['jobs','home','mine','quotes'].includes(mode)&&!noticeDismissed&&!el('changeNotice')){
   el('main').insertAdjacentHTML('afterbegin',`<div id="changeNotice" class="block26 prose26"><strong>MoveAMotor is now free to use</strong><p>From 14 December, arrange payment directly with the other party. MoveAMotor no longer takes payment or provides checkout protection. Your existing requests and quotes keep their original dates and prices.</p><div class="flex">${text26('terms','Terms')}${text26('privacy','Privacy')}${btn('dismissNotice','Got it','btn slim')}</div></div>`)
@@ -2018,7 +2042,7 @@ function mapButton(j){
  return `<button type="button" class="map mapTap" data-a="road:${esc(j.id)}" aria-label="Enlarge ${j.scrap?'collection':'route'} map for ${esc(j.car)}">${mapFrame(j)}<i>${ic('expand')}</i></button>`
 }
 function listingPhoto(j){
- if(!desktop?.enabled()||!j.image||!el('overlay').hidden)return photoHtml(j)
+ if(!(desktop?.enabled()||cd?.enabled())||!j.image||!el('overlay').hidden)return photoHtml(j)
  return `<button type="button" class="photo customScrap tdVehicle" data-a="vehiclePhoto:${esc(j.id)}" aria-label="Enlarge photo of ${esc(j.car)}">${imgTag(j.image)}</button>`
 }
 function thumb(j,zoom=false){
@@ -2442,6 +2466,19 @@ const desktop=window.createTransporterDesktop?.({
 function desktopListing(n,scrap=false){
  return desktop.listingHeading(n,scrap,{filter,radii,towns,sortTypes,usingGPS,types:filters31(scrap),active:Object.keys(orig()).some(k=>filter[k]!==orig()[k])})
 }
+// Customer desktop is a view of the same session and marketplace records.
+const cd=window.createCustomerDesktop?.({
+ el,esc,act,modal,toast,refresh,send,photoData,render,jump,remember,chooseFile,chatReturn,
+ policy:policy26,faq:faq26,contactForm:()=>contact26(true),
+ vehicleTypes,methods31,methodMarks31,vehicles31,runs31,why31,fits31,guide31,update31,
+ money,windowText,jobOf,isLive,openJobs,inbox,latest,paused,hasOldQuote,historyFor,voiceClip,
+ mapButton,unread,profileReviews26,markRead,
+ get active(){return me?.role==='CUSTOMER'&&z.area==='app'&&!z.phone&&!inSignup()},
+ get state(){return {mode,me,member:members[user],members,focusId,
+  restricted:!!z.restricted[user],tickets:z.tickets.filter(t=>t.by===user),unread:unread()}},
+ image:scrap=>scrap?scrapImage:photo,
+ removeImage(scrap){remember();if(scrap){scrapImage='';scrapPic='blank'}else photo='';render(true)},
+})
 let navigating=true,noticeDismissed=false
 window.addEventListener('popstate',()=>{navigating=true;remember();routeIn()})
 window.addEventListener('pagehide',clearRecord)
