@@ -126,13 +126,13 @@ function home(){
  ${visible().slice(0,3).map(t=>threadRow(t)).join('')||'<p class="pad">Transporters’ quotes and replies will appear here.</p>'}</section>
  <section class="card supportbox row">${sym('help')}<div class="grow"><h3>Need a hand?</h3><p class="small">Get help with quotes and collections.</p></div>${icon('support','right','Help & support')}</section></aside></div></div>`
 }
+const editor=window.createOverviewEditor(app,{action,btn,ic,head,rows,owner,date,verified})
 function overview(){
  const n=unread(),prof=app.state.me,enquiries=app.state.tickets
- return `<div class="cover"><div class="portrait">${owner()}</div><div class="headcopy"><div class="row wrap"><h1>${e(prof.name)}</h1>${activeStatus()}</div>
+ return `<div class="cover">${editor.portrait('portrait')}<div class="headcopy"><div class="row wrap"><h1>${e(prof.name)}</h1>${activeStatus()}</div>
  <div class="sub wrap"><span>${ic('user')} Customer</span><i></i><span>Member since ${date(prof.joined,true)}</span></div>
- ${btn('personal','Edit personal details','public','edit')}</div></div>
- <div class="pairs"><section class="card tile">${head('user','Personal details',btn('personal','Edit','btn slim','edit'))}
- ${rows([['Full name',e(prof.name)],['Email address',`<span class="email">${e(prof.email)}${app.state.member.verified?'<span class="verified" title="Verified">'+ic('ok')+'</span>':''}</span>`],['Mobile number',e(prof.phone||'Not provided')],['Member since',date(prof.joined)]])}</section>
+ </div></div>
+ <div class="pairs profilePair">${editor.personal()}
  <section class="card tile">${head('shield','Login & security',btn('security','Manage','btn slim'))}
  ${rows([['Login email',verified()],['Email address',btn('email','Change email','link')],['Password',btn('password','Change password','link')],['Account status',app.state.restricted?tag('Restricted','','warm'):status('Active')]])}</section></div>
  <section class="card pad stack">${head('grid','Your activity')}<div class="trio activity">
@@ -396,11 +396,15 @@ function backToQuotes(){
  app.jump('mine')
  return true
 }
-function portrait(){
- const photo=app.state.me.portrait
- modal('Profile photo',`<div class="cdRoot"><div class="stack personal"><div class="row">${owner()}<b class="break">${e(app.state.me.name)}</b></div>
- <label class="btn">Choose photo<input id="cdPortrait" type="file" accept="image/*" class="visually"></label>
- ${photo?btn('removePortrait','Remove photo','btn danger'):''}</div></div>`)
+function portrait(image=null,remove=false){
+ const existing=app.state.me.portrait,src=image||existing
+ const preview=src?`<span class="pic"><img alt="Your photo" src="${e(src)}"></span>`:`<span class="pic photoempty">${ic('user')}</span>`
+ modal('Your photo',editor.photoPicker({customer:true,preview,existing,remove,pending:!!image}))
+ if(image){
+  const save=el('cdSavePortrait')
+  save.onclick=()=>savePortrait(image)
+  save.focus()
+ }
 }
 function savePortrait(image){
  return act(async()=>{
@@ -413,6 +417,7 @@ function click(a){
  const [key,id]=a.split(':')
  if(key==='menu')return menu(el('cdMenu').hidden)
  menu(false)
+ if(key==='editCard'||key==='cancelEdit')return editor.toggle(id,key==='editCard')
  if(Object.hasOwn(accountPages,key)){
   app.remember()
   page=key
@@ -440,6 +445,7 @@ function click(a){
   render(true)
  }
  if(key==='portrait')return portrait()
+ if(key==='askRemovePortrait')return portrait(null,true)
  if(key==='removePortrait')return savePortrait(null)
 }
 document.addEventListener('input',({target:t})=>{
@@ -454,8 +460,7 @@ document.addEventListener('change',({target:t})=>{
  if(t.id==='cdPortrait'&&t.files.length)act(async()=>{
   const file=t.files[0],image=await photoData(file)
   if(!t.isConnected||file!==t.files[0])return
-  modal('Profile photo',`<div class="cdRoot"><div class="stack"><div class="photoStage"><img alt="New profile photo" src="${e(image)}"></div><div class="row">${btn('portrait','Back')}<button type="button" id="cdSavePortrait" class="btn main">Save photo</button></div></div></div>`)
-  el('cdSavePortrait').onclick=()=>savePortrait(image)
+  portrait(image)
  })
 })
 document.addEventListener('click',event=>{if(!event.target.closest('.cdRoot .identity'))menu(false)})

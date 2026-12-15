@@ -1576,7 +1576,7 @@ function go26(page){
  if(['customer','transporter','centre','start'].includes(page))z.history=[];
  else if(page!==z.page)z.history.push([z.area,z.page,el('scroll').scrollTop,z.filter,z.q]);
  z.q='';z.filter='All';z.page=page;
- if(page==='users')z.userOrder='name';
+ if(page==='users'||page==='drivers')z.userOrder='name';
  if(page==='customer'||page==='transporter')return me?enter():showAccess(page==='customer'?'customer':'driver',true);
  if(!pub26[page]&&me?.role!=='ADMIN')return go26('start');z.area=pub26[page]?'web':'admin';render()
 }
@@ -1591,7 +1591,7 @@ function paint26(keep){
  if(admin26()){
   adminNav26();
   el('main').innerHTML=`<div class="adminWrap26">${adminPage26()}</div>`;
-  if(z.page==='users')bindUserOrder26();
+  if(el('userSort26'))bindUserOrder26();
  }
  else {publicNav26();el('main').innerHTML=publicPage26()+publicFooter26()}
  el('scroll').scrollTop=sy;paintMaps()
@@ -1645,7 +1645,7 @@ function userOrder26(){
   `<button type="button" role="menuitemradio" aria-checked="${key===z.userOrder}" tabindex="-1" data-order="${key}">${label}${glyph('m5 12 4.6 4.6L19 7.2')}</button>`).join('');
  return `<div id="userSort26">
   <button type="button" id="sortBy26" aria-controls="sortList26" aria-haspopup="menu" aria-expanded="false">${glyph('M8 4v16m-3.7-3.7L8 20l3.7-3.7M16 20V4m-3.7 3.7L16 4l3.7 3.7')}<span>Sort by</span> <b>${labels[z.userOrder]}</b>${glyph('m6 9 6 6 6-6')}</button>
-  <div id="sortList26" role="menu" aria-label="Sort users" hidden>${choices}</div>
+  <div id="sortList26" role="menu" aria-label="Sort ${z.page==='drivers'?'transporters':'users'}" hidden>${choices}</div>
  </div>`;
 }
 function bindUserOrder26(){
@@ -1679,7 +1679,7 @@ function bindUserOrder26(){
  box.onfocusout=e=>{if(e.relatedTarget&&!box.contains(e.relatedTarget))toggle(false)};
 }
 document.addEventListener('pointerdown',e=>{
- if(z.page==='users'&&!e.target.closest('#userSort26')&&el('sortBy26')?.getAttribute('aria-expanded')==='true'){
+ if(!e.target.closest('#userSort26')&&el('sortBy26')?.getAttribute('aria-expanded')==='true'){
   el('sortBy26').setAttribute('aria-expanded','false');
   el('sortList26').hidden=true;
  }
@@ -1689,11 +1689,11 @@ function results26(){
  const add=(action,ico,title,info,state,colour)=>{if(match26(title+' '+info,[state]))out+=queue26(action,ico,esc(title),esc(info),colour,flag26(state,colour))};
  if(p==='requests')return jobList26(jobs.filter(j=>match26([j.car,j.from,j.to].join(' '),[j.scrap?'Scrap':'Transport',jobFlag26(j)[0],isLive(j)?(j.scrap?'Live scrap':'Live transport'):''])));
  if(p==='users'||p==='drivers'){
-  const ids=p==='users'?[...z.existing].sort(compareUsers26):z.existing;
+  const ids=[...z.existing].filter(id=>p==='users'||members[id].role==='TRANSPORTER').sort(compareUsers26);
   for(const id of ids){
    const c=members[id]?.role==='CUSTOMER',f=z.restricted[id]?'Restricted':c?'Active':members[id]?.declared?'Can quote':'Declaration required';
-   if(c&&p==='drivers'||!match26(p==='users'?members[id].name:people[id],[c?'Customer':'Transporter',f]))continue;
-   const joined=p==='users'?joined26(members[id].joined):'';
+   if(!match26(members[id].name,[c?'Customer':'Transporter',f]))continue;
+   const joined=joined26(members[id].joined);
    out+=queue26('person:'+id,'@'+id,people[id],(c?'Customer':'Transporter')+(members[id]?.verified?' · Email verified':' · Email unverified')+(!c&&members[id]?.declared?' · Declaration on file':''),'blue',joined+flag26(f,z.restricted[id]?'red':f==='Declaration required'?'orange':'green'))
   }
  }else if(p==='offers'){
@@ -1724,14 +1724,14 @@ function adminPage26(){
  support:['Handle enquiries about accounts, safety and arrangements between members.',['Open','Resolved']]
  }[p];
  const h=rows26.find(x=>x[0]===p)[2];
- const users=p==='users';
+ const users=p==='users'||p==='drivers',label=p==='drivers'?'transporters':'users';
  const placeholder=users?'Search by name or business':'Search '+h.toLowerCase();
- const filters=users?`<option value="All" ${z.filter==='All'?'selected':''}>All users</option>${options(c,z.filter)}`:options(['All',...c],z.filter);
- return summary26(h,d)+`<div class="tools26${users?' userTools26':''}">
-  <label>${ic('search')}<input id="search26" placeholder="${placeholder}" aria-label="${users?'Search users':'Search results'}" value="${esc(z.q)}" autocomplete="off"></label>
+ const filters=users?`<option value="All" ${z.filter==='All'?'selected':''}>All ${label}</option>${options(c,z.filter)}`:options(['All',...c],z.filter);
+ return summary26(h,d)+`<div class="tools26${users?' userTools26 '+label+'Tools26':''}">
+  <label>${ic('search')}<input id="search26" placeholder="${placeholder}" aria-label="${users?'Search '+label:'Search results'}" value="${esc(z.q)}" autocomplete="off"></label>
   <select id="filter26" aria-label="Filter results">${filters}</select>
   ${users?userOrder26():''}
- </div><section class="block26${users?' userList26':''}" id="results26">${results26()}</section>`
+ </div><section class="block26${users?' userList26 '+label+'List26':''}" id="results26">${results26()}</section>`
 }
 
 function profileReviews26(id){return directory[id][2].filter((_,i)=>!z.hiddenReviews.has(id+i))}
@@ -2346,7 +2346,12 @@ async function submitLive(f,d){
  }
  if(['desktopProfile','desktopBusiness','profile','alerts','declare','details'].includes(f.id)){
   await send(f.id,f.id==='alerts'?{daily:d.daily==='Daily summary'}:d)
-  await refresh();render(true);return toast('Saved.')
+  await refresh()
+  const inline=f.hasAttribute('data-editing')
+  if(inline)f.removeAttribute('data-editing')
+  render(true)
+  if(inline)document.querySelector('#main [data-overview="'+f.id+'"] button')?.focus({preventScroll:true})
+  return toast('Saved.')
  }
  if(f.id==='contact26'){
   await send('contact',d);if(me)await refresh()
