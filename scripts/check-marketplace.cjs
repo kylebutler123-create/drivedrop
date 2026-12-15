@@ -79,6 +79,15 @@ async function testMarketplace(){
  const details={action:'desktopProfile',name:'Transporter Test',business:'Example Logistics',phone:'07700900000',town:'Reading',businessAddress:'Private office',yearsOperating:'4',website:'example.test',companyNumber:'TEST',bio:'Transport in the UK'}
  await c(details,400)
  await t(details)
+ const business={...details,action:'desktopBusiness',name:'Should be ignored',phone:'Ignored'}
+ await c(business,400)
+ await t(business)
+ assert.equal((await t()).me.name,details.name)
+ await c({action:'removeProfilePhoto',slot:'avatar'},400)
+ await t({action:'removeProfilePhoto',slot:'unknown'},400)
+ await t({action:'removeProfilePhoto',slot:'avatar'})
+ assert.equal((await t()).members.find(m=>m.id===tId).photo,null)
+ console.log('QA PASS profile controls restricted to owner and correct fields')
  assert.equal((await t()).me.business.address,details.businessAddress)
  const person=await (await contact(a)).json()
  assert.equal(person.email,'transporter@example.test')
@@ -133,6 +142,7 @@ async function checkFirstPage(roles){
   assert(html.includes('<main id="main"><noscript>'))
   assert(html.includes('blocking="render"'))
   assert(!html.includes(testPassword))
+  if(ua&&/Mobile|iPhone|Android/i.test(ua))assert(!html.includes('transporter-desktop'))
   assert(!html.includes('passwordHash'))
   const raw=html.match(/<script type="application\/json" id="initialMarket">([\s\S]*?)<\/script>/)?.[1]
   assert(raw&&!raw.includes('<'))
@@ -242,6 +252,8 @@ async function ui(roles){
      if(overflow>3)throw Error('Horizontal overflow '+overflow)
     }
     await inspect('home')
+    assert.equal(await page.locator('#site.td').count(),Number(role==='t'&&!phone))
+    if(phone)assert.equal(await page.locator('[src*="transporter-desktop"],[href*="transporter-desktop"]').count(),0)
     assert.equal(marketReads,0,'First render should use initial session data')
     assert(!await page.locator('html.opening').count())
     if(role==='c'||role==='t'){
@@ -308,13 +320,45 @@ async function ui(roles){
      await nav('scrap')
      await page.locator('.scrapPic [aria-label="Collection map loaded"]').first().waitFor()
      await nav('account')
-     assert.equal(await page.locator('.transporterDesk').isVisible(),width>760)
-     assert.equal(await page.locator('.transacc').isVisible(),width<=760)
-     if(width>760){
-      await click('editD')
-      await page.locator('#desktopProfile [name=business]').fill('Example Transport')
-      await page.locator('#desktopProfile button').last().click()
-      await page.getByText('Example Transport',{exact:true}).last().waitFor()
+     assert.equal(await page.locator('.tdRoot .sidebar').isVisible(),!phone)
+     assert.equal(await page.locator('.transacc').isVisible(),phone)
+     if(!phone){
+      for(const w of [1023,1024,1120,1280,1440]){
+       await page.setViewportSize({width:w,height:850})
+       await page.locator(w===1023?'.transporterDesk':'.tdRoot .sidebar').waitFor()
+       await inspect('account '+w)
+      }
+      await nav('td:business')
+      await page.locator('#desktopBusiness [name=business]').fill('Example Transport')
+      await page.locator('#desktopBusiness [type=submit]').click()
+      await page.locator('.identity b').filter({hasText:'Example Transport'}).waitFor()
+      assert.equal((await active()).me.business.company,'Example Transport')
+      await nav('td:personal')
+      assert.equal(await page.locator('#details [name=phone]').inputValue(),'07700900000')
+      await nav('td:photos')
+      await click('td:photo:logo')
+      await page.locator('#tdPhoto').waitFor()
+      await click('close')
+      await nav('td:public')
+      const publicInfo=await page.locator('.publicgrid').innerText()
+      assert(!/07700900000|transporter@example.test|Private office/.test(publicInfo))
+      for(const section of ['insurance','reviews','alerts'])await nav('td:'+section)
+      const was=(await active()).me.daily
+      await click('td:daily')
+      await page.locator('.switch[aria-checked="'+(!was)+'"]').waitFor()
+      assert.equal((await active()).me.daily,!was)
+      await click('td:daily')
+      await page.locator('.switch[aria-checked="'+was+'"]').waitFor()
+      await nav('td:security')
+      await click('profilepane:password')
+      await page.locator('form#password').waitFor()
+      await click('close')
+      await nav('td:support')
+      await click('td:contact')
+      await page.locator('#contact26').waitFor()
+      await click('close')
+      for(const section of ['tickets','privacy','terms'])await nav('td:'+section)
+      console.log('QA PASS transporter desktop screens, privacy, breakpoint and saved preferences')
      }
     }
     if(role==='a'){
