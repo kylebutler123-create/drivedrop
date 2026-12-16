@@ -497,7 +497,7 @@ span.netValue,small.netValue{color:#08745c;font-weight:600}
 .scrapCard.panel{display:grid;grid-template-columns:29% minmax(0,1fr) minmax(159px,19%);padding:16px;gap:24px;align-items:center}
 .scrapPic{position:relative;min-width:0}
 .scrapPic .photo{border-radius:10px;aspect-ratio:1.77;width:100%;background-position:center}
-.scrapPic>div:last-child{position:absolute;top:12px;left:12px;display:flex;align-items:center;gap:6px;color:#065c48;background:#f1fff9;border:1px solid #c3e6d9;border-radius:30px;box-shadow:0 2px 9px #133e3b18;padding:6px 11px;font-size:14px;font-weight:700}
+.scrapPic>.photoScrapBadge{position:absolute;top:12px;left:12px;display:flex;align-items:center;gap:6px;color:#065c48;background:#f1fff9;border:1px solid #c3e6d9;border-radius:30px;box-shadow:0 2px 9px #133e3b18;padding:6px 11px;font-size:14px;font-weight:700}
 .scrapDescription{display:grid;gap:8px;min-width:0;overflow-wrap:anywhere}
 .scrapDescription h2{font-size:22px}
 .scrapLine{font-size:15px;color:#213f61;display:flex;align-items:center;gap:8px}
@@ -2096,7 +2096,7 @@ span.netValue,small.netValue{color:#08745c;font-weight:600}
 #site .vehicle26>.routeCanvas{position:relative;inset:auto;flex:none;width:102px;height:72px;padding:0;border-radius:8px}
 #site .scrapPic{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));aspect-ratio:1.9;overflow:hidden;border-radius:9px}
 #site .scrapPic .photo{aspect-ratio:auto;height:100%;border-radius:0}
-#site .scrapPic>div:last-child{top:4px;left:4px;font-size:11px;padding:3px 5px}
+#site .scrapPic>.photoScrapBadge{top:4px;left:4px;font-size:11px;padding:3px 5px}
 #site .routeDialog{inset:0;margin:auto;padding:22px;border:0;border-radius:16px;width:min(640px,94vw);max-height:94dvh;box-shadow:0 12px 55px #04122e45;color:#122844;background:white}
 .routeDialog::backdrop{background:#05152e99}
 .routeDialog header{margin-bottom:12px}
@@ -2268,27 +2268,83 @@ span.netValue,small.netValue{color:#08745c;font-weight:600}
 .publicIntro nav{display:flex;flex-wrap:wrap;gap:12px 18px}
 .publicIntro a{color:#19548c;text-underline-offset:4px}
 
-/* Available jobs and the selected card in My quotes. */
-#site .newrow .jobLink{
- display:flex;align-items:center;justify-content:center;width:100%;border:1px solid #b9e6d6;
+/* Transport and scrap listings, and the selected card in My quotes. */
+#site :is(.newrow,.scrapCard) .jobLink{
+ display:flex;align-items:center;justify-content:center;width:100%;border:1px solid #aec0d4;
  position:relative;gap:8px;min-height:46px;padding:9px 34px;
  font:700 15px/1.3 DD,Arial,sans-serif;border-radius:10px;
- color:#066547;background:#dcf7ed;transition:background-color .13s,border-color .13s;cursor:pointer}
+ color:#091f43;background:#fff;transition:background-color .13s,border-color .13s;cursor:pointer}
 #site .jobLink svg{width:19px;height:19px;stroke-width:1.9;flex:none}
 #site .jobLink svg:last-child{position:absolute;right:12px;width:18px;height:18px;stroke-width:2.3}
-#site .jobLink.quiet{background:#edf3fb;color:#194f8a;border-color:#cfdeee}
-@media(hover:hover){#site .jobLink:hover{background:#cdf3e5;border-color:#78c9ae}#site .jobLink.quiet:hover{background:#dfebfa}}
-#site .jobLink:active{background:#c7f0e0}
+@media(hover:hover){#site .jobLink:hover{background:#f4f9ff;color:#164e89;border-color:#88acd9}}
+#site .jobLink:active{background:#f4f9ff;color:#164e89;border-color:#88acd9}
 #site .jobLink:focus-visible{outline:3px solid #ff7a33;outline-offset:2px}
 #site #main .quoteItem.landing{border-color:#ff9c62;box-shadow:0 0 0 2px #ff641420,0 4px 12px rgba(11,33,68,.04)}
-@container site (max-width:346px){#site .newrow .jobLink{font-size:14px;gap:6px;padding-inline:27px}#site .jobLink svg:last-child{right:8px}}
+@container site (max-width:346px){#site :is(.newrow,.scrapCard) .jobLink{font-size:14px;gap:6px;padding-inline:27px}#site .jobLink svg:last-child{right:8px}}
 
 @container site (min-width:761px){
- #site .newrow .jobLink{padding:8px 24px 8px 9px;gap:5px;font-size:14px;min-height:44px}
- #site .newrow .jobLink svg{width:17px;height:17px}
- #site .newrow .jobLink svg:last-child{right:6px;width:16px}
+ #site :is(.newrow,.scrapCard) .jobLink{padding:8px 24px 8px 9px;gap:5px;font-size:14px;min-height:44px}
+ #site :is(.newrow,.scrapCard) .jobLink svg{width:17px;height:17px}
+ #site :is(.newrow,.scrapCard) .jobLink svg:last-child{right:6px;width:16px}
 }
 @media (prefers-reduced-motion:no-preference){
  #site .quoteItem.landing{animation:quoteArrival .82s ease-out}
  @keyframes quoteArrival{from{background-color:#fff0e4}to{background-color:#fff}}
+}
+
+/* Scrap vehicle artwork and compact thumbnail badges. */
+#site .scrapMark{
+ display:grid;place-items:center;position:relative;overflow:hidden;container-type:size;
+ min-width:0;min-height:0;width:100%;height:100%;color:#08775a;
+ background:linear-gradient(142deg,#effaf6,#d8f1e8)}
+#site .scrapMark::before{content:'';position:absolute;
+ width:min(100px,66cqw,70cqh);aspect-ratio:1;border-radius:50%;
+ background:linear-gradient(150deg,#ffffffed,#ffffffb5);
+ box-shadow:0 2px 8px #0c694509,0 0 0 1px #10987718,0 0 0 10px #ffffff38,0 0 0 11px #0f996908}
+#site .scrapMark svg{position:relative;width:min(60px,39cqw,42cqh);height:auto;
+ color:inherit;stroke-width:1.65;transform:translateY(2%)}
+@container (max-width:105px){
+ #site .scrapMark::before{background:none;box-shadow:none}
+ #site .scrapMark svg{width:min(59cqw,65cqh);stroke-width:1.85}
+}
+
+#site .thumb>.photoScrapBadge{
+ position:absolute;z-index:2;top:4px;left:4px;display:flex;align-items:center;justify-content:center;
+ color:#065c48;background:#f1fff9;border:1px solid #c3e6d9;border-radius:30px;box-shadow:0 2px 9px #133e3b18;
+ padding:3px 5px;gap:6px;font:700 11px/1.42 DD,Arial,sans-serif;letter-spacing:normal;white-space:nowrap;
+ pointer-events:none}
+#site .thumb>.photoScrapBadge svg{display:block;width:1.3em;height:1.3em;flex:none;color:inherit;stroke-width:1.8}
+#site :is(.talkjob,.buytitle) .thumb:has(>.photoScrapBadge){container:miniature / inline-size}
+#site :is(.talkjob,.buytitle) .thumb>.photoScrapBadge{
+ top:2px;left:2px;gap:1.5cqw;padding:1.3cqw 2.6cqw;line-height:1.05;font-size:min(9.5px,8cqw);letter-spacing:-.12px}
+#site :is(.talkjob,.buytitle) .thumb>.photoScrapBadge svg{width:1.14em;height:1.14em;stroke-width:2}
+#site :is(.talkjob,.buytitle) .thumb:has(>.photoScrapBadge) .photo.blank{padding:16px 2px 1px;line-height:1.08;gap:2px;font-size:min(10px,8.7cqw)}
+#site :is(.talkjob,.buytitle) .thumb:has(>.photoScrapBadge) .photo.blank svg{width:13px;height:13px;flex:none}
+
+/* My quotes on phones and tablets. */
+#site #main .quoteHeading{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:nowrap;position:relative;z-index:5;overflow:visible}
+#site #main .quoteHeading h1{margin:0;white-space:nowrap;flex:0 0 auto}
+#site .quoteChooser{position:relative;flex:0 0 auto}
+#site .quoteChooser button{display:flex;align-items:center;white-space:nowrap;min-height:44px;cursor:pointer;font:700 14px/1.25 DD,Arial,sans-serif;letter-spacing:-.012em}
+#site #quoteSelect{justify-content:space-between;gap:8px;min-width:100px;padding:8px 11px;color:#091f43;border-radius:11px;border:1px solid #aec0d4;background:#fff;box-shadow:0 1px 3px #142e5606}
+#site #quoteSelect svg:first-child{width:20px;height:20px}
+#site #quoteSelect svg:last-child{width:17px;height:17px;stroke-width:2.3}
+#site #quoteSelect[aria-expanded=true]{border-color:#091f43}
+#site #quoteSelect[aria-expanded=true] svg:last-child{transform:rotate(180deg)}
+#site #quoteMenu{display:grid;gap:2px;padding:5px;position:absolute;inset:auto 0 auto auto;top:calc(100% + 6px);width:200px;border:1px solid #dbe4ef;background:white;border-radius:14px;box-shadow:0 10px 26px #071e4221,0 2px 5px #071e420d}
+#site #quoteMenu[hidden]{display:none}
+#site #quoteMenu button{width:100%;justify-content:space-between;gap:9px;padding:10px 11px;border:0;border-radius:9px;color:#193758;background:#fff}
+#site #quoteMenu svg{height:18px;width:18px;stroke-width:2.4;visibility:hidden}
+#site #quoteMenu [aria-checked=true]{background:#0b2144;color:#fff}
+#site #quoteMenu [aria-checked=true] svg{visibility:visible}
+@media(hover:hover){#site #quoteMenu button[aria-checked=false]:hover,#site #quoteSelect:hover{background:#f3f7fc}}
+#site .quoteChooser button:focus-visible{outline:2px solid #ff7014;outline-offset:1px}
+@container site (max-width:369px){
+ #site #quoteSelect{gap:5px;padding-inline:9px;font-size:13px;min-width:90px}
+ #site #quoteSelect[data-chosen=transport] svg:first-child{display:none}
+ #site #main .quoteHeading h1{font-size:clamp(23px,7.55cqw,27px)}
+}
+@container site (max-width:325px){
+ #site #quoteSelect[data-chosen=scrap] svg:first-child{display:none}
+ #site #quoteSelect{padding-inline:7px}
 }
