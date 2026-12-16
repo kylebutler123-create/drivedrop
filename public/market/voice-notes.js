@@ -6,10 +6,11 @@
  const arrow=svg('<path d="m15 6-6 6 6 6"/>')
  const play=svg('<path fill="currentColor" stroke="none" d="M6 4.7a1.4 1.4 0 0 1 2.1-1.2L21 11a1.16 1.16 0 0 1 0 2L8.1 20.5A1.4 1.4 0 0 1 6 19.3Z"/>')
  const pause=svg('<path d="M8 5v14m8-14v14" stroke-width="4"/>')
+ const stop=svg('<rect x="5" y="5" width="14" height="14" rx="2.25" fill="currentColor" stroke="none"/>')
  const spin='<i class="cvSpin" aria-hidden="true"></i>'
  const clock=s=>Math.floor(s/60)+':'+String(Math.floor(s%60)).padStart(2,'0')
  const stopTracks=stream=>stream?.getTracks().forEach(track=>track.stop())
- const limit=45000
+ const limit=45000,holdMs=400
 
  function recorderFor(stream){
   const formats=['audio/mp4','audio/webm;codecs=opus','audio/webm','audio/ogg;codecs=opus']
@@ -25,7 +26,7 @@
  // Identify the actual container and send one canonical type accepted by the API.
  async function asAudio(chunks){
   const file=new Blob(chunks)
-  if(!file.size)throw Error('No audio was captured. Hold the mic and try again.')
+  if(!file.size)throw Error('No audio was captured. Try recording again.')
   if(file.size>1300000)throw Error('That note is too large. Try a shorter one.')
   const h=new Uint8Array(await file.slice(0,12).arrayBuffer())
   const magic=String.fromCharCode(...h)
@@ -84,14 +85,18 @@
   mic.setAttribute('draggable','false')
   form.classList.add('cvForm')
   form.insertAdjacentHTML('beforeend',
-   '<div class="cvStrip"><button type="button" class="cvDelete" aria-label="Discard voice note">'+trash+'</button>'+
+   '<div class="cvStrip"><div class="cvPreview"></div><button type="button" class="cvDelete" aria-label="Discard voice note">'+trash+'</button>'+
    '<span class="cvStatus" role="status"></span><time>0:00</time>'+
    '<span class="cvMeter" aria-hidden="true"><span>'+'<i></i>'.repeat(34)+'</span></span>'+
    '<span class="cvSlide">'+arrow+'Slide left to cancel</span>'+
-   '<button type="button" class="cvRetry">Retry</button></div>')
+   '<button type="button" class="cvRetry">Retry</button></div>'+
+   '<button type="button" class="cvStop" aria-label="Stop recording" title="Stop recording">'+stop+'</button>'+
+   '<button type="button" class="cvSendNote" aria-label="Send voice note" title="Send voice note">'+submit.querySelector('svg').outerHTML+'</button>')
   form.append(mic)
   const strip=form.querySelector('.cvStrip'),time=strip.querySelector('time')
   const bars=strip.querySelector('.cvMeter span'),status=strip.querySelector('.cvStatus')
+  const preview=strip.querySelector('.cvPreview'),stopButton=form.querySelector('.cvStop')
+  const sendButton=form.querySelector('.cvSendNote')
   const retry=strip.querySelector('.cvRetry'),discard=strip.querySelector('.cvDelete')
 
   function paint(state,message=''){
@@ -100,13 +105,13 @@
    form.dataset.toggle=String(!!current?.toggle)
    status.textContent=message
    const toggle=current?.toggle
-   const label=!state?'Hold to record. Slide left to cancel. Release to send.':
-     toggle?'Send voice note':'Release to send'
+   const label=!state?'Tap to record a voice note or hold and release to send. Slide left to cancel.':
+     state==='recording'?'Release to send':message
    mic.title=label
    mic.setAttribute('aria-label',label)
-   mic.innerHTML=state==='sending'||state==='finishing'?spin:state==='cancelled'?trash:
-     state&&toggle?submit.querySelector('svg').outerHTML:micIcon
-   strip.querySelector('.cvSlide').innerHTML=toggle?'Tap to send':arrow+'Slide left to cancel'
+   mic.innerHTML=state==='sending'||state==='finishing'||state==='starting'?spin:state==='cancelled'?trash:micIcon
+   strip.querySelector('.cvSlide').innerHTML=toggle?'Tap to stop':arrow+'Slide left to cancel'
+   if(toggle&&state==='recording')stopButton.focus({preventScroll:true})
   }
   function sync(){
    form.classList.toggle('cvText',!!input.value.trim())
@@ -122,6 +127,7 @@
      if(s.rec.state!=='inactive')try{s.rec.stop()}catch{}
     }
     stopTracks(s.stream)
+    clearPreview(s)
     s.audio=null
    }
    paint('')
@@ -129,11 +135,27 @@
    if(message)toast(message)
   }
   function interrupt(){
+   if(current?.phase==='review'){preview.querySelector('audio')?.pause();return}
    if(current&&!['sending','failed'].includes(current.phase))reset('Voice note discarded.')
+  }
+  function clearPreview(s){
+   s.disposePlayer?.()
+   s.disposePlayer=null
+   preview.replaceChildren()
+  }
+  function review(s){
+   s.phase='review'
+   const audio=document.createElement('audio')
+   audio.src=s.audio
+   preview.append(audio)
+   s.disposePlayer=mountPlayer(audio,true,{toast,stopAudio},s.duration)
+   paint('review','Voice note ready to review')
+   preview.querySelector('button').focus({preventScroll:true})
   }
   async function upload(s){
    if(current!==s||!s.audio||s.phase==='sending')return
    clearTimeout(s.timeout)
+   clearPreview(s)
    s.phase='sending'
    paint('sending','Sending voice note…')
    const controller=new AbortController()
@@ -157,10 +179,12 @@
     if(current!==s)return
     clearTimeout(s.timeout)
     s.chunks=[]
-    if(s.released)upload(s)
+    // Hands-free notes always require an explicit send, even at the time limit.
+    if(s.toggle)review(s)
+    else if(s.released)upload(s)
     else{
      s.phase='limit'
-     paint('limit',s.toggle?'45s limit · Tap to send':'45s limit · Release to send')
+     paint('limit','45s limit · Release to send')
      s.timeout=setTimeout(()=>{if(current===s)reset('Voice note discarded.')},30000)
     }
    }catch(e){if(current===s)reset(e.message)}
@@ -168,6 +192,7 @@
   function finish(s){
    if(current!==s||s.phase!=='recording')return
    stopMeter(s)
+   s.duration=Math.min(limit,performance.now()-s.started)/1000
    s.phase='finishing'
    paint('finishing','Preparing voice note…')
    s.timeout=setTimeout(()=>{if(current===s)reset('Recording timed out. Please try again.')},8000)
@@ -177,8 +202,8 @@
    if(current||input.value.trim()||!ready()||document.hidden)return
    if(!navigator.mediaDevices?.getUserMedia||!window.MediaRecorder)return toast('Voice recording is unavailable on this device.')
    stopAudio()
-   const s=current={pointer:event?.pointerId,x:event?.clientX,toggle:!event,phase:'starting',chunks:[],released:false}
-   if(event)try{mic.setPointerCapture(s.pointer)}catch{return reset('Hold the mic to record.')}
+   const s=current={pointer:event?.pointerId,x:event?.clientX,pressed:performance.now(),toggle:!event,phase:'starting',chunks:[],released:!event}
+   if(event)try{mic.setPointerCapture(s.pointer)}catch{return reset('Please tap the microphone again.')}
    paint('starting','Starting microphone…')
    time.textContent='0:00'
    bars.parentNode.classList.remove('cvMeasured')
@@ -215,8 +240,16 @@
   function release(s){
    if(!s||s!==current||s.released)return
    s.released=true
-   if(s.phase==='starting'||(s.phase==='recording'&&performance.now()-s.started<400)){
-    return reset('Hold the mic to record. Slide left to cancel, release to send.')
+   // Measure the gesture independently of the microphone permission/startup delay.
+   const now=performance.now()
+   if(now-s.pressed<holdMs){
+    s.toggle=true
+    strip.style.removeProperty('--cv-drag')
+    paint(s.phase,s.phase==='starting'?'Starting microphone…':'Recording')
+    return
+   }
+   if(s.phase==='starting'||(s.phase==='recording'&&now-s.started<holdMs)){
+    return reset('The mic wasn’t ready. Tap once or hold a little longer.')
    }
    if(s.phase==='limit')return upload(s)
    if(s.phase==='recording')finish(s)
@@ -238,7 +271,11 @@
   function lost(e){
    if(current&&!current.released&&current.pointer===e.pointerId)interrupt()
   }
-  function hidden(){if(document.hidden)interrupt()}
+  function hidden(){
+   if(!document.hidden)return
+   if(current?.toggle&&current.phase==='recording')finish(current)
+   else if(!current?.toggle||current.phase!=='finishing')interrupt()
+  }
   function escape(e){if(e.key==='Escape'&&current?.phase!=='sending'&&current)reset('Voice note discarded.')}
   mic.addEventListener('contextmenu',e=>e.preventDefault())
   mic.addEventListener('pointerdown',e=>{
@@ -257,11 +294,13 @@
   mic.addEventListener('lostpointercapture',lost)
   mic.addEventListener('click',e=>{
    e.preventDefault()
-   if(current?.toggle)release(current)
-   else if(e.detail===0&&!current&&!form.dataset.note&&performance.now()-lastPress>300)begin()
+   // Pointer gestures are handled above. A keyboard or accessibility click starts hands-free.
+   if(e.detail===0&&!current&&!form.dataset.note&&performance.now()-lastPress>300)begin()
   })
+  stopButton.onclick=()=>{if(current?.toggle&&current.phase==='recording')finish(current)}
+  sendButton.onclick=()=>{if(current?.phase==='review')upload(current)}
   retry.onclick=()=>{if(current?.phase==='failed')upload(current)}
-  discard.onclick=()=>{if(current?.phase!=='sending')reset('Voice note discarded.')}
+  discard.onclick=()=>{if(current&&current.phase!=='sending'){reset('Voice note discarded.');mic.focus({preventScroll:true})}}
   form.addEventListener('submit',e=>{if(current){e.preventDefault();e.stopImmediatePropagation()}})
   input.addEventListener('input',sync)
   document.addEventListener('visibilitychange',hidden)
@@ -279,7 +318,7 @@
   }
  }
 
- function mountPlayer(audio,preload,{stopAudio,toast}){
+ function mountPlayer(audio,preload,{stopAudio,toast},recordedSeconds=0){
   // The waveform is a seek control. The meter in the composer uses live input.
   const heights=[4,9,15,8,16,24,15,7,10,18,12,8,14,26,20,11,6,10,16,8,13,20,27,16,12,6,8,15,22,14,8,11,18,12,7,4]
   const player=document.createElement('div')
@@ -287,7 +326,7 @@
   player.innerHTML='<button type="button" aria-label="Play voice note">'+play+'</button>'+
     '<span class="cvTrack"><span aria-hidden="true">'+heights.map(h=>'<i style="height:'+h+'px"></i>').join('')+'</span>'+
     '<input type="range" min="0" max="1000" value="0" aria-label="Voice note position" disabled></span><time>0:00</time>'
-  audio.closest('.chatbubble').classList.add('cvBubble')
+  audio.closest('.chatbubble')?.classList.add('cvBubble')
   audio.before(player)
   audio.hidden=true
   audio.controls=false
@@ -296,11 +335,11 @@
   const seek=player.querySelector('input'),time=player.querySelector('time')
   let pending
   function update(){
-   const total=Number.isFinite(audio.duration)?audio.duration:0
+   const total=Number.isFinite(audio.duration)&&audio.duration>0?audio.duration:recordedSeconds
    const position=audio.currentTime||0
    const fraction=total?position/total:0
-   time.textContent=clock(position||Math.round(total))
-   seek.disabled=!total
+   time.textContent=clock(position||Math.ceil(total))
+   seek.disabled=!Number.isFinite(audio.duration)||!audio.duration
    seek.value=String(Math.round(fraction*1000))
    seek.setAttribute('aria-valuetext',clock(position)+' of '+clock(total))
    bars.forEach((bar,i)=>bar.classList.toggle('played',i<bars.length*fraction))
@@ -335,6 +374,7 @@
   audio.onpause=()=>state(play,'Play')
   audio.onended=()=>{audio.currentTime=0;update();state(play,'Play')}
   if(preload)audio.preload='metadata'
+  update()
   return ()=>{clearTimeout(pending);audio.pause();audio.removeAttribute('src');audio.load()}
  }
 

@@ -860,6 +860,22 @@ async function ui(roles){
        await page.locator('#log .own .cvPlayer button').last().click()
        await page.locator('#log .own .cvPlayer [aria-label="Pause voice note"]').last().click()
       }
+      // A tap frees the user's hand. Neither Stop nor previewing can send the recording.
+      const review=page.locator('#reply[data-note="review"]')
+      for(const discard of [true,false]){
+       await voice.click()
+       await page.locator('#reply[data-toggle="true"][data-note="recording"] time').filter({hasText:/0:0[1-9]/}).waitFor()
+       await page.locator('#reply .cvStop').click()
+       await review.waitFor()
+       await page.evaluate(()=>window.releaseTone())
+       assert(await page.evaluate(()=>window.testTracks.every(t=>t.readyState==='ended')))
+       await review.getByRole('button',{name:'Play voice note'}).click()
+       await review.getByRole('button',{name:'Pause voice note'}).click()
+       assert.equal((await thread()).length,count+1)
+       await review.locator(discard?'.cvDelete':'.cvSendNote').click()
+       await page.locator('#reply[data-note=""] .cvMic').waitFor()
+       assert.equal((await thread()).length,discard?count+1:count+2)
+      }
       await click('back')
       console.log('QA PASS Messages voice note control',width)
      }else{
