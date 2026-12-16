@@ -53,7 +53,7 @@ window.createOverviewEditor = function (app,{action,btn,ic,head,rows,owner,date,
   return `<div class="${customer?'cdRoot':'tdRoot'}"><div class="stack profilePicker">
    <div class="photoStage">${preview}</div>
    ${remove?`<p>Remove this photo from your profile?</p><div class="actions">${cancel+btn(confirm,'Remove photo','btn danger')}</div>`:
-    `<p class="small" id="photoHelp">Choose a JPG, PNG or WebP file up to 16 MB.${customer?' Transporters see your current photo beside voice notes you send them.':''}</p>
+    `<p class="small" id="photoHelp">Choose a JPG, PNG or WebP file up to 16 MB.${customer?' When you reply to a quote or offer, that transporter can see your current photo in Messages.':''}</p>
     <label class="btn pickImage">${ic('upload')}Choose photo<input ${selector} type="file" aria-describedby="photoHelp" accept="image/jpeg,image/webp,image/png,image/avif,image/heic,image/heif"></label>
     <div class="spread wrap">${existing?btn(ask,'Remove','link danger','trash'):'<span></span>'}
      <div class="actions">${cancel}<button type="button" ${save} class="btn main" ${pending?'':'disabled'}>Save photo</button></div>

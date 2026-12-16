@@ -15,7 +15,7 @@ export async function GET(request:Request){
   const params=new URL(request.url).searchParams
   if(params.has('audience')||params.has('contact'))return json({error:'Demo accounts only.'},403)
   const file=params.get('file')
-  if(file)return u?getFile(u,file,request.headers.get('range'),params.get('voiceQuote')):json({error:'Sign in required.'},401)
+  if(file)return u?getFile(u,file,request.headers.get('range'),params.get('chatQuote')??params.get('voiceQuote')):json({error:'Sign in required.'},401)
   const query=params.get('near')
   if(query!==null){
    if(!u)return json({error:'Sign in required.'},401)

@@ -424,7 +424,7 @@ Object.assign(paths,{
 
 const stars=n=>`<span class="ratingStars" aria-label="${n} out of 5 stars">${'★'.repeat(n)}<i>${'★'.repeat(5-n)}</i></span>`;
 function chatIdentity(dest,q){
- if(!customer())return face(dest,'smallpf')+'<div class="grow"><h3>'+people[dest]+'</h3><small>Customer</small></div>';
+ if(!customer())return conversationFace(q,'smallpf')+'<div class="grow"><h3>'+people[dest]+'</h3><small>Customer</small></div>';
  return `<button type="button" class="transporterHead grow" data-a="profile:${q.id}" aria-label="View ${people[dest]} profile and reviews">${face(dest,'smallpf')}<span><b>${people[dest]} ${ic('right')}</b><small>${profileReviews26(dest).length?'<span class="star">★</span> '+rating26(dest):'New transporter'}<em>View profile</em></small></span></button>`
 }
 let returnFromProfile=null;
@@ -1083,7 +1083,7 @@ function mobilePhotoPicker(){
   if(src)stage.innerHTML='<img alt="" src="'+esc(src)+'">'
   else stage.textContent=(members[owner]?.name||'M').charAt(0).toUpperCase()
   hint.textContent=message||(removing?'Remove this photo from your profile?':pending?'Preview your picture before saving.':'Choose a JPG, PNG or WebP up to 16 MB.')
-  if(personal&&!removing&&!message)hint.textContent+=' Transporters see your current photo beside voice notes you send them.'
+  if(personal&&!removing&&!message)hint.textContent+=' When you reply to a quote or offer, that transporter can see your current photo in Messages.'
   hint.classList.toggle('error',!!message)
   choices.hidden=removing
   remove.hidden=!existing||removing||!!pending
@@ -1254,13 +1254,13 @@ function blockedBar(q){
 function blockDialog(q){
  let dest=peer(q),is=iBlocked(q);
  modal(is?'Unblock user':'Block user',`<div class="stack safety">
- <div class="chatperson">${face(dest)}<div><b>${people[dest]}</b><small>${customer()?'Transporter':'Customer'}</small></div></div>
+ <div class="chatperson">${conversationFace(q)}<div><b>${people[dest]}</b><small>${customer()?'Transporter':'Customer'}</small></div></div>
  <p>${is?'You’ll be able to exchange messages and quotes again.':'You won’t be able to exchange messages, pictures or quotes with this person on any job. Your existing conversations will stay visible.'}</p>
  ${!is?'<small>You can unblock them later from this menu.</small>':''}
  <div class="actionsRow">${btn('close','Cancel','btn')}${btn('changeBlock:'+q.id,is?'Unblock user':'Block user',is?'btn primary':'btn dangerFill',is?'unlock':'ban')}</div></div>`)
 }
 function deleteDialog(q){
- modal('Delete conversation?',`<div class="stack safety"><div class="chatperson">${face(peer(q))}<div><b>${people[peer(q)]}</b><small>${esc(jobOf(q).car)} · ${money(q.price)}</small></div></div>
+ modal('Delete conversation?',`<div class="stack safety"><div class="chatperson">${conversationFace(q)}<div><b>${people[peer(q)]}</b><small>${esc(jobOf(q).car)} · ${money(q.price)}</small></div></div>
  <p>This removes the conversation and its photos from your inbox only. ${people[peer(q)]} keeps their copy.</p>
  <small>Deleting a chat doesn’t change the job or block this person.</small>
  <div class="actionsRow">${btn('close','Cancel','btn')}${btn('removeThread:'+q.id,'Delete for me','btn dangerFill','bin')}</div></div>`)
@@ -1297,7 +1297,7 @@ function reportMessage(q){
  const rows=reportOptions(q);
  if(!rows.length){modal('Report message',`<div class="stack"><p>You can report a message you’ve received. There are no received messages in this conversation.</p>${btn('close','Back to messages','btn')}</div>`);return}
  modal('Report message',`<form id="reportForm" data-id="${q.id}" class="stack safety">
- <div class="chatperson">${face(peer(q))}<div><b>${people[peer(q)]}</b><small>${esc(jobOf(q).car)} · ${route(jobOf(q))}</small></div></div>
+ <div class="chatperson">${conversationFace(q)}<div><b>${people[peer(q)]}</b><small>${esc(jobOf(q).car)} · ${route(jobOf(q))}</small></div></div>
  <fieldset class="msgPicks"><legend>Which message?</legend><div>${rows.map((m,i)=>`<label><input required type="radio" name="entry" value="${m.idx}" ${i===0?'checked':''}>${m.picture?imgTag(m.picture):''}<span>${m.offer?'<b>Quote · '+money(q.price)+'</b>':''}${m.voice?'<b>Voice note</b>':''}${m.picture&&!m.text?'Photo':esc(m.text||'')}${m.voice?voiceClip(m.voice):''}</span></label>`).join('')}</div></fieldset>
  <label>Reason for reporting<select required name="reason"><option value="">Choose a reason</option>${options(['Spam or unwanted contact','Suspected scam','Harassment or abuse','Inappropriate content','Something else'],'')}</select></label>
  <label>More details (optional)<textarea name="detail" placeholder="What happened?" maxlength="600"></textarea></label>
@@ -1325,7 +1325,7 @@ function pickImage(q){
  staged=null;
  const small=el('site').clientWidth<=760;
  modal('Add a photo',`<div class="stack photoOptions">
- <div class="chatperson">${face(peer(q),'smallpf')}<div><b>${people[peer(q)]}</b><small>${esc(jobOf(q).car)} · ${route(jobOf(q))}</small></div></div>
+ <div class="chatperson">${conversationFace(q,'smallpf')}<div><b>${people[peer(q)]}</b><small>${esc(jobOf(q).car)} · ${route(jobOf(q))}</small></div></div>
  <div class="photoSources">${btn('files',small?'Choose photo':'Choose from device','fileOption','picture')}${small?btn('camera','Take photo','fileOption','camera'):''}</div>
 
  ${fileButtons(q)}<div id="problem" role="status" hidden></div><small>You can check the photo and add a caption before sending.</small>
@@ -1337,7 +1337,7 @@ function stage(q,pic,caption){
  const cap=caption??typed[draftsKey(q)]??'';
  staged={id:q.id,by:user,pic};
  modal('Send photo',`<form class="stack photoPreview" data-id="${q.id}" id="sendPhotoForm">
- <div class="chatperson">${face(peer(q),'smallpf')}<div class="grow"><b>${people[peer(q)]}</b><small>${esc(jobOf(q).car)} · ${route(jobOf(q))}</small></div>${btn('picture:'+q.id,'Change','text')}</div>
+ <div class="chatperson">${conversationFace(q,'smallpf')}<div class="grow"><b>${people[peer(q)]}</b><small>${esc(jobOf(q).car)} · ${route(jobOf(q))}</small></div>${btn('picture:'+q.id,'Change','text')}</div>
  <div class="bigPhoto">${imgTag(pic)}</div>
  <label>Caption (optional)<textarea name="caption" id="caption" placeholder="Add a caption…" maxlength="750">${esc(cap)}</textarea></label>
  ${fileButtons(q)}<div id="problem" role="status" hidden></div>
@@ -1391,7 +1391,7 @@ function threadRow(q,sel){
  const detail=paused(q)?iBlocked(q)?'Blocked':'Messaging unavailable':esc(preview);
  const media=paused(q)?'ban':m?.picture?'picture':(m?m.voice:q.voice)?'mic':'';
  const tag=j.scrap?'<small class="netValue">'+scrapPrice(q)+'</small>':connection(q)?'<span class="connected">'+ic('chat')+' Chat</span>':'<small>'+(q.revised?'Updated':'Quote')+'</small>';
- return btn('open:'+q.id,`<span class="unreadDot">${isNew?'<span class="visuallyHidden">Unread </span>':''}</span>${face(other)}<span class="rowbody"><strong>${people[other]}${favourite(q)?'<i class="savedMark" title="Favourite">'+ic('saveStar')+'</i>':''}</strong><span class="veh">${esc(j.car)} · ${route(j)}</span><span class="excerpt">${ic(media)}${detail}</span></span><span class="rowprice">${latest(q)}<b>${money(q.price)}</b>${tag}</span>`,'threadrow'+(sel?' current':'')+(isNew?' new':''))
+ return btn('open:'+q.id,`<span class="unreadDot">${isNew?'<span class="visuallyHidden">Unread </span>':''}</span>${conversationFace(q)}<span class="rowbody"><strong>${people[other]}${favourite(q)?'<i class="savedMark" title="Favourite">'+ic('saveStar')+'</i>':''}</strong><span class="veh">${esc(j.car)} · ${route(j)}</span><span class="excerpt">${ic(media)}${detail}</span></span><span class="rowprice">${latest(q)}<b>${money(q.price)}</b>${tag}</span>`,'threadrow'+(sel?' current':'')+(isNew?' new':''))
 }
 function starConversation(q){
  const k=draftsKey(q),on=favourites.has(k);
@@ -1402,7 +1402,7 @@ function starConversation(q){
 function listEditor(list){
  const all=inbox();
  if(!all.length)return modal('Private lists','<div class="stack"><p>You can create a list when you have conversations in Messages.</p>'+btn('close','Close','btn')+'</div>');
- const rows=all.map(q=>`<label class="chooseChat">${face(peer(q),'smallpf')}<span><b>${people[peer(q)]}</b><small>${esc(jobOf(q).car)} · ${money(q.price)}</small></span><input name="included" type="checkbox" aria-label="${people[peer(q)]} · ${esc(jobOf(q).car)}" value="${q.id}" ${list?.ids.includes(q.id)?'checked':''}></label>`).join('');
+ const rows=all.map(q=>`<label class="chooseChat">${conversationFace(q,'smallpf')}<span><b>${people[peer(q)]}</b><small>${esc(jobOf(q).car)} · ${money(q.price)}</small></span><input name="included" type="checkbox" aria-label="${people[peer(q)]} · ${esc(jobOf(q).car)}" value="${q.id}" ${list?.ids.includes(q.id)?'checked':''}></label>`).join('');
  modal(list?'Edit list':'New list',`<form class="stack listBuilder" id="listForm" data-edit="${list?.key||''}">
  <label>List name<input name="label" value="${esc(list?.name||'')}" maxlength="24" required autocomplete="off" placeholder="e.g. Shortlist"></label>
  <p>Only you can see this list. Each conversation stays private.</p>
@@ -1538,7 +1538,7 @@ return `<div class="talkhead">${icon('back','','Back to messages','mobile backbt
 <div id="log" class="chatlog"><div class="priv">${ic('lock')} Private conversation</div>
 ${hasOldQuote(q)?'':entry(q.revisionIndex,q.owner,`<div class="introquote ${mine?'own':''}"><div class="quoteheader"><span>${ic(j.scrap?'recycle':'doc')} ${j.scrap?(mine?'Your purchase offer':cd?.enabled()?'Offer to buy':'Purchase offer'):mine?'Your quote':'Transport quote'}${q.revised?' · Updated':''}</span><b>${money(q.price)}</b></div>${q.msg?`<p>${esc(q.msg)}</p>`:''}${revisions(q)}${mine&&!connected&&!paused(q)&&isLive(j)?editControl(q):''}</div>`+(q.voice?voiceRow(q.owner,q.voice):''),q.voice)}
 ${(connected&&!hasOldQuote(q)?`<div class="connectednote">${ic('ok')} ${customer()?(j.scrap?'You replied to this offer':'You replied to this quote'):'Customer replied · Moved to Messages'}</div>`:'')}
-${historyFor(q).map((m,i)=>entry(m.createdAt,m.from,bubble(m,i+cut(q),q.customerVoicePhoto),m.voice)).join('')}
+${historyFor(q).map((m,i)=>entry(m.createdAt,m.from,bubble(m,i+cut(q),q.customerPhoto),m.voice)).join('')}
 </div>
 ${paused(q)?blockedBar(q):`<div class="replybox">${j.withdrawn?'<div class="explain">This '+(j.scrap?'listing':'request')+' was deleted. You can still message each other.</div>':cd?.enabled()?'':j.scrap?scrapChat(q,j):!connected?`<div class="explain">Reply to arrange collection and delivery. Your job stays live through <b>${day(j.end)}</b>.</div>`:''}
 ${voice?`<div class=audiosend>${recorderUI()}${btn('cancelvoice','Discard','text')}${btn('sendvoice:'+q.id,'Send','btn primary','send')}</div>`:
@@ -1848,7 +1848,7 @@ terms:['Terms & Conditions','These terms cover the UK MoveAMotor marketplace for
 privacy:['Privacy Policy','How MoveAMotor uses information when you request quotes, sell a vehicle for scrap or contact another member.',[
 ['Who handles your information','MoveAMotor operates the UK marketplace described here. For questions, privacy requests or complaints, contact support@moveamotor.co.uk. This notice covers the website and app. Independent transporters and buyers are responsible for how they separately handle information to fulfil your agreement.'],
 ['Your account and listings','We use names, email addresses, login records, contact details, roles, photos and business profiles to run accounts and verify email addresses. We record when transporters confirm the licence and insurance declaration and which wording they accepted.','Vehicle descriptions, photos, collection areas, destinations, date windows, V5C availability, quotes and purchase offers help us match users and display requests. Do not upload a full logbook or an identity document to a listing.'],
-['Messages, location and visibility','Transporters can see live listings and route information. Customers can see the profile, business name, images, ratings and reviews of transporters. Individual quotes, replies, images and voice notes are shared with the relevant participants. Support staff can see information you submit for help, including a reported message and associated details, when necessary.','If you choose Use my location, your device can provide a location for the nearby search. You can use a town or postcode instead and change device permissions. Route and map providers may receive location queries, map areas and technical data needed to display results. This service does not require continuous journey tracking.'],
+['Messages, location and visibility','Transporters can see live listings and route information. Customers can see the profile, business name, images, ratings and reviews of transporters. Individual quotes, replies, images and voice notes are shared with the relevant participants. When you reply to a quote or offer, that transporter can see your current photo in Messages. Support staff can see information you submit for help, including a reported message and associated details, when necessary.','If you choose Use my location, your device can provide a location for the nearby search. You can use a town or postcode instead and change device permissions. Route and map providers may receive location queries, map areas and technical data needed to display results. This service does not require continuous journey tracking.'],
 ['Prices and private payments','We display and store quoted prices and offers as part of your conversations. MoveAMotor does not collect card or bank credentials for checkout, settlement or payouts on this service. A direct payment is between you, the other party and any payment provider you choose. Never send passwords, card security codes or one-time login codes in a chat.'],
 ['Purposes and lawful bases','We use information needed to provide the account, matching, quote and messaging features you request under our contract with you. This includes service notices and alerts you choose. We use proportionate security logs, reports and support records for our legitimate interests in preventing misuse, answering complaints and protecting members, balanced against your rights.','We also process records to meet legal obligations. Where consent is the basis for an optional feature, you may withdraw it for future use. We do not use private messages or uploads for advertising under these terms.'],
 ['Providers and transfers','We use hosting, storage, authentication, email, mapping and security services to operate the marketplace. Access is limited to what is necessary. We may disclose information when required by law or necessary to protect legal rights. Where data is transferred outside the UK, applicable safeguards or an adequacy decision are required. Contact us for details of any safeguards.'],
@@ -2571,14 +2571,22 @@ function afterRender(){
  paintMaps()
  if(web26()&&me)document.querySelectorAll('[data-a="m29:login"]').forEach(b=>b.textContent='My account')
 }
-// Other customers' portraits are only available through the scoped voice-note URL.
+// Keep customer portraits tied to this conversation, never the general member directory.
+function conversationFace(q,size=''){
+ const id=peer(q)
+ return customer()?face(id,size):face(id,size,q.customerPhoto||null)
+}
 function facePhoto(id){
  return me?.role==='CUSTOMER'&&id===me.id?me.portrait:members[id]?.photo
 }
-function face(id,size=''){
- const m=members[id],src=facePhoto(id)
- return `<span class="pf liveAvatar ${size}" role="img" aria-label="${people[id]||'Member'}">${src?'<img class="liveImage" alt="" src="'+esc(src)+'">':esc((m?.name||'M').charAt(0).toUpperCase())}</span>`
+function face(id,size='',src=facePhoto(id)){
+ const initial=esc((members[id]?.name||'M').trim().charAt(0).toUpperCase())
+ return `<span class="pf liveAvatar ${size}" role="img" aria-label="${people[id]||'Member'}">${src?'<img class="liveImage" alt="" data-initial="'+initial+'" src="'+esc(src)+'">':initial}</span>`
 }
+document.addEventListener('error',event=>{
+ const img=event.target
+ if(img instanceof HTMLImageElement&&img.matches('.liveAvatar > img[data-initial]'))img.replaceWith(img.dataset.initial)
+},true)
 function photoHtml(j){
  return `<div class="photo ${j.image?'customScrap':'blank'}" aria-label="${esc(j.car)}">${j.image?imgTag(j.image):ic('car')+'No vehicle photo'}</div>`
 }
