@@ -1,3 +1,4 @@
+import {reviewRequestAllowed,sharedReviewAccount} from '@/lib/mobile-qa-policy'
 import {NextResponse} from 'next/server';
 import bcrypt from 'bcryptjs';
 import {z} from 'zod';
@@ -13,6 +14,7 @@ const login = z.object({
 });
 
 export async function POST(request: Request) {
+  if (!reviewRequestAllowed(request.headers)) return Response.json({error:'Demo unavailable.'},{status:403})
   try {
     const ipLimit = await checkMobileIpLimit(request);
     if (!ipLimit.allowed) return rateLimitResponse(ipLimit.retryAfterSeconds);
@@ -23,7 +25,7 @@ export async function POST(request: Request) {
     if (!accountLimit.allowed) return rateLimitResponse(accountLimit.retryAfterSeconds);
 
     const user = await prisma.user.findUnique({where:{email:data.email}});
-    if (!user || !(await bcrypt.compare(data.password, user.passwordHash))) {
+    if (!user || !sharedReviewAccount(user.id) || !(await bcrypt.compare(data.password, user.passwordHash))) {
       return NextResponse.json({error:'Invalid email or password'}, {status:401});
     }
     if (user.accountStatus !== 'ACTIVE') {

@@ -1,9 +1,10 @@
+import {sharedReviewAccount} from './mobile-qa-policy'
 import { cookies } from 'next/headers'
 import { createHash, randomBytes } from 'crypto'
 import { prisma } from './prisma'
 import { storeSession } from './session-store'
 
-const COOKIE='drivedrop_session'
+const COOKIE='mam_market_demo'
 const SESSION_MS=1000*60*60*24*14
 const hash=(v:string)=>createHash('sha256').update(v).digest('hex')
 
@@ -28,7 +29,7 @@ export async function currentUser(){
   const s=await prisma.session.findUnique({where:{tokenHash},include:{user:true}})
   // This helper also runs in Server Components, where cookies cannot be changed.
   // Expired records are cleaned up by createSession; logout clears its own cookie.
-  if(!s||s.expiresAt<=new Date()||s.user?.accountStatus!=='ACTIVE')return null
+  if(!s||!sharedReviewAccount(s.userId)||s.expiresAt<=new Date()||s.user?.accountStatus!=='ACTIVE')return null
   return s.user
 }
 

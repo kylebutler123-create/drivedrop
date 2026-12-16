@@ -1,6 +1,11 @@
+import {MOBILE_QA_ORIGIN,reviewRequestAllowed} from './src/lib/mobile-qa-policy'
 import { NextRequest, NextResponse } from 'next/server'
 
-const MUTATING=new Set(['POST','PUT','PATCH','DELETE'])
+const pages=new Set(['/','/app','/market','/login','/account','/advertise','/register','/signup','/customer',
+  '/customer/requests','/transporter','/transporter/quotes','/messages','/get-quotes','/scrap','/scrap-my-car',
+  '/non-running-car-transport','/for-customers','/for-transporters','/help','/how-it-works','/about','/privacy',
+  '/terms','/contact','/delete-account','/forgot-password','/reset-password'])
+const writes=new Set(['/api/auth/login','/api/auth/logout','/api/market'])
 const CSP=[
   "default-src 'self'",
   "base-uri 'self'",
@@ -19,11 +24,15 @@ const CSP=[
 ].join('; ')
 
 export function middleware(req:NextRequest){
-  if(req.nextUrl.pathname.startsWith('/api/') && MUTATING.has(req.method)){
-    const origin=req.headers.get('origin')
-    if(origin && origin!==req.nextUrl.origin) return NextResponse.json({error:'Cross-site request blocked'},{status:403})
-  }
-  const res=NextResponse.next()
+  const {pathname,origin}=req.nextUrl
+  const configured=reviewRequestAllowed(req.headers)&&origin===MOBILE_QA_ORIGIN
+  const allowed=req.method==='POST' ? writes.has(pathname)&&req.headers.get('origin')===MOBILE_QA_ORIGIN :
+    (req.method==='GET'||req.method==='HEAD') && (pages.has(pathname)||pathname==='/api/market'||
+    pathname==='/favicon.ico'||/^\/market\/[a-zA-Z0-9_-]+\.(css|js|svg|png|jpg|webp|woff2?|ttf)$/.test(pathname))
+  const res=configured&&allowed&&!req.headers.has('next-action') ? NextResponse.next() :
+    NextResponse.json({error:'Unavailable in this test environment.'},{status:configured?403:503})
+  res.headers.set('Cache-Control','private, no-store')
+  res.headers.set('X-Robots-Tag','noindex, nofollow')
   res.headers.set('Content-Security-Policy',CSP)
   res.headers.set('X-Content-Type-Options','nosniff')
   res.headers.set('Referrer-Policy','strict-origin-when-cross-origin')
@@ -32,4 +41,4 @@ export function middleware(req:NextRequest){
   if(process.env.NODE_ENV==='production') res.headers.set('Strict-Transport-Security','max-age=31536000; includeSubDomains')
   return res
 }
-export const config={matcher:['/((?!_next/static|_next/image|favicon.ico).*)']}
+export const config={matcher:['/:path*']}
