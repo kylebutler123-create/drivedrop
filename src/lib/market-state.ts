@@ -40,7 +40,7 @@ export async function snapshot(u:User|null){
  ])
  const ids=new Set([uid,...blocks.filter(b=>b.blockerId===uid).map(b=>b.blockedId)])
  const quotes=[]
- const voiceCustomers=new Map<string,string>()
+ const replyCustomers=new Map<string,string>()
  const listings=[]
  for(const j of jobs){
   const extra:any=j.marketDetails||{}
@@ -60,8 +60,8 @@ export async function snapshot(u:User|null){
    image:media(extra.imageId),pic:'blank',route:'unknown',created:j.createdAt.getTime(),hiddenByAdmin:j.marketHidden,withdrawn:!['OPEN','QUOTED'].includes(j.status)})
   for(const q of related){
    ids.add(q.transporterId)
-   if(u.role==='TRANSPORTER'&&q.transporterId===uid&&!barred&&q.thread.some(m=>m.sender===j.customerId&&m.audioId)){
-    voiceCustomers.set(q.id,j.customerId)
+   if(u.role==='TRANSPORTER'&&q.transporterId===uid&&!barred&&q.thread.some(m=>m.sender===j.customerId)){
+    replyCustomers.set(q.id,j.customerId)
    }
    const revision=q.marketRevision||q.createdAt
    const last=q.thread.at(-1)?.createdAt||revision
@@ -81,16 +81,16 @@ export async function snapshot(u:User|null){
    phone:true,businessName:true,companyNumber:true,businessAddress:true,yearsOperating:true,website:true,profileImagePath:true,truckPhotoPath:true
   }}):null
  ])
- // A customer portrait is only returned alongside a voice note in this transporter's thread.
+ // Share the current portrait only after the customer replies to this transporter's quote.
  // Do not publish the portrait on the shared member or listing objects.
  const portraits=new Map<string,string>()
- if(voiceCustomers.size)for(const m of members){
+ if(replyCustomers.size)for(const m of members){
   const id=(m.marketProfile as {portraitId?:unknown}|null)?.portraitId
   if(m.role==='CUSTOMER'&&typeof id==='string'&&id)portraits.set(m.id,id)
  }
- const conversations=voiceCustomers.size?quotes.map(q=>{
-  const author=voiceCustomers.get(q.id),photo=author&&portraits.get(author)
-  return photo?{...q,customerVoicePhoto:media(photo)+'&voiceQuote='+encodeURIComponent(q.id)}:q
+ const conversations=replyCustomers.size?quotes.map(q=>{
+  const author=replyCustomers.get(q.id),photo=author&&portraits.get(author)
+  return photo?{...q,customerPhoto:media(photo)+'&chatQuote='+encodeURIComponent(q.id)}:q
  }):quotes
  const p:any=u.marketProfile||{}
  const business=u.role==='TRANSPORTER'?{
@@ -114,14 +114,14 @@ export async function snapshot(u:User|null){
   audit:audit.map(a=>({what:a.action+' · '+a.target+' — '+a.reason,when:dateKey(a.createdAt)}))}
 }
 
-export async function getFile(u:User,id:string,range:string|null=null,voiceQuote:string|null=null){
+export async function getFile(u:User,id:string,range:string|null=null,chatQuote:string|null=null){
  const missing=()=>new Response(null,{status:404})
  const file=await prisma.marketMedia.findUnique({where:{id},select:{kind:true,author:true}})
  if(!file)return missing()
  let permitted=file.author===u.id
- if(!permitted&&file.kind==='portrait'&&voiceQuote&&u.role==='TRANSPORTER'){
+ if(!permitted&&file.kind==='portrait'&&chatQuote&&u.role==='TRANSPORTER'){
   permitted=!!await prisma.quote.findFirst({where:{
-   id:voiceQuote,transporterId:u.id,thread:{some:{sender:file.author,audioId:{not:null}}},
+   id:chatQuote,transporterId:u.id,thread:{some:{sender:file.author}},
    job:{customerId:file.author,customer:{
     role:'CUSTOMER',accountStatus:'ACTIVE',marketProfile:{path:['portraitId'],equals:id},
     messageBlocks:{none:{blockedId:u.id}},blockedBy:{none:{blockerId:u.id}}
