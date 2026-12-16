@@ -76,12 +76,12 @@ export function publicIntro(path:PublicPage){
  const [title,lead,body]=topics[path as keyof typeof topics]
  return `<article class="panel publicIntro"><h1>${escapeText(title)}</h1><p>${escapeText(lead)}</p><p>${escapeText(body)}</p><nav aria-label="Explore MoveAMotor">${links(path)}</nav></article>`
 }
-export function publicHead(path:PublicPage|null){
+export function publicHead(path:PublicPage|null,role?:string){
  const page=path?publicPages[path]:{title:'MoveAMotor | Your account',description:'Manage your UK transport quotes and scrap offers.'}
  const title=escapeText(page.title),desc=escapeText(page.description),url=path?SITE_URL+(path==='/'?'':path):''
  return `<title>${title}</title><meta name="description" content="${desc}">
  <meta name="robots" content="${path&&isProductionSite()?'index,follow,max-image-preview:large':'noindex,nofollow'}">
- ${isProductionSite()?'<script defer src="/market/usage.js?v=1215stats1"></script><script defer src="/market/ad-measurement.js?v=1215stats1"></script>':''}
+ ${isProductionSite()&&role!=='ADMIN'?'<script defer src="/market/usage.js?v=1215stats1"></script><script defer src="/market/ad-measurement.js?v=1215ga1"></script>':''}
  <meta name="google-site-verification" content="${siteMetadata.verification?.google}">
  ${url?'<link rel="canonical" href="'+url+'"><meta property="og:url" content="'+url+'">':''}
  <meta property="og:title" content="${title}"><meta property="og:description" content="${desc}">
@@ -102,7 +102,7 @@ export function servicePage(path:PublicPage,role?:string){
  const cta=`<a class="action" href="${target}">${action}<svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a>`
  const other=scrap?'<a href="/non-running-car-transport">Need a non-runner moved instead?</a>':guide.key==='quote'?'<a href="/non-running-car-transport">Moving a non-runner?</a>':'<a href="/scrap-my-car">Sell your car for scrap</a>'
  return `<!doctype html><html lang="en-GB"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
- ${publicHead(path)}<meta name="theme-color" content="#091f43"><meta name="referrer" content="strict-origin-when-cross-origin">
+ ${publicHead(path,role)}<meta name="theme-color" content="#091f43"><meta name="referrer" content="strict-origin-when-cross-origin">
  <link rel="icon" href="/market/pin.svg" type="image/svg+xml"><link rel="stylesheet" href="/market/guides.css?v=1215a">
  </head><body><header><div class="wrap"><a class="brand" href="/"><img src="/market/logo.svg" alt="MoveAMotor home" width="190" height="40"></a>
  <nav aria-label="Main"><a href="/how-it-works">How it works</a><a href="/for-customers">For customers</a><a href="/for-transporters">For transporters</a><a href="/help">Help</a></nav>

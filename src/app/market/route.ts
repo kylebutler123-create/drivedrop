@@ -37,7 +37,7 @@ export async function GET(request:Request){
  const html=`<!doctype html><html lang="en-GB"><head>
  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
  <meta name="theme-color" content="#091f43"><meta name="referrer" content="strict-origin-when-cross-origin">
- ${publicHead(page)}
+ ${publicHead(page,state?.role)}
  <link rel="icon" type="image/png" sizes="64x64" href="/market/pin.png?v=1214c"><link rel="icon" type="image/svg+xml" sizes="any" href="/market/pin.svg?v=1214c"><link rel="apple-touch-icon" href="/mobile-app/icon-192.png">
  <link rel="preload" as="font" type="font/woff" href="/market/regular.woff" crossorigin>
  <link rel="preload" as="font" type="font/woff" href="/market/bold.woff" crossorigin>
@@ -52,7 +52,7 @@ export async function GET(request:Request){
  <link rel="stylesheet" href="/market/advertising.css?v=1215placements1">
  <script defer src="/market/advertising.js?v=1215stats1"></script>
  <style>html.opening #stage{visibility:hidden}html.opening body{background:#f5f7fb}</style><script>document.documentElement.classList.add("opening")</script>
- <script defer blocking="render" src="/market/market.js?v=1215stats1" onerror="document.documentElement.classList.remove('opening');document.addEventListener('DOMContentLoaded',function(){if(!document.querySelector('.publicIntro'))document.getElementById('main').textContent='Unable to open MoveAMotor. Please refresh the page.'})"></script>
+ <script defer blocking="render" src="/market/market.js?v=1215ga1" onerror="document.documentElement.classList.remove('opening');document.addEventListener('DOMContentLoaded',function(){if(!document.querySelector('.publicIntro'))document.getElementById('main').textContent='Unable to open MoveAMotor. Please refresh the page.'})"></script>
  </head><body>
 <div id="stage"><div id="site"><aside id="aside26"></aside><header id="heading"></header><div id="scroll"><main id="main">${page?publicIntro(page):'<noscript>'+panel+'</noscript>'}</main></div><nav id="foot" aria-label="Mobile navigation"></nav><div id="overlay" hidden><div id="dialog" role="dialog" aria-modal="true" aria-labelledby="dtitle"></div></div><div id="toast" role="status" hidden></div></div></div>
 <script type="application/json" id="publicInfo">${publicInfo}</script>
