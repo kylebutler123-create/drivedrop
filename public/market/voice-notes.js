@@ -390,7 +390,7 @@
    else photo.addEventListener('error',()=>photo.remove(),{once:true})
   }
   const clips=[...log.querySelectorAll('.chatbubble audio')]
-  // Load durations as older notes scroll into view, without fetching the entire thread.
+  // Chats open at the bottom, while My quotes lists the newest cards first.
   const nearby=window.IntersectionObserver&&new IntersectionObserver(entries=>{
    for(const entry of entries)if(entry.isIntersecting){
     const audio=entry.target.querySelector('audio')
@@ -399,7 +399,7 @@
    }
   },{root:log,rootMargin:'200px 0px'})
   const players=clips.map((audio,i)=>{
-   const preload=!nearby||i>=clips.length-4
+   const preload=!nearby||(log.id==='log'?i>=clips.length-4:i<2)
    if(!preload)nearby.observe(audio.closest('.cvRow'))
    return mountPlayer(audio,preload,options)
   })
