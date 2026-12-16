@@ -22,6 +22,7 @@ const empty=(title,p,a,label)=>`<div class="panel empty">${ic('doc')}<h3>${title
 function stopAudio(){document.querySelectorAll("audio").forEach(a=>a.pause())}
 
 function modal(title,content,isChat=false){
+closeMobileMenu(true)
 chatVoice?.interrupt()
 bidNote?.dispose()
 stopAudio();if(el('overlay').hidden)oldFocus=document.activeElement;
@@ -305,7 +306,46 @@ let vehicleOpen56=false;
 function combined56(){
  return z.area==='app'&&customer()&&['home','post'].includes(mode)&&el('site').clientWidth<=760;
 }
-function dashboardQuote56(v,vehicleFields){
+// Keep the journey controls mounted in both states. Only the additional fields fold.
+function mobileQuoteFields(v){
+ const labels={'Open transport':'Open','Enclosed transport':'Enclosed','Motorhome / campers':'Motorhome/camper','Caravan / trailers':'Caravan / trailer'}
+ function tile(key,value,graphic){
+  const multi=key==='method',reason=why31(v,key,value)
+  const checked=multi?methodNames31(v).includes(value):v.type===value
+  const label=esc(labels[value]||value).replace('Motorhome/','Motorhome/<wbr>')
+  return `<label class="tile pick31"${reason?' title="'+esc(reason)+'"':''}>
+   <input type="${multi?'checkbox':'radio'}" name="${key}" value="${esc(value)}" aria-label="${esc(value)}"
+     ${checked?'checked':''} ${reason?'disabled':''} ${multi?'':'required'}>
+   <span>${graphic}<b>${label}</b>${multi?'<i>'+ic('checkPlain')+'</i>':''}</span></label>`
+ }
+ const field=(key,title,hint,required=true)=>`<label class="box">${title}<input name="${key}" value="${esc(v[key])}" placeholder="${hint}" autocomplete="off" ${required?'required maxlength="45"':'maxlength="12"'}></label>`
+ return `<div class="mobileQuote">
+  <fieldset class="methods method31" tabindex="-1" aria-describedby="guide31">
+   <legend>Transport type <em>Choose one or more</em></legend>
+   <div class="grid">${methods31.map(m=>tile('method',m.name,methodMarks31[m.code])).join('')}</div>
+  </fieldset>
+  <div id="guide31" role="status" aria-live="polite" aria-atomic="true">${guide31(v)}</div>
+  <div class="sechead"><i>${ic('car')}</i><h2 tabindex="-1" id="vtitle56">Vehicle details</h2>
+   <button data-a="fold56" class="fold" type="button" aria-controls="vehicle56" aria-expanded="true" aria-label="Collapse vehicle details">${ic('up')}</button>
+  </div>
+  <div class="grid details">
+   ${field('make','Make','e.g. BMW')}${field('model','Model','e.g. 3 Series')}
+   <label class="box">Condition<span class="runwrap"><select name="run" required>${options(runs31,v.run)}</select>${ic('down')}</span></label>
+   ${field('reg','Registration <em>(optional)</em>','e.g. AB12 CDE',false)}
+  </div>
+  <fieldset class="kinds"><legend>Vehicle type</legend>
+   <div class="grid">${vehicleTypes.map((type,i)=>tile('type',type,vehicles31[i])).join('')}</div>
+  </fieldset>
+  <div class="upload"><span class="vehicleThumb">${photo?'<img src="'+esc(photo)+'" alt="Vehicle preview">':ic('camera')}</span>
+   <div><strong>Vehicle photo</strong><small>${photo?'Photo added':'Optional'}</small></div>
+   ${btn('photo',photo?'Remove':ic('uploadVehicle')+'<span>Add photo</span>','add')}
+  </div>
+  <label class="box">Collection notes <em>(optional)</em><textarea name="notes" maxlength="450" placeholder="Access, vehicle condition or anything else that might help">${esc(v.notes)}</textarea></label>
+  <button class="submit lg" type="submit">Request quotes ${ic('arrow')}</button>
+  <div class="expiry">${ic('clock')}<span id="until"></span></div>
+ </div>`
+}
+function dashboardQuote56(v){
  const address=(key,label,marker)=>`<label class="leg56 ${marker}"><span class="dot56"></span><span class="value56"><small>${label}</small><input aria-label="${label}" autocomplete="off" name="${key}" placeholder="Town, address or postcode" value="${esc(v[key])}" required pattern=".*\\S.*" maxlength="45" enterkeyhint="next" aria-controls="vehicle56"></span></label>`;
  const open=vehicleOpen56,advert=banner("dashboard");
  return `<div class="together56">
@@ -321,10 +361,7 @@ function dashboardQuote56(v,vehicleFields){
  <button type="button" class="btn primary full next56" data-a="expand56" aria-controls="vehicle56" aria-expanded="${open}" ${open?'hidden':''}>Request quotes ${ic('arrow')}</button>
  </section>
  <section id="vehicle56" aria-labelledby="vtitle56" ${open?'':'hidden'}>
- <div class="vhead56"><span>${ic('car')}</span><h2 tabindex="-1" id="vtitle56">Vehicle details</h2><button data-a="fold56" type="button" aria-controls="vehicle56" aria-expanded="true" aria-label="Collapse vehicle details">${ic('up')}</button></div>
- ${vehicleFields}
- <small id="until"></small>
- <button class="btn primary full lg mt" type="submit">Request quotes ${ic('arrow')}</button>
+ ${mobileQuoteFields(v)}
  </section>
  </form></div>
  ${activity56()}
@@ -346,7 +383,7 @@ function expand56(open,source='button'){
   el('scroll').scrollTo({top:0,behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'instant':'smooth'});
   return
  }
- if(source==='button')el('vtitle56').focus({preventScroll:true});
+ if(source==='button')el('vehicle56').querySelector('fieldset')?.focus({preventScroll:true});
  if(source==='date-focus')return;
  if(!wasOpen||source==='calendar'||source==='button'){
   if(source==='calendar')alignJourney57(true);
@@ -374,10 +411,11 @@ const inp=(k,n,cl='')=>`<label class="${cl}">${n}<span class="fieldline">${k==='
 if(!vehicleTypes.includes(v.type))v.type='Car';
 if(!runs31.includes(v.run))v.run=runs31[0];
 if(cd?.enabled())return cd.form(v,false);
+if(combined)return dashboardQuote56(v);
 const step=(i,icn,t,d)=>`<div class="step"><span>${i}</span>${ic(icn)}<div><h2>${t}</h2><p>${d}</p></div></div>`;
 const vehicleFields=`<div class="two">${fields31(v)}${inp('make','Make')}${inp('model','Model')}<label class="wide">Registration (optional)<input name="reg" maxlength="12" value="${esc(v.reg)}" placeholder="e.g. AB12 CDE"></label>
 <div class="spread wide photochoice">${photo?photoHtml({image:photo,car:'Vehicle'}):''}<div class="grow"><b>Vehicle photo</b><br><small>${photo?'Photo added':'Optional'}</small></div>${btn('photo',photo?'Remove':'Add photo','btn slim')}</div><label class="wide">Additional details<textarea name="notes" maxlength="450">${esc(v.notes)}</textarea></label></div>`;
-if(combined)return dashboardQuote56(v,vehicleFields);
+
 return `<div class="reqtop"><h1>Get a quote</h1><p>Tell us what needs moving and receive quotes from independent transporters.</p></div>
 <div class="post"><form class="panel" id="post">
 <section>${step(1,'pin','<span class="desktop">Collection & delivery</span><span class="mobile">Journey details</span>','Where is your vehicle going?')}
@@ -416,6 +454,7 @@ const unusedPeriodSummary=j=>j.date&&j.end&&j.end>=j.date?note(windowText(j),'Yo
 
 Object.assign(paths,{
  recycle:'M7.7 6.4 10.2 2a2 2 0 0 1 3.5 0l3.1 5.4m-4.1-1 4.3 1.3 1.1-4.3M19 11l2.7 4.6a2 2 0 0 1-1.8 3h-6.1m2.9-3-3 3 3 3M9.6 18.6H4a2 2 0 0 1-1.7-3L5.4 10m1 4-1-4.1-4.2 1.2',
+ uploadVehicle:'M12 16V3m-5 5 5-5 5 5M4 14v5a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-5',
  checkPlain:'m5 12 4 4L19 6',
  shieldTick:'M12 2 3 6v5.2C3 16 7 20 12 22c5-2 9-6 9-10.8V6ZM8 11.5l2.8 2.8 5.3-5.3',
  backArrow:'M19 12H4m6-6-6 6 6 6',enter:'M14 12H2m7-5 5 5-5 5M14 4h5q2 0 2 2v12q0 2-2 2h-5',
@@ -823,6 +862,65 @@ const scrapPrice=q=>customer()?'You receive':'You pay';
 const scrapChat=(q,j)=>`<div class="explain offerNotice">${ic('recycle')}<span><b>${scrapPrice(q)} ${money(q.price)}</b> · No collection fee. Agree a lawful payment method and collection directly.</span></div>`;
 
 paths.home32='M3.1 10.35 10.5 3.7Q12 2.32 13.5 3.7L20.9 10.35Q21.65 11 21.65 12V19Q21.65 21.15 19.5 21.15H15.35V15.05Q15.35 14 14.3 14H9.7Q8.65 14 8.65 15.05V21.15H4.5Q2.35 21.15 2.35 19V12Q2.35 11 3.1 10.35Z';
+// The mobile header uses the same inbox permissions and photo picker as the account pages.
+function notificationRow(q){
+ const job=jobOf(q),last=historyFor(q).at(-1)
+ const label=paused(q)?'Messaging unavailable':!connection(q)?
+  (job.scrap?'Scrap offer':q.revised?'Updated quote':'New quote'):
+  last?.voice?'Voice note':last?.picture?'Photo':'New message'
+ return btn('open:'+q.id,conversationFace(q)+
+  `<span class="updateinfo"><strong>${people[peer(q)]}</strong><small>${label} · ${esc(job.car)}</small></span>
+   <span class="meta">${latest(q)}<b>${money(q.price)}</b></span>`,'update')
+}
+function mobileMenuContent(profile){
+ const close=icon('closeHeader','close',profile?'Close account menu':'Close notifications','dismiss')
+ if(profile){
+  const item=(action,symbol,label)=>btn(action,ic(symbol)+'<span>'+label+'</span>'+ic('right'),'menuAction')
+  return `<div class="person">${accountPicture()}<div><strong>${people[user]}</strong><small>${roleName()} account</small></div>${close}</div>
+   ${item('account','user','Manage account')}
+   ${item('supportD','help','Help & support')}
+   ${btn('profilepane:signout',ic('exit')+'<span>Sign out</span>','menuAction signOut')}`
+ }
+ const entries=inbox().filter(q=>q.unread===user)
+ return `<div class="poptitle"><h2>Notifications</h2>${entries.length?'<span>'+entries.length+' new</span>':''}${close}</div>
+  <div class="updates">${entries.length?entries.map(notificationRow).join(''):'<p>You’re up to date.</p>'}</div>
+  ${btn('inbox','View all messages'+ic('arrow'),'viewall')}`
+}
+function closeMobileMenu(restore=false){
+ const menu=el('mobileHeaderMenu')
+ if(!menu)return
+ const trigger=el('heading').querySelector('[aria-controls="mobileHeaderMenu"]')
+ menu.remove()
+ el('menuShade')?.remove()
+ if(el('overlay').hidden){el('foot').inert=false;el('scroll').inert=false}
+ if(trigger){
+  trigger.setAttribute('aria-expanded','false')
+  trigger.removeAttribute('aria-controls')
+  if(restore)trigger.focus({preventScroll:true})
+ }
+}
+function toggleMobileMenu(trigger){
+ const active=trigger.getAttribute('aria-expanded')==='true'
+ closeMobileMenu()
+ if(active)return
+ const profile=trigger.classList.contains('start')
+ trigger.setAttribute('aria-expanded','true')
+ trigger.setAttribute('aria-controls','mobileHeaderMenu')
+ el('site').insertAdjacentHTML('beforeend',`<div id="menuShade" data-a="closeHeader" aria-hidden="true"></div>
+  <section id="mobileHeaderMenu" class="${profile?'profileMenu':'notificationsMenu'}" aria-label="${profile?'Account menu':'Notifications'}">
+   ${mobileMenuContent(profile)}
+  </section>`)
+ el('foot').inert=true;el('scroll').inert=true
+ el('mobileHeaderMenu').querySelector('.dismiss').focus({preventScroll:true})
+}
+function syncMobileHeader(){
+ const mobile=el('site').clientWidth<=760
+ if(!mobile)closeMobileMenu()
+ for(const button of el('heading').querySelectorAll('.alertBell,.start[data-a=account]')){
+  if(!mobile)button.removeAttribute('aria-expanded')
+  else if(!button.hasAttribute('aria-expanded'))button.setAttribute('aria-expanded','false')
+ }
+}
 function nav(){if(inSignup())return guestHeader();
 const c=customer(),u=unread(),tabs=c?[['home','Dashboard','home'],['mine','Requests','doc'],['inbox','Messages','chat'],['account','Account','user']]:[['jobs','Jobs','search'],['quotes','Quotes','doc'],['inbox','Messages','chat'],['account','Account','user']];
 const scrapTab=['scrap','Scrap','recycle'];
@@ -849,7 +947,7 @@ const symbol=bottom?ic(i):'';
 return `<button type="button" data-a="${k}"${active?' class="on" aria-current="page"':''}>${symbol}${t}${count?`<span class="${bottom?'badge':'numbertag'}">${count}</span>`:''}</button>`
 }
 el('heading').innerHTML=icon(c?'home':'jobs','','MoveAMotor home','brand')+`<nav class="links" aria-label="${c?'Customer':'Transporter'} navigation">${tabs.map(x=>link(x)).join('')}</nav><div class="flex"><button class="alertBell" type="button" aria-label="Notifications" data-a="alerts">${ic('bell')}${u?'<span>'+u+'</span>':''}</button>${btn('account',face(user,'smallpf')+`<span class="profileName"><b>${people[user]}</b><br><small>${roleName()}</small></span>`,'start')}</div>`;
-if(c){
+if(c||el('site').clientWidth<=760){
  const accountButton=el('heading').querySelector('button.start[data-a=account]');
  accountButton.setAttribute('aria-label','Open your account');
  accountButton.title='Your account';
@@ -858,6 +956,7 @@ if(c){
 el('foot').innerHTML=mobileTabs.map(x=>link(x,true)).join('');
 if(desktop?.enabled())el('heading').innerHTML=desktop.top();
 if(cd?.enabled())el('heading').innerHTML=cd.top();
+else if(!desktop?.enabled())syncMobileHeader();
 }
 function hero(){
 let c=customer();return `<section class="hero ${c?'customer':''}"><div><div class="eyebrow">${c?'Customer account':'Transporter account'}</div><h1>${c?'Welcome back, '+firstName()+'.':'Your delivery workspace'}</h1><p>${c?'Get quotes for your vehicle transport. Compare prices and reply in Messages.':'It’s free to quote on jobs. When a customer replies, arrange collection and delivery in Messages.'}</p>${c?btn('post','Get quotes'+ic('arrow'),'btn primary'):btn('quotes','My quotes','btn glass','doc')+' '+btn('inbox','Messages','btn glass','chat')}</div></section>`
@@ -1588,6 +1687,7 @@ mode=k;focusId=which;thread=open;filterOpen=false;query='';folder='all';jobFilte
 
 let chatVoice
 function render(keep=false,preserveDialog=false){ queueMicrotask(afterRender);
+closeMobileMenu()
 chatVoice?.dispose();chatVoice=null
 if(z.area!=='app')return paint26(keep);
 el('aside26').innerHTML='';
@@ -1604,7 +1704,9 @@ if(el('post'))updateWindow();
 function updateWindow(){
 const f=el('post'),v=formdata(f);
 if(cd?.enabled())cd.summary(f,v);else if(!f.dataset.scrap)update31(f);
-el('windowval').textContent=windowText(v);el('until').textContent=(f.dataset.scrap?'Your listing':'Your request')+' stays live through '+day(v.end)+'.';
+el('windowval').textContent=windowText(v);
+if(f.dataset.combined)el('until').innerHTML='Your request stays live through <b>'+esc(day(v.end))+'</b>.';
+else el('until').textContent=(f.dataset.scrap?'Your listing':'Your request')+' stays live through '+day(v.end)+'.';
 }
 function openWindow(){
 const f=formdata(el('post'));
@@ -1641,6 +1743,16 @@ const f=el('post');f.elements.date.value=calStart;f.elements.end.value=calEnd;up
 }
 
 function handle(a,b){
+if(b?.matches('#heading .alertBell,#heading .start[data-a=account]')&&z.area==='app'&&me&&el('site').clientWidth<=760)return toggleMobileMenu(b)
+if(el('mobileHeaderMenu')){
+ const fromMenu=b?.closest('#mobileHeaderMenu')
+ closeMobileMenu(!!fromMenu||a==='closeHeader')
+ if(a==='closeHeader')return
+ if(fromMenu){
+  remember()
+  if(a.startsWith('open:')){folder='all';jobFilter=0;query=''}
+ }
+}
 if(a.startsWith('enquire:')&&web26()&&z.page==='advertise')return advertising?.enquire(a.split(':')[1])
 if(a.startsWith('editPlacement:')&&admin26())return advertising?.edit(a.split(':')[1])
 if(a.startsWith('cd:'))return cd?.click(a.slice(3));
@@ -1738,6 +1850,7 @@ return jump(k)
 document.addEventListener('click',e=>{
 const b=e.target.closest('[data-a]');if(b){e.preventDefault();handle(b.dataset.a,b)}
 else if(e.target===el('overlay'))closeModal()
+else if(el('mobileHeaderMenu')&&!e.target.closest('#mobileHeaderMenu'))closeMobileMenu(true)
 });
 document.addEventListener('input',e=>{
 const t=e.target;
@@ -1761,7 +1874,7 @@ document.addEventListener('change',e=>{
 const t=e.target;
 choose31(t);
 if(cd?.enabled()&&t.form?.id==='post'){cd.summary(t.form,formdata(t.form));remember();return}
-if(t.form?.id==='post'&&!t.form.dataset.scrap&&t.matches('.pick31 input')){
+if(t.form?.id==='post'&&!t.form.dataset.scrap&&t.matches('.pick31 input, .mobileQuote select[name=run]')){
 
  update31(t.form);remember();return
 }
@@ -1792,6 +1905,7 @@ render(true)
 
 });
 document.addEventListener('keydown',e=>{
+if(el('mobileHeaderMenu')&&e.key==='Escape'){e.preventDefault();closeMobileMenu(true);return}
 if(e.target.closest('.routeDialog'))return
 if(e.key==='Enter'&&!e.isComposing&&e.target.closest('#journey56 input')){
  e.preventDefault();if(e.target.name==='from')el('post').elements.to.focus();else el('post').querySelector('.dates56').focus();
@@ -2364,7 +2478,11 @@ function positionVehicles31(){
  const shift=panel.getBoundingClientRect().top-scroll.getBoundingClientRect().top;
  scroll.scrollTop+=shift-(el('site').clientWidth>760?22:10);
 }
-new ResizeObserver(syncDashboard56).observe(el('site'));
+new ResizeObserver(()=>{
+ if(z.area==='app'&&me&&!desktop?.enabled()&&!cd?.enabled())syncMobileHeader()
+ else closeMobileMenu()
+ syncDashboard56()
+}).observe(el('site'));
 
 
 

@@ -465,7 +465,7 @@ async function ui(roles){
    // Session cookies are revoked on sign-out. Use a fresh login for each phone.
    const active=phone&&['c','t'].includes(role)?await auth(role==='c'?'customer':'transporter'):account
    if(active)await page.context().addCookies([{name:active.cookie.split('=')[0],value:active.cookie.split('=')[1],url:base}])
-   const click=k=>page.locator('[data-a="'+k+'"]:visible').first().click()
+   const click=k=>page.locator((phone&&k==='account'?'#foot ':'')+'[data-a="'+k+'"]:visible').first().click()
    let step='opening'
    try{
     await page.goto(base)
@@ -493,7 +493,19 @@ async function ui(roles){
      assert.equal(await page.locator('#heading .links [data-a=scrap] svg,#heading .links [data-a=post] svg').count(),0)
      assert.equal(await page.locator('#foot [data-a=scrap] svg').count(),1)
      assert.equal(await page.locator('#foot button:has(svg)').count(),5)
-     if(width<=760)assert(await page.locator('#foot [data-a=scrap] svg').isVisible())
+     if(width<=760){
+      assert(await page.locator('#foot [data-a=scrap] svg').isVisible())
+      await page.locator('#heading .alertBell').click()
+      await page.locator('#mobileHeaderMenu .viewall').waitFor()
+      await page.locator('#heading .start').click()
+      const menu=page.locator('#mobileHeaderMenu.profileMenu')
+      assert.equal(await menu.locator('.menuAction').count(),3)
+      assert.deepEqual(await menu.locator('.menuAction').allTextContents(),['Manage account','Help & support','Sign out'])
+      await menu.locator('.displayPhoto').click()
+      await page.locator('#mobilePortrait').waitFor()
+      await click('close')
+      assert.equal(await menu.count(),0)
+     }
     }
     const nav=async k=>{step=k;await click(k);await inspect(k)}
     if(role==='guest'){
@@ -731,11 +743,9 @@ async function ui(roles){
      assert.deepEqual(await selected(),['Any transport'])
      await choose('Driven')
      assert.deepEqual(await selected(),['Driven'])
-     if(phone)await form.locator('.run31 .pick31').last().click()
-     else await form.locator('[name=run]').selectOption('Non-running')
+     await form.locator('[name=run]').selectOption('Non-running')
      assert.deepEqual(await selected(),['Open transport'])
-     if(phone)await form.locator('.run31 .pick31').first().click()
-     else await form.locator('[name=run]').selectOption('Runs & drives')
+     await form.locator('[name=run]').selectOption('Runs & drives')
      await choose('Open transport')
      assert(await form.locator('button.lg').isDisabled())
      await choose('Open transport')
