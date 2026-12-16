@@ -99,3 +99,38 @@
 #reply .cvPreview .cvPlayer button{width:40px;height:40px}
 #reply .cvPreview .cvTrack i{background:#123661}
 #reply .cvPreview .cvTrack i.played{background:#ff6814}
+
+/* The mobile quote field keeps its existing height and mic position in both modes. */
+#bid .vnAction{touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+#bid .vnAction svg{pointer-events:none}
+#bid .vnField{position:relative}
+#bid .vnField[data-mode="hold"] .vnInput{position:absolute;inset:auto 0 0;height:74px;z-index:1;pointer-events:none}
+#bid .vnField[data-mode="hold"] textarea{visibility:hidden}
+#bid .vnField[data-mode="hold"] .vnMic{pointer-events:auto}
+#bid .vnField[data-mode="hold"] .vnBar.live{padding-right:65px;gap:9px}
+#bid .vnSlide{display:inline-flex;align-items:center;white-space:nowrap;gap:3px;font-size:12px;color:#9d3744;font-weight:600}
+#bid .vnSlide svg{width:13px;height:13px}
+#bid button.primary:disabled{opacity:.56}
+#site #dialog #bid .vnField .vnAction:not(.vnRemove) svg{color:#fff}
+#bid .vnField[data-mode="hold"] .vnWave i:nth-child(even){display:none}
+#bid .vnField[data-mode="hold"] .vnWave{gap:1.75px}
+@container site (max-width:364px){
+ #bid .vnField[data-mode="hold"] .vnBar.live{gap:6px;padding-right:61px}
+ #bid .vnSlide{font-size:11px;gap:1px}
+}
+
+/* Match both roles' photo and microphone buttons to the existing message input. */
+#site #main .replybox #reply.cvForm{--reply-size:46px;align-items:center}
+#site #main .replybox #reply.cvForm :is(.photoButton,.cvMic,.cvStop,.cvSendNote){
+ width:var(--reply-size);height:var(--reply-size);min-height:var(--reply-size);min-width:var(--reply-size);
+ flex:0 0 var(--reply-size);padding:0;box-sizing:border-box
+}
+#site #main .replybox #reply.cvForm #compose{height:var(--reply-size);min-height:var(--reply-size)}
+@container site (max-width:760px){
+ #site #main .replybox #reply.cvForm{--reply-size:43px}
+ #site #main .replybox #reply.cvForm .photoButton{background:#eaf1f9;border-radius:50%}
+ #site #main .replybox #reply.cvForm :is(.photoButton,.cvMic) svg{width:23px;height:23px;display:block}
+ #site #main .replybox #reply.cvForm[data-note=""] :is(.photoButton,.cvMic){box-shadow:none}
+ #site #main .replybox #reply.cvForm .primary{width:43px;min-width:43px;min-height:43px;height:43px;flex:0 0 43px;padding:0;border-radius:50%}
+ #site #main .replybox #reply.cvForm:not([data-note="review"]) .cvStrip{height:43px;min-height:43px}
+}

@@ -355,6 +355,17 @@ async function checkMobilePortrait(page,active,role,width){
  console.log('QA PASS mobile account photo chooser, camera input, cancellation, save, reload, removal and pencil',role,width)
 }
 
+async function checkReplyButtons(page){
+ const row=page.locator('#reply')
+ await row.locator('.cvMic').waitFor()
+ const boxes=await row.evaluate(form=>['.photoButton','#compose','.cvMic'].map(sel=>{
+  const {top,height}=form.querySelector(sel).getBoundingClientRect()
+  return [top,height]
+ }))
+ assert.deepEqual(boxes[0],boxes[1])
+ assert.deepEqual(boxes[2],boxes[1])
+}
+
 // Exercise the browser's real MediaRecorder and audio player without a physical
 // microphone. The only input is a tone generated inside this isolated page.
 async function testBidNote(page,form,keepVoice,draft,kind,width){
@@ -404,6 +415,29 @@ async function testBidNote(page,form,keepVoice,draft,kind,width){
   assert.equal(await height(),normal)
   assert(await mic.isVisible())
   await msg.fill(draft)
+  for(const cancel of [true,false]){
+   await mic.scrollIntoViewIfNeeded()
+   const box=await mic.boundingBox(),x=box.x+box.width/2,y=box.y+box.height/2
+   await page.mouse.move(x,y)
+   await page.mouse.down()
+   await form.locator('.vnSlide').waitFor()
+   assert(await submit.isDisabled())
+   assert.equal(await height(),normal)
+   await page.waitForTimeout(600)
+   if(cancel)await page.mouse.move(x-104,y,{steps:5})
+   await page.mouse.up()
+   if(cancel)await page.locator('#toast').evaluate(el=>{el.hidden=true})
+   else{
+    await play.waitFor()
+    assert(await form.isVisible())
+    await form.getByRole('button',{name:'Delete voice note'}).click()
+   }
+   await mic.waitFor()
+   assert(await page.evaluate(()=>window.testTracks.every(t=>t.readyState==='ended')))
+   await page.evaluate(()=>window.releaseTone())
+   assert.equal(await msg.inputValue(),draft)
+   assert(await submit.isEnabled())
+  }
  }
  console.log('QA PASS inline recorder, denial, playback and '+(keepVoice?'voice draft':'text recovery'),kind,width)
 }
@@ -667,7 +701,10 @@ async function ui(roles){
        await nav('mine')
       }
      }
-     await nav('mine');await nav('inbox');await page.locator('.mailrows [data-a^="open:"]:visible').first().click();await inspect('thread');if(width<=760)await click('back');if(!phone){
+     await nav('mine');await nav('inbox');await page.locator('.mailrows [data-a^="open:"]:visible').first().click();await inspect('thread')
+     if(phone)await checkReplyButtons(page)
+     if(width<=760)await click('back')
+     if(!phone){
       await page.locator('.talkjob').getByText('Collection window',{exact:false}).first().waitFor()
       const pos=async selector=>page.locator(selector).first().boundingBox()
       assert(Math.abs((await pos('#jobSelect')).y-(await pos('#chips button')).y)<6)
@@ -870,7 +907,7 @@ async function ui(roles){
      await page.locator('.mailrows [data-a^="open:"]:visible').first().click()
      if(phone){
       const voice=page.locator('#reply .cvMic')
-      await voice.waitFor()
+      await checkReplyButtons(page)
       await page.locator('#compose').fill('Draft reply')
       assert(await voice.isHidden())
       assert(await page.locator('#reply .primary').isVisible())

@@ -1,4 +1,4 @@
-// Only the conversation composer and its sent bubbles. Quote attachments are independent.
+// Shared audio formats and controls. Each composer owns its recording and upload.
 (() => {
  'use strict'
  const svg=body=>'<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">'+body+'</svg>'
@@ -40,6 +40,24 @@
   })
  }
 
+ // A WebView may aim the synthetic click at the button that replaced the mic.
+ // A new touch must begin on that button. Leave keyboard activation available.
+ function guardControls(container){
+  let down
+  container.addEventListener('pointerdown',e=>{
+   if(e.isPrimary)down=e.target.closest('button')
+  },true)
+  container.addEventListener('click',e=>{
+   const target=e.target.closest('button')
+   if(target&&down&&target!==down&&(e.pointerType||e.detail>0)){
+    e.preventDefault()
+    e.stopImmediatePropagation()
+   }
+   down=null
+  },true)
+ }
+ window.voiceNoteTools=Object.freeze({recorderFor,asAudio,guardControls,holdMs,limit})
+
  // An optional level meter must never be a prerequisite for recording.
  function meter(session,bars){
   const Audio=window.AudioContext||window.webkitAudioContext
@@ -77,6 +95,7 @@
  function mountComposer(form,{send,ready,toast,stopAudio}){
   const mic=form?.querySelector('[data-a="voice"]')
   if(!mic)return
+  guardControls(form)
   const input=form.querySelector('#compose'),submit=form.querySelector('.primary')
   let current=null,lastPress=-Infinity
   const micIcon=mic.innerHTML
