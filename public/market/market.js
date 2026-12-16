@@ -1083,6 +1083,7 @@ function mobilePhotoPicker(){
   if(src)stage.innerHTML='<img alt="" src="'+esc(src)+'">'
   else stage.textContent=(members[owner]?.name||'M').charAt(0).toUpperCase()
   hint.textContent=message||(removing?'Remove this photo from your profile?':pending?'Preview your picture before saving.':'Choose a JPG, PNG or WebP up to 16 MB.')
+  if(personal&&!removing&&!message)hint.textContent+=' Transporters see your current photo beside voice notes you send them.'
   hint.classList.toggle('error',!!message)
   choices.hidden=removing
   remove.hidden=!existing||removing||!!pending
@@ -1211,9 +1212,40 @@ function messageAction(k,q,b){
  if(k==='changeBlock')return changeBlock(q);
  if(k==='removeThread')return removeThread(q);
 }
-function bubble(m,index){
+// Use local calendar days in the UK, including during the change to and from BST.
+const chatCalendar=new Intl.DateTimeFormat('sv-SE',{year:'numeric',month:'2-digit',day:'2-digit',timeZone:'Europe/London'})
+const chatClock=new Intl.DateTimeFormat('en-GB',{hour:'2-digit',minute:'2-digit',hourCycle:'h23',timeZone:'Europe/London'})
+const chatLongDay=new Intl.DateTimeFormat('en-GB',{weekday:'long',day:'numeric',month:'long',year:'numeric',timeZone:'Europe/London'})
+function voiceRow(sender,src,customerPhoto){
+ const own=sender===user
+ const photo=own||customer()?facePhoto(sender):customerPhoto
+ const initial=esc((members[sender]?.name||'M').trim().charAt(0).toUpperCase())
+ const avatar='<span class="pf liveAvatar cvAvatar" role="img" aria-label="'+(people[sender]||'Member')+'">'+initial+(photo?'<img class="liveImage" alt="" src="'+esc(photo)+'">':'')+'</span>'
+ return '<div class="cvRow">'+avatar+'<div class="chatbubble cvBubble'+(own?' own':'')+'">'+voiceClip(src)+'</div></div>'
+}
+function messageTimeline(){
+ let previous=''
+ const yesterday=later(today,-1)
+ return (stamp,sender,html,voice)=>{
+  let divider='',sent=''
+  if(Number.isFinite(stamp)){
+   const date=new Date(stamp),key=chatCalendar.format(date)
+   if(key!==previous){
+    const relative=key===today?'Today':key===yesterday?'Yesterday':''
+    const label=relative?relative+' · '+day(key):chatLongDay.format(date).replace(',','')
+    divider='<div class="cvDay"><time datetime="'+key+'">'+label+'</time></div>'
+    previous=key
+   }
+   sent='<time class="cvSent" datetime="'+date.toISOString()+'">'+chatClock.format(date)+'</time>'
+  }
+  const classes='cvEntry'+(sender===user?' cvMine':'')+(voice?' cvHasVoice':'')
+  return divider+'<div class="'+classes+'">'+html+sent+'</div>'
+ }
+}
+function bubble(m,index,customerPhoto){
+ if(m.voice)return voiceRow(m.from,m.voice,customerPhoto)
  const photo=m.picture?`<button type="button" aria-label="View photo from ${people[m.from]}" class="chatPicture" data-index="${index}" data-a="viewImage:${focusId}">${imgTag(m.picture)}<i>${ic('expand')}</i></button>`:'';
- return `<div class="chatbubble ${m.from===user?'own':''} ${photo?'withImage':''}">${photo}${m.voice?voiceClip(m.voice):m.text?'<span>'+esc(m.text)+'</span>':''}</div>`
+ return `<div class="chatbubble ${m.from===user?'own':''} ${photo?'withImage':''}">${photo}${m.text?'<span>'+esc(m.text)+'</span>':''}</div>`
 }
 function blockedBar(q){
  return `<div class="replybox blockedBar">${ic('ban')}<div>${iBlocked(q)?'You blocked '+people[peer(q)]+'.':'Messaging is unavailable.'}</div>${iBlocked(q)?btn('unblock:'+q.id,'Unblock','text'):''}</div>`
@@ -1497,16 +1529,16 @@ function setupPanel(keep){
 }
 function voiceClip(v){return `<audio controls preload="none" src="${esc(v)}" style="width:100%;max-width:245px;height:44px"></audio>`}
 function chatPane(q){
-const j=jobOf(q),dest=peer(q),key=draftsKey(q),connected=connection(q);
+const j=jobOf(q),dest=peer(q),key=draftsKey(q),connected=connection(q),entry=messageTimeline();
 
 const mine=!customer();
 const shortcut=(desktop?.enabled()||cd?.enabled())&&!paused(q)?icon('starChat:'+q.id,'saveStar',favourite(q)?'Remove from favourites':'Add to favourites','tdStar'+(favourite(q)?' saved':'')):''
 return `<div class="talkhead">${icon('back','','Back to messages','mobile backbtn').replace('</button>',ic('right')+'</button>')}${chatIdentity(dest,q)}${paused(q)?pill(iBlocked(q)?'Blocked':'Unavailable','','ban'):connection(q)?pill('Connected','green','ok'):pill(j.scrap?'Scrap offer':'Quote','peach',j.scrap?'recycle':'doc')}${shortcut}${menuToggle(q)}</div>
 <div class="talkjob">${thumb(j,true)}<div class="grow"><b>${esc(j.car)}</b><span>${route(j)}</span>${cd?.enabled()?cd.windowLabel(j):spanLabel(j)}${j.scrap&&!cd?.enabled()?v5Tag(j):''}</div><span class="money">${money(q.price)}${cd?.enabled()?'<small>'+(j.scrap?'Scrap offer':'Transport quote')+'</small>':''}</span></div>
 <div id="log" class="chatlog"><div class="priv">${ic('lock')} Private conversation</div>
-${hasOldQuote(q)?'':`<div class="introquote ${mine?'own':''}"><div class="quoteheader"><span>${ic(j.scrap?'recycle':'doc')} ${j.scrap?(mine?'Your purchase offer':cd?.enabled()?'Offer to buy':'Purchase offer'):mine?'Your quote':'Transport quote'}${q.revised?' · Updated':''}</span><b>${money(q.price)}</b></div>${q.msg?`<p>${esc(q.msg)}</p>`:''}${q.voice?voiceClip(q.voice):''}${revisions(q)}${mine&&!connected&&!paused(q)&&isLive(j)?editControl(q):''}</div>`}
+${hasOldQuote(q)?'':entry(q.revisionIndex,q.owner,`<div class="introquote ${mine?'own':''}"><div class="quoteheader"><span>${ic(j.scrap?'recycle':'doc')} ${j.scrap?(mine?'Your purchase offer':cd?.enabled()?'Offer to buy':'Purchase offer'):mine?'Your quote':'Transport quote'}${q.revised?' · Updated':''}</span><b>${money(q.price)}</b></div>${q.msg?`<p>${esc(q.msg)}</p>`:''}${revisions(q)}${mine&&!connected&&!paused(q)&&isLive(j)?editControl(q):''}</div>`+(q.voice?voiceRow(q.owner,q.voice):''),q.voice)}
 ${(connected&&!hasOldQuote(q)?`<div class="connectednote">${ic('ok')} ${customer()?(j.scrap?'You replied to this offer':'You replied to this quote'):'Customer replied · Moved to Messages'}</div>`:'')}
-${historyFor(q).map((m,i)=>bubble(m,i+cut(q))).join('')}
+${historyFor(q).map((m,i)=>entry(m.createdAt,m.from,bubble(m,i+cut(q),q.customerVoicePhoto),m.voice)).join('')}
 </div>
 ${paused(q)?blockedBar(q):`<div class="replybox">${j.withdrawn?'<div class="explain">This '+(j.scrap?'listing':'request')+' was deleted. You can still message each other.</div>':cd?.enabled()?'':j.scrap?scrapChat(q,j):!connected?`<div class="explain">Reply to arrange collection and delivery. Your job stays live through <b>${day(j.end)}</b>.</div>`:''}
 ${voice?`<div class=audiosend>${recorderUI()}${btn('cancelvoice','Discard','text')}${btn('sendvoice:'+q.id,'Send','btn primary','send')}</div>`:
@@ -2539,7 +2571,7 @@ function afterRender(){
  paintMaps()
  if(web26()&&me)document.querySelectorAll('[data-a="m29:login"]').forEach(b=>b.textContent='My account')
 }
-// A customer portrait belongs to the signed-in customer only.
+// Other customers' portraits are only available through the scoped voice-note URL.
 function facePhoto(id){
  return me?.role==='CUSTOMER'&&id===me.id?me.portrait:members[id]?.photo
 }
@@ -3053,13 +3085,13 @@ boot()
 setInterval(async()=>{
  if(document.hidden||busy||!me||recorder||chatVoice?.active()||!el('overlay').hidden||!['inbox','jobs','quotes','mine','scrap'].includes(mode)||!el('scroll')||z.area!=='app'||mode==='scrap'&&customer())return
  if(document.activeElement?.matches('input,textarea,select'))return
- const before=JSON.stringify([jobs,quotes,...blocked]),n=refreshSeq
+ const before=JSON.stringify([jobs,quotes,...blocked]),n=refreshSeq,priorDay=today
  try{
   const s=await request(apiPath)
   if(busy||chatVoice?.active()||refreshSeq!==n||!el('overlay').hidden||document.activeElement?.matches('input,textarea,select'))return
   if(s.me?.id!==me?.id)return location.replace('/login')
   hydrate(s)
-  if(before!==JSON.stringify([jobs,quotes,...blocked]))render(true)
+  if(before!==JSON.stringify([jobs,quotes,...blocked])||(mode==='inbox'&&priorDay!==today))render(true)
  }catch{}
 },15000)
 
