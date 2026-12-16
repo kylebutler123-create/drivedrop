@@ -1,7 +1,7 @@
 /* Voice notes in Messages. Keep the same footprint as the text composer. */
 #reply.cvForm{--cv-accent:#ff6814;align-items:center;min-width:0;gap:9px}
-#reply.cvForm .cvMic{position:relative;flex:0 0 46px;height:46px;width:46px;border-radius:50%;background:linear-gradient(140deg,#ff8223,#fa5b08);color:white;box-shadow:0 3px 9px #ee63032b;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;transition:background-color .16s,box-shadow .18s}
-#reply .cvMic svg{height:23px;width:23px;stroke-width:2.1;pointer-events:none}
+#reply.cvForm :is(.cvMic,.cvStop,.cvSendNote){position:relative;flex:0 0 46px;height:46px;width:46px;border-radius:50%;background:linear-gradient(140deg,#ff8223,#fa5b08);color:white;box-shadow:0 3px 9px #ee63032b;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;transition:background-color .16s,box-shadow .18s}
+#reply :is(.cvMic,.cvStop,.cvSendNote) svg{height:23px;width:23px;stroke-width:2.1;pointer-events:none}
 #reply .cvStrip{display:flex;align-items:center;gap:9px;flex:1;min-width:0;min-height:45px;overflow:hidden;white-space:nowrap;border-radius:26px;background:#f4f8fd;box-shadow:inset 0 0 0 1px #d8e4f0;color:#102e54;font-size:14px;font-weight:700;padding:0 13px;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 #reply .cvStrip :is(.cvDelete,.cvRetry,time,.cvSlide,.cvMeter){display:none}
 #reply[data-note="recording"] .cvMic{background:#ff6716;box-shadow:0 0 0 5px #ffecdc,0 0 0 8px #fff7ef}
@@ -27,17 +27,17 @@
 #reply:is([data-note="sending"],[data-note="finishing"]) .cvMic{background:#123661;box-shadow:none}
 .cvSpin{display:block;width:18px;height:18px;border-radius:50%;border:2px solid currentColor;border-right-color:transparent;animation:cvSpin .7s linear infinite}
 #site #main #log .chatbubble.cvBubble{padding:7px 12px 7px 7px;width:min(269px,81%);min-width:0;white-space:normal}
-#log .cvPlayer{display:flex;align-items:center;gap:11px;font-variant-numeric:tabular-nums}
-#log .cvPlayer button{background:#103661;color:white;flex:none;width:42px;height:42px;border-radius:50%}
+:is(#log,#reply) .cvPlayer{display:flex;align-items:center;gap:11px;font-variant-numeric:tabular-nums}
+:is(#log,#reply) .cvPlayer button{background:#103661;color:white;flex:none;width:42px;height:42px;border-radius:50%}
 #log .own .cvPlayer button{background:white;color:#103661}
-#log .cvPlayer svg{width:19px;height:19px}
-#log .cvPlayer time{font-size:13px;font-weight:700}
-#log .cvTrack{flex:1;min-width:0;position:relative;height:40px;display:flex;align-items:center}
-#log .cvTrack>span{display:flex;width:100%;align-items:center;justify-content:space-between}
-#log .cvTrack i{display:block;border-radius:3px;width:1.6%;min-width:1px;background:currentColor;opacity:.55}
-#log .cvTrack i.played{background:#ff791d;opacity:1}
-#log .cvTrack input{position:absolute;inset:0;width:100%;min-height:0;height:100%;opacity:0;cursor:pointer;padding:0;margin:0}
-#log .cvTrack:focus-within{outline:2px solid #ff791d;outline-offset:2px}
+:is(#log,#reply) .cvPlayer svg{width:19px;height:19px}
+:is(#log,#reply) .cvPlayer time{font-size:13px;font-weight:700}
+:is(#log,#reply) .cvTrack{flex:1;min-width:0;position:relative;height:40px;display:flex;align-items:center}
+:is(#log,#reply) .cvTrack>span{display:flex;width:100%;align-items:center;justify-content:space-between}
+:is(#log,#reply) .cvTrack i{display:block;border-radius:3px;width:1.6%;min-width:1px;background:currentColor;opacity:.55}
+:is(#log,#reply) .cvTrack i.played{background:#ff791d;opacity:1}
+:is(#log,#reply) .cvTrack input{position:absolute;inset:0;width:100%;min-height:0;height:100%;opacity:0;cursor:pointer;padding:0;margin:0}
+:is(#log,#reply) .cvTrack:focus-within{outline:2px solid #ff791d;outline-offset:2px}
 @keyframes cvSpin{to{transform:rotate(360deg)}}
 @keyframes cvLevel{to{height:15px}}
 @keyframes cvLive{50%{box-shadow:0 0 0 4px #f34c4a21}}
@@ -46,7 +46,7 @@
  #reply.cvForm{gap:6px}
  #reply .cvStrip{gap:6px;padding:0 9px;font-size:13px}
  #reply[data-note="recording"] .cvSlide{font-size:11px}
- #reply[data-toggle="true"] .cvDelete{width:27px}
+ #reply[data-toggle="true"] .cvDelete{width:38px}
 }
 @media(prefers-reduced-motion:reduce){
  #reply.cvForm .cvStrip *{animation:none}
@@ -54,3 +54,18 @@
 }
 #reply.cvForm:not(.cvText)>.primary,#reply.cvForm.cvText>.cvMic,#reply.cvForm[data-note=""] .cvStrip,
 #reply.cvForm:not([data-note=""])>:is(#compose,.primary,.photoButton),#reply.cvForm[data-note="failed"]>.cvMic{display:none!important}
+/* Keep Stop and Send on separate buttons so the original tap can never send a draft. */
+#reply.cvForm :is(.cvStop,.cvSendNote,.cvPreview){display:none}
+#reply.cvForm[data-toggle="true"][data-note="recording"] .cvMic,
+#reply.cvForm[data-note="review"]>:is(.cvMic,.primary){display:none!important}
+#reply.cvForm[data-toggle="true"][data-note="recording"] .cvStop{display:inline-flex;background:#df3d42;box-shadow:0 0 0 5px #ffe9e9}
+#reply.cvForm[data-toggle="true"][data-note="recording"] .cvStrip{padding-left:3px}
+#reply.cvForm[data-note="review"] .cvSendNote,#reply.cvForm[data-note="review"] .cvDelete{display:inline-flex}
+#reply.cvForm[data-note="review"] .cvStrip{padding:3px 4px;gap:5px}
+#reply.cvForm[data-note="review"] .cvPreview{display:block;flex:1;min-width:0}
+#reply.cvForm[data-note="review"] .cvStrip .cvPlayer time{display:block}
+#reply.cvForm[data-note="review"] .cvStatus{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+#reply .cvPreview .cvPlayer{gap:9px}
+#reply .cvPreview .cvPlayer button{width:40px;height:40px}
+#reply .cvPreview .cvTrack i{background:#123661}
+#reply .cvPreview .cvTrack i.played{background:#ff6814}

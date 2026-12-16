@@ -51,8 +51,8 @@ export async function GET(request:Request){
  ${!mobileClient?'<link rel="stylesheet" media="(min-width:1024px)" href="/market/account-desktop.css?v=1215f">':''}
  <link rel="stylesheet" href="/market/advertising.css?v=1215placements1">
  <script defer src="/market/advertising.js?v=1215stats1"></script>
- <link rel="stylesheet" href="/market/voice-notes.css?v=1216v2">
- <script defer src="/market/voice-notes.js?v=1216v1"></script>
+ <link rel="stylesheet" href="/market/voice-notes.css?v=1216v3">
+ <script defer src="/market/voice-notes.js?v=1216v3"></script>
  <style>html.opening #stage{visibility:hidden}html.opening body{background:#f5f7fb}</style><script>document.documentElement.classList.add("opening")</script>
  <script defer blocking="render" src="/market/market.js?v=1216v1" onerror="document.documentElement.classList.remove('opening');document.addEventListener('DOMContentLoaded',function(){if(!document.querySelector('.publicIntro'))document.getElementById('main').textContent='Unable to open MoveAMotor. Please refresh the page.'})"></script>
  </head><body>
