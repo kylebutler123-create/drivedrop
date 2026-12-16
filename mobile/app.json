@@ -8,7 +8,7 @@
         "projectId": "f50fe2e1-7fe3-4c4c-86a8-cb7a85338e3c"
       }
     },
-    "version": "0.1.0",
+    "version": "1.0.0",
     "orientation": "default",
     "icon": "./assets/launcher.png",
     "scheme": "moveamotor",
@@ -21,9 +21,10 @@
         "usesNonExemptEncryption": false
       },
       "infoPlist": {
-        "NSCameraUsageDescription": "Take vehicle condition and delivery photos for your MoveAMotor booking.",
-        "NSPhotoLibraryUsageDescription": "Choose vehicle and verification photos to upload to MoveAMotor.",
-        "NSLocationWhenInUseUsageDescription": "Record your location when you submit proof of delivery."
+        "NSCameraUsageDescription": "Take a vehicle or profile photo, or share a photo in a message.",
+        "NSPhotoLibraryUsageDescription": "Choose photos for your vehicle listing, profile or messages.",
+        "NSLocationWhenInUseUsageDescription": "Find transport jobs and scrap vehicles near you when you tap Use my location.",
+        "NSMicrophoneUsageDescription": "Record a voice note to send with a quote, a scrap offer or a message."
       }
     },
     "android": {
@@ -34,11 +35,11 @@
       },
       "permissions": [
         "ACCESS_COARSE_LOCATION",
-        "ACCESS_FINE_LOCATION"
+        "ACCESS_FINE_LOCATION",
+        "RECORD_AUDIO"
       ],
       "blockedPermissions": [
         "android.permission.CAMERA",
-        "android.permission.RECORD_AUDIO",
         "android.permission.READ_MEDIA_VIDEO"
       ],
       "predictiveBackGestureEnabled": true

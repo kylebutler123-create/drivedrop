@@ -3,11 +3,16 @@ const {execFileSync} = require('node:child_process');
 const path = require('node:path');
 const {test} = require('node:test');
 
-test('the generated Android app can find a camera without requesting direct camera access', () => {
+test('both apps declare voice recording and Android uses the system camera', () => {
   const output = execFileSync(process.execPath, [
     require.resolve('expo/bin/cli'), 'config', '--type', 'introspect', '--json',
   ], {cwd: path.resolve(__dirname, '..'), encoding: 'utf8'});
-  const {manifest} = JSON.parse(output)._internal.modResults.android.manifest;
+  const {android, ios} = JSON.parse(output)._internal.modResults;
+  const {manifest} = android.manifest;
+  assert.ok(ios.infoPlist.NSMicrophoneUsageDescription.includes('voice note'));
+  const audio = manifest['uses-permission'].filter(node => node.$['android:name'] === 'android.permission.RECORD_AUDIO');
+  assert.equal(audio.length, 1);
+  assert.notEqual(audio[0].$['tools:node'], 'remove');
   const actions = manifest.queries.flatMap(query =>
     (query.intent ?? []).flatMap(intent => (intent.action ?? []).map(action => action.$['android:name']))
   );

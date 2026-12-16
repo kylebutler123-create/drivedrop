@@ -130,6 +130,28 @@ test('embedded maps cannot navigate or launch arbitrary external applications', 
   }
 });
 
+test('mobile job maps and official scrap guidance open outside the marketplace', () => {
+  const {navigationKind, embeddedNavigationAllowed} = links();
+  const osm = 'https://www.openstreetmap.org';
+  for (const url of [
+    osm + '/directions?engine=fossgis_osrm_car&route=51.512,-0.092;52.486,-1.890',
+    osm + '/#map=12/51.400/-0.154',
+    'https://www.gov.uk/scrapped-and-written-off-vehicles',
+    'https://www.gov.uk/sold-bought-vehicle',
+    'https://www.legislation.gov.uk/ukpga/1982/45/section/33A',
+    'https://www.nidirect.gov.uk/articles/disposal-vehicle-end-its-life',
+    'https://ico.org.uk/make-a-complaint/',
+  ]) {
+    assert.equal(navigationKind(url), 'external', url);
+    assert.equal(embeddedNavigationAllowed(url), false);
+    assert.equal(navigationKind(url, 'demo'), 'blocked');
+  }
+  for (const url of [osm + '/directions?redirect=other', osm + '/login',
+    'https://www.gov.uk/elsewhere', 'https://ico.org.uk.evil.invalid/make-a-complaint/']) {
+    assert.equal(navigationKind(url), 'blocked', url);
+  }
+});
+
 
 const production = 'https://moveamotor.co.uk';
 const qa = 'https://qa.moveamotor.co.uk';

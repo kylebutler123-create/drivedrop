@@ -2,6 +2,7 @@ import {useEffect, useMemo, useRef, useState} from 'react';
 import {ActivityIndicator, Alert, BackHandler, Linking, Platform, Pressable, StyleSheet, Text, View} from 'react-native';
 import {SafeAreaView} from 'react-native-safe-area-context';
 import {WebView} from 'react-native-webview';
+import Constants from 'expo-constants';
 import * as WebBrowser from 'expo-web-browser';
 import {API_ORIGIN, DEMO_ORIGIN, canEnterDemo, navigationKind, embeddedNavigationAllowed, type WebsiteMode} from '../lib/links';
 
@@ -13,7 +14,8 @@ export default function Website() {
 
 function WebsiteSession({mode, onChangeMode}: {mode: WebsiteMode; onChangeMode: (mode: WebsiteMode) => void}) {
   const isDemo = mode === 'demo';
-  const launchUrl = isDemo ? `${DEMO_ORIGIN}/login` : `${API_ORIGIN}/app`;
+  // The mobile home route opens the right workspace when a session exists.
+  const launchUrl = isDemo ? `${DEMO_ORIGIN}/login` : `${API_ORIGIN}/`;
   const web = useRef<WebView<Record<never, never>>>(null);
   const canGoBack = useRef(false);
   const openingExternal = useRef(false);
@@ -60,7 +62,8 @@ function WebsiteSession({mode, onChangeMode}: {mode: WebsiteMode; onChangeMode: 
         originWhitelist={['*']} mixedContentMode="never" allowFileAccess={false}
         allowUniversalAccessFromFileURLs={false} javaScriptCanOpenWindowsAutomatically={false}
         webviewDebuggingEnabled={false} geolocationEnabled
-        applicationNameForUserAgent="MoveAMotor/0.1.0"
+        applicationNameForUserAgent={`MoveAMotor/${Constants.expoConfig?.version ?? '1.0'}`}
+        allowsInlineMediaPlayback mediaCapturePermissionGrantType="prompt"
         contentInsetAdjustmentBehavior="never" automaticallyAdjustContentInsets={false}
         allowsBackForwardNavigationGestures bounces={false}
         startInLoadingState renderLoading={() => <View style={styles.overlay}><ActivityIndicator color="#082247" accessibilityLabel="Loading MoveAMotor"/></View>}
