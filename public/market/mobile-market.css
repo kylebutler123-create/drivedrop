@@ -1,0 +1,151 @@
+/* Shared mobile controls. Desktop, scrap and the collapsed journey keep their own styles. */
+@container site (max-width:760px){
+#site :is(.mobileQuote,#mobileHeaderMenu){--ink:#0b2144;--muted:#596f8d;--line:#d4deeb;--orange:#ff6414;--orangeInk:#bc4704;--blue:#154d8d;color:var(--ink);font:500 14px/1.4 Jak,DD,Arial,sans-serif;letter-spacing:-.01em}
+#site .mobileQuote button,#mobileHeaderMenu button{padding:0;display:flex;align-items:center;justify-content:center;gap:7px;background:none;line-height:1.24}
+#site .mobileQuote svg,#mobileHeaderMenu svg{width:18px;height:18px;flex:none;vertical-align:middle}
+#site :is(.mobileQuote,#mobileHeaderMenu) :focus-visible{outline:3px solid #84b0ef;outline-offset:2px}
+#site #post #vehicle56{margin:0;padding:10px 0 0;border:0}
+#site .mobileQuote{display:grid;gap:14px;grid-template-columns:minmax(0,1fr)}
+#site .mobileQuote :where(*:not(svg,svg *)){box-sizing:border-box;font:inherit;color:inherit}
+#site .mobileQuote :is(button,input,select,textarea){appearance:none;-webkit-appearance:none;margin:0;border:0}
+#site .mobileQuote :is(button,select,label){cursor:pointer}
+#site .mobileQuote strong,#site .mobileQuote b{font-weight:700}
+#site .mobileQuote em{font-style:normal}
+#site .mobileQuote .tile b{min-width:0}
+#site .mobileQuote #guide31{font-size:12px;background:#eef4fb;color:#33547a;padding:9px;border-radius:9px;margin:0}
+#site .mobileQuote #guide31:empty{display:none}
+#site #post .mobileQuote #until{margin:0;display:inline;font-size:inherit}
+#site .mobileQuote .sechead,#site .mobileQuote .upload{display:flex;align-items:center;gap:10px}
+#site .mobileQuote .sechead h2{margin:0;font-size:17px;line-height:1.25;font-weight:800;letter-spacing:-.035em}
+#site .mobileQuote .sechead i,#site .mobileQuote .vehicleThumb{width:32px;height:32px;display:grid;place-items:center;color:var(--blue);background:#eaf1fb;border-radius:10px;flex:none}
+#site .mobileQuote .sechead i svg,#site .mobileQuote .vehicleThumb svg{height:19px;width:19px}
+#site .mobileQuote .fold{width:42px;height:42px;margin:-5px -8px -5px auto;color:#536c8b}
+#site .mobileQuote .fold svg{width:18px;height:18px;stroke-width:2.15}
+#site .mobileQuote .grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+#site .mobileQuote fieldset{padding:0;border:0;margin:0;min-width:0}
+#site .mobileQuote legend,#site .mobileQuote .box{width:100%;padding:0;display:block;margin:0;font-size:13.5px;font-weight:700;color:#273f60;line-height:1.4}
+#site .mobileQuote legend{margin-bottom:8px}
+#site .mobileQuote .methods em{font-size:12px;line-height:1.55;font-weight:500;color:var(--muted);float:right}
+#site .mobileQuote .tile{display:block;min-width:0;position:relative}
+#site .mobileQuote .tile input{position:absolute;opacity:0;width:1px;height:1px;inset:50%;padding:0}
+#site .mobileQuote .tile>span{display:flex;align-items:center;gap:7px;height:100%;min-height:44px;padding:4px 8px;border-radius:10px;border:1px solid var(--line);background:#fff;color:var(--ink);transition:background .12s}
+#site .mobileQuote .tile>span b{font-size:12.6px;font-weight:650;line-height:1.24;letter-spacing:-.022em;text-wrap:balance}
+#site .mobileQuote .tile>span>svg{color:#1a416e;width:24px;height:19px}
+#site .mobileQuote .tile>span>svg.carrierIcon{width:23px;height:19px;stroke-width:1.7}
+#site .mobileQuote .tile input:checked+span{background:#fff6ef;color:var(--orangeInk);border-color:var(--orange);box-shadow:inset 0 0 0 .45px var(--orange)}
+#site .mobileQuote .tile input:checked+span>svg{color:#e35406}
+#site .mobileQuote .tile input:focus-visible+span{outline:3px solid #84b0ef}
+#site .mobileQuote .tile input:disabled+span{cursor:not-allowed;background:#f4f7fb;color:#76869b;border-color:#e3e9f1}
+#site .mobileQuote .tile input:disabled+span>svg{color:#95a5b8}
+#site .mobileQuote .methods i{display:none}
+#site .mobileQuote .methods input:checked+span i{position:absolute;right:-2px;top:-3px;width:15px;height:15px;display:grid;place-items:center;border-radius:50%;background:var(--orange);color:white;box-shadow:0 0 0 1.5px white}
+#site .mobileQuote .methods i svg{width:11px;height:11px;stroke-width:3.1}
+#site .mobileQuote .methods .tile>span{padding-inline:11px;gap:9px}
+#site .mobileQuote .methods .tile>span b{font-size:13.2px}
+#site .mobileQuote .details{gap:12px 10px}
+#site .mobileQuote .box em{font-size:11.7px;color:var(--muted);font-weight:500}
+#site .mobileQuote .box :is(input,select,textarea){display:block;width:100%;height:44px;padding:0 10px;font-size:16px;font-weight:500;letter-spacing:-.02em;color:var(--ink);margin-top:6px;border:1px solid var(--line);border-radius:10px;background:#fff}
+#site .mobileQuote .box :is(input,textarea):focus{outline:0;border-color:#4a8cd0;box-shadow:0 0 0 2px #e5effc}
+#site .mobileQuote :is(textarea,input)::placeholder{color:#637994;font-weight:450;font-size:14px}
+#site .mobileQuote .box select{font-size:16px;padding-right:23px}
+#site .mobileQuote .runwrap{display:block;position:relative}
+#site .mobileQuote .runwrap svg{pointer-events:none;position:absolute;top:50%;transform:translateY(-50%);right:8px;width:15px;color:#39587c}
+#site .mobileQuote .box textarea{height:68px;resize:vertical;padding:9px 11px;line-height:1.36}
+#site .mobileQuote .upload{background:#f2f6fb;border-radius:11px;padding:10px;gap:9px}
+#site .mobileQuote .vehicleThumb{background:#e4edf9;border-radius:9px}
+#site .mobileQuote .vehicleThumb img{height:38px;width:38px;object-fit:cover;border-radius:7px}
+#site .mobileQuote .vehicleThumb:has(img){width:38px;height:38px}
+#site .mobileQuote .upload strong{font-size:13px;display:block}
+#site .mobileQuote .upload small{font-size:11.5px;display:block;color:var(--muted);margin-top:1px}
+#site .mobileQuote .add{border:1px solid var(--line);background:#fff;min-height:38px;gap:6px;padding:0 10px;border-radius:9px;margin-left:auto;font-weight:700;font-size:12.7px}
+#site .mobileQuote .add svg{width:16px;height:16px}
+#site .mobileQuote button.submit{width:100%;height:49px;color:white;background:var(--orange);gap:10px;border-radius:11px;font-weight:750;font-size:16px}
+#site .mobileQuote button.submit:hover{background:#ef570b}
+#site .mobileQuote button.submit:disabled{opacity:.55}
+#site .mobileQuote .expiry{display:flex;align-items:center;justify-content:center;gap:6px;color:var(--muted);font-size:12px;line-height:1.45;margin:-2px 0 0;text-align:center}
+#site .mobileQuote .expiry svg{width:14px;height:14px}
+@container site (max-width:374px){
+#site .mobileQuote .tile>span{gap:5px;padding-inline:6px}
+#site .mobileQuote .tile>span b{font-size:12px}
+#site .mobileQuote .box em{font-size:11px}
+#site .mobileQuote .box select{font-size:13px;padding-left:7px}
+#site .mobileQuote .methods .tile>span{padding-inline:7px;gap:5px}
+#site .mobileQuote .methods .tile>span b{font-size:12px}
+#site .mobileQuote .sechead h2{font-size:16px}
+#site .mobileQuote .add{padding-inline:7px;gap:3px}
+#site .mobileQuote .upload{padding:8px;gap:6px}
+#site .mobileQuote .upload strong{font-size:12px}
+#site .mobileQuote .expiry{font-size:11px}
+}
+@container site (max-width:346px){
+#site .mobileQuote .details{gap:10px 6px}
+#site .mobileQuote .box{font-size:12.5px}
+#site .mobileQuote .box em{font-size:10px}
+#site .mobileQuote .methods .tile>span>svg{width:19px}
+#site .mobileQuote .methods .tile>span{gap:4px;padding-inline:5px}
+#site .mobileQuote .tile>span b{font-size:11.8px}
+#site .mobileQuote .add svg{display:none}
+#site .mobileQuote .expiry svg{display:none}
+}
+#site .mobileQuote .box em{margin-left:2px}
+#site .mobileQuote .kinds .tile:nth-child(5) b{font-size:12px;letter-spacing:-.03em}
+#site .mobileQuote .kinds .tile:nth-child(5)>span{padding-right:4px}
+#site .mobileQuote .box textarea{resize:none}
+#site .mobileQuote .expiry b{font-weight:650}
+#site .mobileQuote .kinds .tile input[value^="Motorhome"]+span{gap:5px;padding-right:4px}
+#site .mobileQuote .kinds .tile input[value^="Motorhome"]+span b{letter-spacing:-.036em}
+@container site (max-width:381px) {
+#site .mobileQuote .kinds .tile input[value^="Motorhome"]+span b{max-width:84px}
+}
+#site #post .mobileQuote .sechead{margin:3px 0 -1px;gap:9px}
+#site #post .mobileQuote .fold{background:#f2f6fc;border-radius:50%;margin-right:0;width:36px;height:36px}
+#site #post .mobileQuote .box select{min-height:44px}
+#site #post .mobileQuote button.submit{margin-top:0}
+
+/* Header dropdowns */
+#site:has(> #mobileHeaderMenu) #toast{visibility:hidden}
+#site .mobileQuote .methods:focus{outline:none}
+#site .mobileQuote .methods:focus-visible legend{color:#1858a2}
+#site #heading:has([aria-controls=mobileHeaderMenu]){position:relative;z-index:9}
+#heading .alertBell[aria-expanded=true]{background:#eef3fb;border-radius:50%}
+#heading .start[aria-expanded=true] .pf{box-shadow:0 0 0 2px white,0 0 0 4px #ff6b17}
+#site #menuShade{position:absolute;inset:70px 0 0;z-index:7;background:rgba(10,30,60,.18);backdrop-filter:blur(1.4px);-webkit-backdrop-filter:blur(1.4px)}
+#site #mobileHeaderMenu{position:absolute;z-index:11;right:14px;top:66px;border-radius:17px;background:#fff;border:1px solid #dce4ef;box-shadow:0 16px 42px #0828552b,0 2px 9px #09254c0d;width:min(336px,calc(100% - 28px));max-height:calc(100% - 90px);overflow:auto;padding:0 15px;scrollbar-width:none}
+#site #mobileHeaderMenu .poptitle,#site #mobileHeaderMenu .person{display:flex;align-items:center;gap:10px;border-bottom:1px solid #e1e8f1}
+#site #mobileHeaderMenu .poptitle{min-height:60px;flex:none;font-size:17px;font-weight:800;letter-spacing:-.035em}
+#site #mobileHeaderMenu .poptitle span{border-radius:30px;color:#b44508;background:#fff1e6;font-size:11.5px;letter-spacing:0;padding:3px 8px;font-weight:700}
+#site #mobileHeaderMenu .dismiss{height:42px;width:42px;margin-right:-8px;margin-left:auto;color:#476180}
+#site #mobileHeaderMenu .person{padding:16px 0;gap:11px}
+#site #mobileHeaderMenu .person strong{font-size:16px;font-weight:750;letter-spacing:-.025em}
+#site #mobileHeaderMenu .person small,#site #mobileHeaderMenu .update small{display:block;margin-top:2px;color:#536a86;font-size:12.4px;font-weight:500}
+#site #mobileHeaderMenu .menuAction,#site #mobileHeaderMenu .update{width:100%;text-align:left;justify-content:flex-start;min-height:49px;border-bottom:1px solid #e7edf5;font-weight:625;gap:12px;font-size:14px}
+#site #mobileHeaderMenu .menuAction>span,#site #mobileHeaderMenu .updateinfo{flex:1;min-width:0}
+#site #mobileHeaderMenu .menuAction>svg{color:#254d7e;width:19px;height:19px}
+#site #mobileHeaderMenu .menuAction>svg:last-child{width:15px;height:15px;color:#6b819c}
+#site #mobileHeaderMenu .signOut,#site #mobileHeaderMenu .signOut>svg{color:#b4233e;border-bottom:none}
+#site #mobileHeaderMenu .signOut{margin-bottom:3px}
+#site #mobileHeaderMenu .update{min-height:69px;line-height:1.32;gap:10px}
+#site #mobileHeaderMenu .update strong{display:block;font-size:14px;white-space:nowrap;text-overflow:ellipsis;overflow:hidden;font-weight:750}
+#site #mobileHeaderMenu .update .meta{display:grid;gap:3px;justify-items:end;color:var(--ink);font-size:14px}
+#site #mobileHeaderMenu .update time{font-size:11.5px;color:#59718f;font-weight:500}
+#site #mobileHeaderMenu .viewall{width:100%;min-height:49px;color:#1858a2;font-weight:700;font-size:13.5px}
+#site #mobileHeaderMenu :is(.menuAction,.viewall,.update):hover{background:#f8fafe}
+@container site (max-width:359px){#site #mobileHeaderMenu{padding-inline:12px}#site #mobileHeaderMenu .update small{font-size:11px}#site #mobileHeaderMenu .update strong{font-size:13px}#site #mobileHeaderMenu .update{gap:7px}#site #mobileHeaderMenu .update .pf{width:32px;height:32px}}
+
+#site #mobileHeaderMenu.profileMenu{width:min(293px,calc(100% - 28px))}
+#site #mobileHeaderMenu .person>div{min-width:0;overflow-wrap:anywhere}
+#site #mobileHeaderMenu .person .displayPhoto{border-radius:50%;flex:none;position:relative}
+#site #mobileHeaderMenu .pf{width:38px;height:38px;flex:none;border-radius:50%;overflow:hidden}
+#site #mobileHeaderMenu .pf img{display:block;width:100%;height:100%;object-fit:cover}
+#site #mobileHeaderMenu .person .pf{width:54px;height:54px;font-size:20px}
+#site #mobileHeaderMenu .person .cameraBadge{display:grid;place-items:center;position:absolute;right:-3px;bottom:-2px;width:22px;height:22px;border-radius:50%;color:#fff;background:#0d315f;box-shadow:0 0 0 2px white}
+#site #mobileHeaderMenu .cameraBadge svg{width:14px;height:14px;stroke-width:1.95}
+#site #mobileHeaderMenu h2{font:inherit;letter-spacing:inherit}
+#site #mobileHeaderMenu .dismiss{flex:none}
+#site #mobileHeaderMenu .update small{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+#site #mobileHeaderMenu .updates{overflow:auto;overscroll-behavior:contain;min-height:0}
+#site #mobileHeaderMenu.notificationsMenu{display:flex;flex-direction:column;overflow:hidden}
+#site #mobileHeaderMenu .updates p{padding:23px 0;text-align:center;border-bottom:1px solid #e7edf5}
+#site #mobileHeaderMenu .viewall{flex:none}
+@container site (max-width:374px){#site .mobileQuote{gap:13px}}
+}
