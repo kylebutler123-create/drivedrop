@@ -31,7 +31,7 @@ export async function GET(request:Request){
    return json({name:person.name,email:person.email,phone:person.phone?.trim()||person.transporterVerification?.phone?.trim()||null})
   }
   const file=params.get('file')
-  if(file)return u?getFile(u,file):json({error:'Sign in required.'},401)
+  if(file)return u?getFile(u,file,request.headers.get('range')):json({error:'Sign in required.'},401)
   const query=params.get('near')
   if(query!==null){
    if(!u)return json({error:'Sign in required.'},401)

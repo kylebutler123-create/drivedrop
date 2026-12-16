@@ -99,7 +99,7 @@ export async function snapshot(u:User|null){
   audit:audit.map(a=>({what:a.action+' · '+a.target+' — '+a.reason,when:dateKey(a.createdAt)}))}
 }
 
-export async function getFile(u:User,id:string){
+export async function getFile(u:User,id:string,range:string|null=null){
  const missing=()=>new Response(null,{status:404})
  const file=await prisma.marketMedia.findUnique({where:{id},select:{kind:true,author:true}})
  if(!file)return missing()
@@ -120,5 +120,24 @@ export async function getFile(u:User,id:string){
  if(!permitted)return missing()
  const data=await prisma.marketMedia.findUnique({where:{id}})
  if(!data)return missing()
- return new Response(new Uint8Array(data.bytes),{headers:{'Content-Type':data.mime,'Cache-Control':'private, no-store','X-Content-Type-Options':'nosniff','Content-Security-Policy':"default-src 'none'; sandbox"}})
+ const bytes=new Uint8Array(data.bytes), size=bytes.length
+ const headers=new Headers({'Content-Type':data.mime,'Cache-Control':'private, no-store','X-Content-Type-Options':'nosniff','Content-Security-Policy':"default-src 'none'; sandbox"})
+ // WebKit probes audio with short byte requests. Check access before exposing even its length.
+ if(data.mime.startsWith('audio/')){
+  headers.set('Accept-Ranges','bytes')
+  const part=range?.trim().match(/^bytes=(\d*)-(\d*)$/i)
+  if(part&&(part[1]||part[2])){
+   const start=part[1]?Number(part[1]):Math.max(0,size-Number(part[2]))
+   const end=part[1]&&part[2]?Math.min(Number(part[2]),size-1):size-1
+   if(start>end||start>=size){
+    headers.set('Content-Range','bytes */'+size)
+    return new Response(null,{status:416,headers})
+   }
+   headers.set('Content-Range','bytes '+start+'-'+end+'/'+size)
+   headers.set('Content-Length',String(end-start+1))
+   return new Response(bytes.subarray(start,end+1),{status:206,headers})
+  }
+ }
+ headers.set('Content-Length',String(size))
+ return new Response(bytes,{headers})
 }

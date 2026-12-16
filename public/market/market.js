@@ -22,6 +22,7 @@ const empty=(title,p,a,label)=>`<div class="panel empty">${ic('doc')}<h3>${title
 function stopAudio(){document.querySelectorAll("audio").forEach(a=>a.pause())}
 
 function modal(title,content,isChat=false){
+chatVoice?.interrupt()
 bidNote?.dispose()
 stopAudio();if(el('overlay').hidden)oldFocus=document.activeElement;
 el('toast').hidden=true;el('overlay').hidden=false;
@@ -1553,7 +1554,9 @@ if(cd?.enabled())cd.navigate(k);
 mode=k;focusId=which;thread=open;filterOpen=false;query='';folder='all';jobFilter=0;voice=false;render()
 }
 
+let chatVoice
 function render(keep=false,preserveDialog=false){ queueMicrotask(afterRender);
+chatVoice?.dispose();chatVoice=null
 if(z.area!=='app')return paint26(keep);
 el('aside26').innerHTML='';
 
@@ -1563,6 +1566,7 @@ el('main').className=mode==='inbox'?'mailmain':'';
 el('main').innerHTML=(cd?.enabled()?cd.body():null)??(combined56()?post(true):({home,post,mine:myJobs,account,inbox:messages,jobs:listings,quotes:quotePage,profile,join:registration,login62:registration,verify:checkEmail,verified,scrap:customer()?scrapForm:scrapFeed})[mode]());
 if(z.restricted[user]&&['account','post','jobs','quotes','scrap','mine','home'].includes(mode))el('main').insertAdjacentHTML('afterbegin',`<div class="block26 prose26"><b>${customer()?'Posting':'Quoting'} restricted</b><p>You can still use existing conversations.</p><div>${text26('contact','Ask support for a review')}</div></div>`);
 el('scroll').scrollTop=y;if(mode==='inbox')setupPanel(keep);let l=el('log');if(l){l.scrollTop=l.scrollHeight;for(let img of l.querySelectorAll('img')){img.addEventListener('load',()=>{if(l.isConnected)l.scrollTop=l.scrollHeight},{once:true})}}
+if(mode==='inbox'&&el('log'))chatVoice=window.mountChatVoice?.(el('log'),el('reply'),{send:sendChatVoice,ready:()=>!busy,toast,stopAudio})
 if(el('post'))updateWindow();
 }
 function updateWindow(){
@@ -2367,8 +2371,8 @@ let serviceIntent='';
 const publicRoutes={'/':'start','/terms':'terms','/privacy':'privacy','/help':'help','/advertise':'advertise','/contact':'contact','/about':'about','/for-customers':'client','/for-transporters':'trader','/how-it-works':'how','/delete-account':'erase'}
 const apiPath='/api/market',firstName=()=>esc(me?.name.split(' ')[0]||''),fileUrl=id=>apiPath+'?file='+encodeURIComponent(id)
 let nextMode='',busy=false,reading={},savedSettings='',recorded='',recorder,recordTimer,refreshSeq=0
-async function request(url,data,method='POST'){
- const opt={cache:'no-store',credentials:'same-origin'}
+async function request(url,data,method='POST',signal){
+ const opt={cache:'no-store',credentials:'same-origin',signal}
  if(data)Object.assign(opt,{method,headers:{'content-type':'application/json','x-moveamotor':'web'},body:JSON.stringify(data)})
  const res=await fetch(url,opt),r=await res.json().catch(()=>null)
  if(!res.ok||!r)throw Error(r?.error||'Please refresh and try again.')
@@ -2842,6 +2846,23 @@ async function decision(kind,ref,reason,next){
  await refresh();render(true)
  toast(r.delivered===false?'Reply saved. Email delivery failed.':'Saved.')
 }
+async function sendChatVoice(form,audio,voiceKey,signal){
+ const id=form.dataset.id,q=quotes.find(x=>x.id===id)
+ if(!form.isConnected||focusId!==id||!canSend(q))throw Error('Messaging is unavailable in this conversation.')
+ const revision=q.revisionIndex
+ await request(apiPath,{action:'reply',id,revision,audio,voiceKey},'POST',signal)
+ // Once acknowledged, a failed refresh must never be treated as a failed send.
+ if(!form.isConnected)return
+ const n=++refreshSeq
+ try{
+  const s=await request(apiPath,undefined,'GET',signal)
+  if(!form.isConnected||n!==refreshSeq)return
+  if(me?.id!==s.me?.id)return location.replace('/login')
+  hydrate(s)
+  focusId=id;thread=true;query='';folder='all'
+  render(true)
+ }catch{if(form.isConnected)toast('Voice note sent. Refresh to see it here.')}
+}
 async function replyLive(q,payload){
  if(!canSend(q))return
  await send('reply',{...payload,id:q.id,revision:q.revisionIndex})
@@ -3009,7 +3030,7 @@ const cd=window.createCustomerDesktop?.({
 })
 let navigating=true
 window.addEventListener('popstate',()=>{navigating=true;remember();routeIn()})
-window.addEventListener('pagehide',()=>{bidNote?.dispose();clearRecord()})
+window.addEventListener('pagehide',()=>{chatVoice?.interrupt();bidNote?.dispose();clearRecord()})
 window.addEventListener('pageshow',e=>{if(e.persisted)location.reload()})
 outside()
 async function boot(){
@@ -3030,12 +3051,12 @@ async function boot(){
 }
 boot()
 setInterval(async()=>{
- if(document.hidden||busy||!me||recorder||!el('overlay').hidden||!['inbox','jobs','quotes','mine','scrap'].includes(mode)||!el('scroll')||z.area!=='app'||mode==='scrap'&&customer())return
+ if(document.hidden||busy||!me||recorder||chatVoice?.active()||!el('overlay').hidden||!['inbox','jobs','quotes','mine','scrap'].includes(mode)||!el('scroll')||z.area!=='app'||mode==='scrap'&&customer())return
  if(document.activeElement?.matches('input,textarea,select'))return
  const before=JSON.stringify([jobs,quotes,...blocked]),n=refreshSeq
  try{
   const s=await request(apiPath)
-  if(busy||refreshSeq!==n||!el('overlay').hidden||document.activeElement?.matches('input,textarea,select'))return
+  if(busy||chatVoice?.active()||refreshSeq!==n||!el('overlay').hidden||document.activeElement?.matches('input,textarea,select'))return
   if(s.me?.id!==me?.id)return location.replace('/login')
   hydrate(s)
   if(before!==JSON.stringify([jobs,quotes,...blocked]))render(true)
