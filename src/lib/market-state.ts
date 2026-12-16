@@ -40,6 +40,7 @@ export async function snapshot(u:User|null){
  ])
  const ids=new Set([uid,...blocks.filter(b=>b.blockerId===uid).map(b=>b.blockedId)])
  const quotes=[]
+ const voiceCustomers=new Map<string,string>()
  const listings=[]
  for(const j of jobs){
   const extra:any=j.marketDetails||{}
@@ -59,6 +60,9 @@ export async function snapshot(u:User|null){
    image:media(extra.imageId),pic:'blank',route:'unknown',created:j.createdAt.getTime(),hiddenByAdmin:j.marketHidden,withdrawn:!['OPEN','QUOTED'].includes(j.status)})
   for(const q of related){
    ids.add(q.transporterId)
+   if(u.role==='TRANSPORTER'&&q.transporterId===uid&&!barred&&q.thread.some(m=>m.sender===j.customerId&&m.audioId)){
+    voiceCustomers.set(q.id,j.customerId)
+   }
    const revision=q.marketRevision||q.createdAt
    const last=q.thread.at(-1)?.createdAt||revision
    const proposal=q.proposedCollectionDate&&!q.marketRevision?`${dateKey(q.proposedCollectionDate)<today?'Previous suggestion':'Suggested collection'}: ${dateKey(q.proposedCollectionDate)} ${q.proposedCollectionFrom||''} ${q.proposedCollectionUntil||''}`:''
@@ -67,7 +71,7 @@ export async function snapshot(u:User|null){
     msg:admin?'':[q.message,proposal].filter(Boolean).join('\n'),voice:admin?null:media(q.voiceId),active:activeQuote(q),connected:q.thread.length>0,
     closedLabel:admin&&!activeQuote(q)?(q.status==='PENDING'?'Expired':q.status==='WITHDRAWN'?'Withdrawn':'Closed'):null,
     incoming:(q.thread.at(-1)?.sender||q.transporterId)!==uid,
-    log:admin?[]:q.thread.map(m=>({id:m.id,from:m.sender,text:m.body,picture:media(m.imageId),voice:media(m.audioId)}))})
+    log:admin?[]:q.thread.map(m=>({id:m.id,from:m.sender,createdAt:m.createdAt.getTime(),text:m.body,picture:media(m.imageId),voice:media(m.audioId)}))})
   }
  }
  const [members,reviews,legacy]=await Promise.all([
@@ -77,6 +81,17 @@ export async function snapshot(u:User|null){
    phone:true,businessName:true,companyNumber:true,businessAddress:true,yearsOperating:true,website:true,profileImagePath:true,truckPhotoPath:true
   }}):null
  ])
+ // A customer portrait is only returned alongside a voice note in this transporter's thread.
+ // Do not publish the portrait on the shared member or listing objects.
+ const portraits=new Map<string,string>()
+ if(voiceCustomers.size)for(const m of members){
+  const id=(m.marketProfile as {portraitId?:unknown}|null)?.portraitId
+  if(m.role==='CUSTOMER'&&typeof id==='string'&&id)portraits.set(m.id,id)
+ }
+ const conversations=voiceCustomers.size?quotes.map(q=>{
+  const author=voiceCustomers.get(q.id),photo=author&&portraits.get(author)
+  return photo?{...q,customerVoicePhoto:media(photo)+'&voiceQuote='+encodeURIComponent(q.id)}:q
+ }):quotes
  const p:any=u.marketProfile||{}
  const business=u.role==='TRANSPORTER'?{
   company:p.business??legacy?.businessName??'',number:p.companyNumber??legacy?.companyNumber??'',
@@ -84,7 +99,7 @@ export async function snapshot(u:User|null){
   web:p.website??legacy?.website??'',logo:p.logoId===null?null:media(p.logoId)||profileImageUrl(legacy?.profileImagePath),
   truck:p.truckId===null?null:media(p.truckId)||profileImageUrl(legacy?.truckPhotoPath)
  }:undefined
- return {today,placements,me:{id:uid,portrait:customer?media(p.portraitId):undefined,email:u.email,carried:u.emailVerificationSource==='existing-account',name:u.name,joined:u.createdAt,phone:u.phone||legacy?.phone||null,business,role:u.role,daily:u.dailyJobEmails,declared:hasDeclaration(u),declaredAt:u.role==='TRANSPORTER'?u.insuranceDeclaredAt:undefined},jobs:listings,quotes,
+ return {today,placements,me:{id:uid,portrait:customer?media(p.portraitId):undefined,email:u.email,carried:u.emailVerificationSource==='existing-account',name:u.name,joined:u.createdAt,phone:u.phone||legacy?.phone||null,business,role:u.role,daily:u.dailyJobEmails,declared:hasDeclaration(u),declaredAt:u.role==='TRANSPORTER'?u.insuranceDeclaredAt:undefined},jobs:listings,quotes:conversations,
   members:members.map(m=>{
    const p:any=m.marketProfile||{}
    const old=m.transporterVerification
@@ -99,11 +114,20 @@ export async function snapshot(u:User|null){
   audit:audit.map(a=>({what:a.action+' · '+a.target+' — '+a.reason,when:dateKey(a.createdAt)}))}
 }
 
-export async function getFile(u:User,id:string,range:string|null=null){
+export async function getFile(u:User,id:string,range:string|null=null,voiceQuote:string|null=null){
  const missing=()=>new Response(null,{status:404})
  const file=await prisma.marketMedia.findUnique({where:{id},select:{kind:true,author:true}})
  if(!file)return missing()
  let permitted=file.author===u.id
+ if(!permitted&&file.kind==='portrait'&&voiceQuote&&u.role==='TRANSPORTER'){
+  permitted=!!await prisma.quote.findFirst({where:{
+   id:voiceQuote,transporterId:u.id,thread:{some:{sender:file.author,audioId:{not:null}}},
+   job:{customerId:file.author,customer:{
+    role:'CUSTOMER',accountStatus:'ACTIVE',marketProfile:{path:['portraitId'],equals:id},
+    messageBlocks:{none:{blockedId:u.id}},blockedBy:{none:{blockerId:u.id}}
+   }}
+  },select:{id:true}})
+ }
  if(!permitted&&file.kind==='profile'){
   const owner=await prisma.user.findFirst({where:{id:file.author,accountStatus:'ACTIVE',OR:['imageId','logoId','truckId'].map(key=>({marketProfile:{path:[key],equals:id}}))},select:{id:true}})
   permitted=!!owner&&(u.role==='ADMIN'||!!await prisma.quote.findFirst({where:{transporterId:file.author,job:{customerId:u.id}},select:{id:true}}))

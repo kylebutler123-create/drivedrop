@@ -318,9 +318,15 @@
   }
  }
 
+ // Stylised seek bars. During recording the composer still uses the live microphone meter.
+ const seekShapes=[
+  [4,8,12,7,20,27,13,8,12,19,10,4,8,21,32,25,29,15,7,4,12,16,20,13,9,6,6,10,15,25,35,21,13,17,10,4],
+  [6,12,21,26,15,29,20,13,7,6,8,15,20,26,13,10,7,9,6,7,12,25,16,9,10,18,27,31,21,18,9,7,12,18,12,7],
+  [6,9,16,13,18,12,7,6,8,17,26,13,19,29,22,12,7,8,17,11,12,7,4,6,13,28,34,19,25,12,6,12,20,13,10,6]
+ ]
  function mountPlayer(audio,preload,{stopAudio,toast},recordedSeconds=0){
-  // The waveform is a seek control. The meter in the composer uses live input.
-  const heights=[4,9,15,8,16,24,15,7,10,18,12,8,14,26,20,11,6,10,16,8,13,20,27,16,12,6,8,15,22,14,8,11,18,12,7,4]
+  const heights=audio.closest('.cvRow')?seekShapes[(audio.getAttribute('src')||'').slice(-8).split('').reduce((sum,c)=>sum+c.charCodeAt(0),0)%seekShapes.length]:
+   [4,9,15,8,16,24,15,7,10,18,12,8,14,26,20,11,6,10,16,8,13,20,27,16,12,6,8,15,22,14,8,11,18,12,7,4]
   const player=document.createElement('div')
   player.className='cvPlayer'
   player.innerHTML='<button type="button" aria-label="Play voice note">'+play+'</button>'+
@@ -338,7 +344,7 @@
    const total=Number.isFinite(audio.duration)&&audio.duration>0?audio.duration:recordedSeconds
    const position=audio.currentTime||0
    const fraction=total?position/total:0
-   time.textContent=clock(position||Math.ceil(total))
+   time.textContent=total?clock(Math.ceil(Math.max(0,total-position))):position?clock(position):'–:––'
    seek.disabled=!Number.isFinite(audio.duration)||!audio.duration
    seek.value=String(Math.round(fraction*1000))
    seek.setAttribute('aria-valuetext',clock(position)+' of '+clock(total))
@@ -379,13 +385,29 @@
  }
 
  window.mountChatVoice=(log,form,options)=>{
+  for(const photo of log.querySelectorAll('.cvAvatar img')){
+   if(photo.complete&&!photo.naturalWidth)photo.remove()
+   else photo.addEventListener('error',()=>photo.remove(),{once:true})
+  }
   const clips=[...log.querySelectorAll('.chatbubble audio')]
-  const players=clips.map((audio,i)=>mountPlayer(audio,i>=clips.length-4,options))
+  // Load durations as older notes scroll into view, without fetching the entire thread.
+  const nearby=window.IntersectionObserver&&new IntersectionObserver(entries=>{
+   for(const entry of entries)if(entry.isIntersecting){
+    const audio=entry.target.querySelector('audio')
+    if(audio?.isConnected)audio.preload='metadata'
+    nearby.unobserve(entry.target)
+   }
+  },{root:log,rootMargin:'200px 0px'})
+  const players=clips.map((audio,i)=>{
+   const preload=!nearby||i>=clips.length-4
+   if(!preload)nearby.observe(audio.closest('.cvRow'))
+   return mountPlayer(audio,preload,options)
+  })
   const composer=mountComposer(form,options)
   return {
    active:()=>composer?.active()||clips.some(clip=>!clip.paused),
    interrupt:()=>composer?.interrupt(),
-   dispose(){composer?.dispose();players.forEach(dispose=>dispose())}
+   dispose(){nearby?.disconnect();composer?.dispose();players.forEach(dispose=>dispose())}
   }
  }
 })()

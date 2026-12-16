@@ -26,7 +26,28 @@
 #reply .cvRetry{margin-left:auto;padding:0 17px;min-height:38px;border-radius:22px;background:#103661;color:#fff;font-weight:700}
 #reply:is([data-note="sending"],[data-note="finishing"]) .cvMic{background:#123661;box-shadow:none}
 .cvSpin{display:block;width:18px;height:18px;border-radius:50%;border:2px solid currentColor;border-right-color:transparent;animation:cvSpin .7s linear infinite}
-#site #main #log .chatbubble.cvBubble{padding:7px 12px 7px 7px;width:min(269px,81%);min-width:0;white-space:normal}
+/* The sent time belongs to the whole entry. A player's time is the audio duration. */
+#log .cvDay{display:flex;align-items:center;gap:12px;color:#536b89;font-size:12.3px;font-weight:700;line-height:1.35;margin:4px 0 2px;text-align:center;white-space:nowrap}
+#log .cvDay::before,#log .cvDay::after{content:"";height:1px;flex:1;background:#d8e3ee}
+#log .cvEntry{display:flex;flex-direction:column;align-items:flex-start;min-width:0;align-self:stretch;gap:4px}
+#log .cvEntry.cvMine{align-items:flex-end}
+#log .cvEntry>.cvSent{color:#536b89;font:400 11.5px/1.2 DD,Arial,sans-serif;font-variant-numeric:tabular-nums;margin-inline:5px}
+#log .cvEntry.cvHasVoice>.cvSent{margin-inline:48px}
+#log .cvEntry>.introquote+.cvRow{margin-top:5px}
+#log .cvRow{width:min(302px,100%);display:flex;align-items:flex-end;gap:10px}
+#log .cvMine .cvRow{flex-direction:row-reverse}
+#site #main #log .cvRow .cvAvatar{flex:0 0 34px;width:34px;height:34px;position:relative;overflow:hidden;border-radius:50%;font-size:15px;box-shadow:none}
+#log .cvAvatar .liveImage{position:absolute;inset:0}
+#site #main #log .cvEntry .cvRow .chatbubble.cvBubble{box-sizing:border-box;padding:9px 13px 9px 10px;flex:1;min-width:0;max-width:none;white-space:normal;overflow:hidden;border-radius:6px 21px 21px 21px;background:#fff;border:1px solid #dae4ef;color:#103661}
+#site #main #log .cvEntry .cvRow .chatbubble.cvBubble.own{border-radius:21px 6px 21px 21px;background:#103661;color:white;border-color:transparent}
+#log .cvBubble audio[controls]{display:block;max-width:100%!important}
+#log .cvBubble .cvPlayer{gap:10px}
+#log .cvBubble .cvPlayer button{width:39px;height:39px}
+#log .cvBubble .cvPlayer time{font-size:14px;color:inherit;line-height:1.2}
+#log .cvBubble .cvTrack i{background:#355473;width:2%;opacity:1}
+#log .cvBubble.own .cvTrack i{background:#edf5ff}
+#log .cvBubble .cvTrack i.played{background:#ff791d}
+#log .cvBubble.own .cvTrack i.played{background:#ff974c}
 :is(#log,#reply) .cvPlayer{display:flex;align-items:center;gap:11px;font-variant-numeric:tabular-nums}
 :is(#log,#reply) .cvPlayer button{background:#103661;color:white;flex:none;width:42px;height:42px;border-radius:50%}
 #log .own .cvPlayer button{background:white;color:#103661}

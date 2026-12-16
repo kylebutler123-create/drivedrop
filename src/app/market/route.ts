@@ -45,16 +45,16 @@ export async function GET(request:Request){
  ${mobileHome?'<link rel="preload" as="image" href="/market/mobileLogo.svg" media="(max-width:1023px)"><link rel="preload" as="image" href="/market/seaside.webp" media="(max-width:1023px)">':''}
  ${mobileQuote?'<link rel="preload" as="image" href="/market/intro.webp" media="(max-width:760px)">':''}
  <link rel="stylesheet" href="/market/market.css?v=1215seo1">
- ${transporterAssets||customerAssets?'<script defer src="/market/account-desktop.js?v=1215e"></script>':''}
+ ${transporterAssets||customerAssets?'<script defer src="/market/account-desktop.js?v=1216layout1"></script>':''}
  ${transporterAssets?'<link rel="stylesheet" media="(min-width:1024px)" href="/market/transporter-desktop.css?v=1215m"><script defer src="/market/transporter-desktop.js?v=1215placements1"></script>':''}
  ${customerAssets?'<link rel="stylesheet" media="(min-width:1024px)" href="/market/customer-desktop.css?v=1215m"><script defer src="/market/customer-desktop.js?v=1215placements1"></script>':''}
  ${!mobileClient?'<link rel="stylesheet" media="(min-width:1024px)" href="/market/account-desktop.css?v=1215f">':''}
  <link rel="stylesheet" href="/market/advertising.css?v=1215placements1">
  <script defer src="/market/advertising.js?v=1215stats1"></script>
- <link rel="stylesheet" href="/market/voice-notes.css?v=1216v3">
- <script defer src="/market/voice-notes.js?v=1216v3"></script>
+ <link rel="stylesheet" href="/market/voice-notes.css?v=1216layout1">
+ <script defer src="/market/voice-notes.js?v=1216layout1"></script>
  <style>#loginForm62:before,#registerForm:before{content:"Shared demo · Use fictional details and media only";display:block;font-size:13px;color:#773700;background:#fff4df;padding:8px 12px;border-radius:9px;margin-bottom:8px}html.opening #stage{visibility:hidden}html.opening body{background:#f5f7fb}</style><script>document.documentElement.classList.add("opening")</script>
- <script defer blocking="render" src="/market/market.js?v=1216v1" onerror="document.documentElement.classList.remove('opening');document.addEventListener('DOMContentLoaded',function(){if(!document.querySelector('.publicIntro'))document.getElementById('main').textContent='Unable to open MoveAMotor. Please refresh the page.'})"></script>
+ <script defer blocking="render" src="/market/market.js?v=1216layout1" onerror="document.documentElement.classList.remove('opening');document.addEventListener('DOMContentLoaded',function(){if(!document.querySelector('.publicIntro'))document.getElementById('main').textContent='Unable to open MoveAMotor. Please refresh the page.'})"></script>
  </head><body>
 <div id="stage"><div id="site"><aside id="aside26"></aside><header id="heading"></header><div id="scroll"><main id="main">${page?publicIntro(page):'<noscript>'+panel+'</noscript>'}</main></div><nav id="foot" aria-label="Mobile navigation"></nav><div id="overlay" hidden><div id="dialog" role="dialog" aria-modal="true" aria-labelledby="dtitle"></div></div><div id="toast" role="status" hidden></div></div></div>
 <script type="application/json" id="publicInfo">${publicInfo}</script>
