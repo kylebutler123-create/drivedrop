@@ -818,6 +818,15 @@ async function ui(roles){
      }
     }
     if(role==='t'){
+     step='job opens the matching conversation'
+     const replied=page.locator('.newrow').filter({has:page.locator('.jobcta [data-a^="open:"]')}).first()
+     const replyJob=await replied.locator('[data-map]').getAttribute('data-map')
+     const conversation=(await active()).quotes.find(q=>q.job===replyJob&&q.connected)
+     assert(conversation)
+     await replied.getByRole('button',{name:/^In messages/}).click()
+     assert.equal(await page.locator('#reply').getAttribute('data-id'),conversation.id)
+     assert.equal(await page.locator('.talkjob [data-map]').getAttribute('data-map'),replyJob)
+     await click('jobs')
      if(phone){
       await page.setViewportSize({width:1120,height:520})
       await page.locator('.newrow').first().waitFor()
@@ -887,6 +896,17 @@ async function ui(roles){
       assert(sent&&sent.price===145.50)
       if(withVoice)await checkBidNote(page,sent,roles.c,'quote',width)
       else assert(sent.msg===msg&&sent.voice===null)
+      step='job opens the matching pending quote'
+      await click('jobs')
+      const quoted=page.locator('.newrow').filter({has:page.locator('[data-map="'+job+'"]')})
+      await quoted.getByRole('button',{name:/^Quote sent · £145\.50/}).click()
+      const target=page.locator('.quoteItem.landing')
+      assert.equal(await target.locator('.editQuote').getAttribute('data-a'),'editQuote:'+sent.id)
+      assert(await target.evaluate(card=>card===document.activeElement))
+      assert(await target.locator('.money').evaluate(el=>{
+       const price=el.getBoundingClientRect(),view=el.closest('#scroll').getBoundingClientRect()
+       return price.top>=view.top&&price.bottom<=view.bottom
+      }))
       await checkLabel('.quoteItem .editQuote','rgb(10, 32, 69)')
       await click('editQuote:'+sent.id)
       await checkLabel('#bid .btn.primary')

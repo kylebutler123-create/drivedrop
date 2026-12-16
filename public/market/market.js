@@ -1019,10 +1019,25 @@ function infoRow(j,pairAddresses=false){
   : `<span>${ic('pin')}${esc(j.from)} ${ic('arrow')} ${esc(j.to)}</span>`
  return `<div class="routeinfo"><h3>${esc(j.car)}</h3>${addresses}</div>`
 }
+Object.assign(paths,{
+ jobChat:'M5 4h14a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H9l-6 4V6a2 2 0 0 1 2-2Z M8 9h8 M8 13h5',
+ jobLock:'M7 10V7a5 5 0 0 1 10 0v3 M6 10h12q2 0 2 2v8q0 2-2 2H6q-2 0-2-2v-8q0-2 2-2M12 15v2'
+})
+function jobAction(j){
+ const q=byJob(j)
+ const link=(a,label,symbol,quiet=false)=>`<button type="button" data-a="${esc(a)}" class="jobLink${quiet?' quiet':''}" aria-label="${esc(label)} · ${esc(j.car)}">${ic(symbol)}<span>${esc(label)}</span>${ic('right')}</button>`
+ if(z.restricted[user]&&!q)return link('z:limit','Quoting restricted','jobLock',true)
+ if(j.barred||q&&paused(q))return link('z:noContact','Contact unavailable','ban',true)
+ if(!q)return btn('bid:'+j.id,'Send quote','btn primary sendbid')
+ if(connection(q)){
+  if(hiddenChat(q))return link('z:noContact:deleted','Contact unavailable','ban',true)
+  return link('open:'+q.id,'In messages','jobChat')
+ }
+ if(desktop?.enabled()&&!z.restricted[user])return btn('editQuote:'+q.id,'Edit quote · '+money(q.price),'btn editQuote')
+ return link('viewQuote:'+q.id,'Quote sent · '+money(q.price),'ok')
+}
 function job(j){
-const q=byJob(j),ending=j.end===today;
-const editable=desktop?.enabled()&&q&&!connection(q)&&!paused(q)&&!z.restricted[user]&&!j.barred;
-const action=editable?btn('editQuote:'+q.id,'Edit quote · '+money(q.price),'btn editQuote'):z.restricted[user]&&!q?pill('Quoting restricted'): (j.barred)?pill('Contact unavailable','','ban'):q?pill(connection(q)?'In messages':'Quote sent · '+money(q.price),'green','ok'):btn('bid:'+j.id,'Send quote','btn primary sendbid');
+const action=jobAction(j),ending=j.end===today;
 return `<article class="job newrow">${thumb(j,true)}<div class="jobinfo">${infoRow(j,true)}<div class="jobmeta">${transportMeta31(j)}</div></div><div class="jobperiod"><small>Collection window</small>${spanLabel(j)}${ending?'<small class="ending">Last day</small>':''}</div><div class="jobcta">${action}</div></article>`;
 }
 const radii=[10,25,50,75,100,150,200].map(m=>m+' miles');
@@ -1096,7 +1111,7 @@ function askWithdraw(q){
 function quotePage(){
 const wide=desktop?.enabled(),p=pending().filter(q=>!wide||desktop.matchQuote(jobOf(q).scrap)).sort((a,b)=>b.last-a.last);
 const heading=wide?desktop.quotesHeading():'<div class="title"><h1>My quotes</h1></div>';
-return `${heading}<div class="stack">${p.length?`${wide?'':'<p>When a customer replies, the conversation moves to Messages.</p>'}${p.map(q=>{let j=jobOf(q);return `<article class="panel quoteItem">${thumb(j,true)}${infoRow(j)}<div class="jobperiod"><small>Collection window</small>${spanLabel(j)}</div><div class="offered"><div class="q27price"><span class="money">${money(q.price)}</span><small>${j.scrap?'You pay · ':''}${q.revised?'Updated · ':''}Awaiting reply</small></div><div class="q27actions">${paused(q)?pill('Unavailable','','ban'):editControl(q)}<button class="delRequest" type="button" data-a="askWithdraw:${q.id}" aria-label="Delete ${j.scrap?'offer':'quote'} for ${esc(j.car)}">${ic('bin')} Delete</button></div></div><div class="quotefine">${q.msg?esc(q.msg):'Quote sent'} ${q.voice?`<div class="cvEntry cvMine">${voiceRow(q.owner,q.voice)}</div>`:''}</div></article>`}).join('')}`:empty('No quotes awaiting a reply','New quotes and scrap offers appear here until the customer replies or the listing closes.','jobs','Browse jobs')}</div>`
+return `${heading}<div class="stack">${p.length?`${wide?'':'<p>When a customer replies, the conversation moves to Messages.</p>'}${p.map(q=>{let j=jobOf(q);return `<article class="panel quoteItem${focusId===q.id?' landing':''}">${thumb(j,true)}${infoRow(j)}<div class="jobperiod"><small>Collection window</small>${spanLabel(j)}</div><div class="offered"><div class="q27price"><span class="money">${money(q.price)}</span><small>${j.scrap?'You pay · ':''}${q.revised?'Updated · ':''}Awaiting reply</small></div><div class="q27actions">${paused(q)?pill('Unavailable','','ban'):editControl(q)}<button class="delRequest" type="button" data-a="askWithdraw:${q.id}" aria-label="Delete ${j.scrap?'offer':'quote'} for ${esc(j.car)}">${ic('bin')} Delete</button></div></div><div class="quotefine">${q.msg?esc(q.msg):'Quote sent'} ${q.voice?`<div class="cvEntry cvMine">${voiceRow(q.owner,q.voice)}</div>`:''}</div></article>`}).join('')}`:empty('No quotes awaiting a reply','New quotes and scrap offers appear here until the customer replies or the listing closes.','jobs','Browse jobs')}</div>`
 }
 
 const deleteControl=j=>`<button type="button" data-a="askDelete:${j.id}" class="delRequest" aria-label="Delete ${esc(j.car)} ${j.scrap?'listing':'request'}">${ic('bin')} Delete</button>`;
@@ -1849,6 +1864,19 @@ if(k==='month')return stepMonth(Number(id))
 if(k==='date')return selectDay(id)
 if(k==='clearDays'){calStart='';calEnd='';return paintCal()}
 if(k==='applyDays')return applyDays()
+if(k==='viewQuote'){
+ if(mode!=='jobs'||customer()||!pending().includes(q))return
+ desktop?.clearTab()
+ jump('quotes',q.id)
+ const card=el('main').querySelector('.quoteItem.landing')
+ if(card){
+  card.tabIndex=-1
+  card.focus({preventScroll:true})
+  const rect=card.getBoundingClientRect(),view=el('scroll').getBoundingClientRect()
+  if(rect.top<view.top||rect.bottom>view.bottom)card.scrollIntoView({block:'center'})
+ }
+ return
+}
 if(k==='editQuote'&&q)return bid(jobOf(q),q)
 if(k==='profilepane')return pane(id)
 if(k==='locate')return locate(false)
@@ -1864,11 +1892,12 @@ if(k==='close')return closeModal();
 if(k==='vehiclePhoto'&&(desktop?.enabled()||cd?.enabled())&&j?.image)return modal(esc(j.car),`<div class="tdLargePhoto">${imgTag(j.image)}</div>`)
 if(k==='bid')return bid(j);
 if(k==='open'){
+if(!inbox().includes(q))return
+const fromJobs=mode==='jobs'
 if(mode!=='inbox'){mode='inbox';folder='all';jobFilter=0;query=''}
-if(!inbox().includes(q))return;
 if(customer())driver=q.owner;
 if(q.unread===user){q.unread=null;markRead(q)}
-thread=true;focusId=q.id;voice=false;return render(true)
+thread=true;focusId=q.id;voice=false;return render(!fromJobs)
 }
 if(k==='back'){thread=false;voice=false;return render(true)}
 if(k==='folder'){
@@ -2513,7 +2542,16 @@ function cmd26(a){
   const list=z.tickets.filter(t=>t.by===user);
   return modal('My support enquiries',`<div class="stack">${list.map(t=>`<div class="quote26"><b>${esc(t.head)}</b><p>${esc(t.text)}</p>${t.response?`<b>MoveAMotor Support</b><p>${esc(t.response)}</p>`:''}${flag26(t.done?'Resolved':'Open',t.done?'green':'orange')}</div>`).join('')||'<p>You have no support enquiries.</p>'}${act26('contact','Contact support','primary')}</div>`)
  }
- if(k==='limit')return modal('Account access',`<div class="stack"><p>${customer()?'Posting':'Quoting'} is currently restricted on this account. Contact support to request a review.</p>${act26('contact','Contact support','primary')}</div>`);
+ if(k==='limit')return modal('Account access',`<div class="stack"><p>${customer()?'Posting':'Quoting'} is currently restricted on this account. Contact support to request a review.</p>${act26('contact:review','Contact support','primary')}</div>`);
+ if(k==='noContact'){
+  const explanation=id==='deleted'?'You deleted this conversation. It will appear in Messages again if the customer replies.':'You can’t send a quote or message for this job. If you think there’s been a mistake, contact support.'
+  return modal('Contact unavailable',`<div class="stack"><p>${explanation}</p>${act26('contact:access','Contact support','primary')}</div>`)
+ }
+ if(k==='contact'&&(id==='access'||id==='review')){
+  go26('contact')
+  el('contact26').elements.topic.value=id==='review'?'Review a restriction':'Account access'
+  return
+ }
  if(['case','ticket','review','offer','job','person','notes','settings'].includes(k)&&admin26())return adminDetail26(k,id);
  return go26(k)
 }
