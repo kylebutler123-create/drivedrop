@@ -1,4 +1,5 @@
 import {savePlacement} from './market-advertising'
+import {createHash} from 'node:crypto'
 import {Prisma,type User} from '@prisma/client'
 import {z} from 'zod'
 import {prisma} from './prisma'
@@ -212,10 +213,17 @@ async function run(tx:Tx,account:User,d:any):Promise<{reply?:{to:string,subject:
  ensure(a==='reply'&&(connected||c)&&!await blocked(tx,uid,peer),'Messaging is unavailable.')
  ensure(connected||d.revision===(q.marketRevision||q.createdAt).getTime(),'The price changed. Refresh before replying.')
  ensure(await tx.user.findFirst({where:{id:peer,accountStatus:'ACTIVE'},select:{id:true}}),'This account is no longer active.')
+ // A lost response can leave a saved voice note on the server. Reuse its ID on manual retry.
+ let voiceId:string|undefined
+ if(d.audio&&d.voiceKey!==undefined){
+  const key=z.string().uuid().parse(d.voiceKey)
+  voiceId='vn-'+createHash('sha256').update(JSON.stringify([uid,q.id,key])).digest('hex')
+  if(await tx.marketMessage.findFirst({where:{id:voiceId,quoteId:q.id,sender:uid,audioId:{not:null}},select:{id:true}}))return {}
+ }
  const body=optional(3000).parse(d.text)
  const imageId=await attachment(tx,uid,'chat',d.picture), audioId=await attachment(tx,uid,'chat',d.audio,true)
  ensure((body||imageId||audioId)&&!(imageId&&audioId))
- await tx.marketMessage.create({data:{quoteId:q.id,sender:uid,body,imageId,audioId}})
+ await tx.marketMessage.create({data:{id:voiceId,quoteId:q.id,sender:uid,body,imageId,audioId}})
  return {}
 }
 async function blocked(tx:Tx,a:string,b:string){

@@ -825,10 +825,41 @@ async function ui(roles){
      await nav('inbox')
      await page.locator('.mailrows [data-a^="open:"]:visible').first().click()
      if(phone){
-      const voice=page.locator('#reply [data-a=voice]')
+      const voice=page.locator('#reply .cvMic')
       await voice.waitFor()
+      await page.locator('#compose').fill('Draft reply')
+      assert(await voice.isHidden())
+      assert(await page.locator('#reply .primary').isVisible())
       await checkLabel('#reply .primary')
-      assert(await voice.isEnabled())
+      await page.locator('#compose').fill('')
+      await voice.waitFor()
+      // testBidNote installed a synthetic microphone for this isolated page.
+      const id=await page.locator('#reply').getAttribute('data-id')
+      const thread=async()=>(await active()).quotes.find(x=>x.id===id).log
+      const count=(await thread()).length
+      for(const cancel of [true,false]){
+       const box=await voice.boundingBox()
+       const x=box.x+box.width/2,y=box.y+box.height/2
+       await page.mouse.move(x,y)
+       await page.mouse.down()
+       await page.locator('#reply[data-note="recording"] time').filter({hasText:/0:0[1-9]/}).waitFor()
+       if(cancel)await page.mouse.move(x-100,y,{steps:5})
+       await page.mouse.up()
+       await page.locator('#reply[data-note=""] .cvMic').waitFor()
+       await page.evaluate(()=>window.releaseTone())
+       assert(await page.evaluate(()=>window.testTracks.every(t=>t.readyState==='ended')))
+       const messages=await thread()
+       assert.equal(messages.length,cancel?count:count+1)
+       if(cancel)continue
+       const src=messages.at(-1).voice
+       assert(src.startsWith('/api/market?file='))
+       const probe=await fetch(base+src,{headers:{cookie:roles.c.cookie,range:'bytes=0-1'}})
+       assert.equal(probe.status,206)
+       assert.equal((await probe.arrayBuffer()).byteLength,2)
+       assert.equal((await fetch(base+src,{headers:{range:'bytes=0-1'}})).status,401)
+       await page.locator('#log .own .cvPlayer button').last().click()
+       await page.locator('#log .own .cvPlayer [aria-label="Pause voice note"]').last().click()
+      }
       await click('back')
       console.log('QA PASS Messages voice note control',width)
      }else{
