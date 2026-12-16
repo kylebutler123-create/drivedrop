@@ -703,7 +703,7 @@ function bidMessage(label){
  const time='<time class="vnTime">0:00</time>'
  return `<div class="vnField"><label for="messageText">${label}</label>
  <div class="vnInput"><textarea id="messageText" name="msg" maxlength="500" placeholder="Type a message or tap the mic"></textarea>${button('Mic','Record voice note',mic)}</div>
- <div class="vnBar live" hidden>${time}${wave}${button('Stop','Stop recording',stop)}</div>
+ <div class="vnBar live" hidden>${time}${wave}<span class="vnSlide" hidden>${svg('<path d="m15 6-6 6 6 6"/>')}Slide left to cancel</span>${button('Stop','Stop recording',stop)}</div>
  <div class="vnBar ready" hidden>${button('Play','Play voice note',play)}${wave}${time}${button('Remove','Delete voice note',remove)}</div>
  <audio preload="metadata" hidden></audio></div>`
 }
@@ -715,16 +715,26 @@ function mountBidNote(){
  const submit=find('button.primary'),audio=find('.vnField audio'),playIcon=play.innerHTML
  const bars=ready.querySelectorAll('i'),time=live.querySelector('time')
  const clock=n=>'0:'+String(Math.min(45,Math.max(0,n))).padStart(2,'0')
- let state='type',stream,device,started,interval,deadline,reader,duration,payload=''
+ const field=find('.vnField'),slide=find('.vnSlide'),tools=window.voiceNoteTools
+ let state='type',stream,device,started,interval,deadline,duration,payload=''
+ let take=null,lastPress=-Infinity
+ mic.title='Tap once to record or hold and release to attach. Slide left to cancel.'
+ mic.setAttribute('aria-description',mic.title)
+ tools?.guardControls(field)
  const focus=b=>b.focus({preventScroll:true})
  function show(next){
   state=next
-  text.hidden=!['type','permission'].includes(next)
+  // Keep the actual mic mounted and enabled until we receive the pointer release.
+  const holding=next==='live'&&take?.pointer!=null
+  field.dataset.mode=holding?'hold':next
+  text.hidden=!holding&&!['type','permission'].includes(next)
   live.hidden=!['live','encoding'].includes(next)
   ready.hidden=next!=='ready'
-  // A hidden draft should never be submitted along with a recording.
-  area.disabled=mic.disabled=next!=='type'
-  stop.disabled=next!=='live'
+  area.disabled=next!=='type'
+  mic.disabled=next!=='type'&&take?.pointer==null
+  slide.hidden=!holding
+  stop.hidden=holding
+  stop.disabled=next!=='live'||holding
   submit.disabled=!['type','ready'].includes(next)
  }
  function release(){
@@ -738,7 +748,7 @@ function mountBidNote(){
  }
  function reset(){
   release()
-  if(reader){reader.onload=reader.onerror=null;reader.abort();reader=null}
+  take=null
   payload=''
   audio.pause()
   if(audio.hasAttribute('src')){audio.removeAttribute('src');audio.load()}
@@ -751,9 +761,11 @@ function mountBidNote(){
  function finish(){
   if(state!=='live')return
   duration=Math.max(.1,(performance.now()-started)/1000)
+  take.pointer=null
   show('encoding')
   clearInterval(interval);clearTimeout(deadline)
-  if(device.state==='recording')device.stop()
+  deadline=setTimeout(()=>fail('Recording timed out. Please try again.'),8000)
+  try{if(device.state==='recording')device.stop()}catch{fail('Recording interrupted. Please try again.')}
  }
  function progress(){
   const length=Number.isFinite(audio.duration)&&audio.duration>0?audio.duration:duration
@@ -766,52 +778,78 @@ function mountBidNote(){
   play.setAttribute('aria-label',play.title)
   play.innerHTML=on?'<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="6" y="4" rx="1" width="4" height="16"/><rect x="14" y="4" rx="1" width="4" height="16"/></svg>':playIcon
  }
- function encode(chunks,type){
-  if(state==='live')finish()
-  release()
-  const clip=new Blob(chunks,{type:type.split(';')[0]})
-  if(!clip.size||clip.size>1300000)return fail('Please try recording again, up to 45 seconds.')
-  reader=new FileReader()
-  reader.onerror=()=>fail('Could not save this recording. Please try again.')
-  reader.onload=()=>{
-   payload=reader.result;reader=null
-   audio.src=payload
+ async function encode(attempt){
+  if(take!==attempt)return
+  if(state!=='encoding')return fail('Recording stopped unexpectedly. Please try again.')
+  stream?.getTracks().forEach(track=>track.stop())
+  try{
+   const data=await tools.asAudio(attempt.chunks)
+   if(take!==attempt)return
+   release()
+   take=null;payload=data;audio.src=data
    show('ready');playing(false);progress();focus(play)
-  }
-  reader.readAsDataURL(clip)
+  }catch(e){if(take===attempt)fail(e.message)}
  }
- async function start(){
-  if(busy||state!=='type')return
-  if(!navigator.mediaDevices?.getUserMedia||!window.MediaRecorder)return fail('Recording is unavailable in this browser. You can still type a message.')
+ async function start(event){
+  if(busy||state!=='type'||document.hidden||bidNote!==session)return
+  if(!tools||!navigator.mediaDevices?.getUserMedia||!window.MediaRecorder)return fail('Recording is unavailable in this browser. You can still type a message.')
+  stopAudio()
+  const attempt=take={pointer:event?.pointerId,x:event?.clientX,pressed:performance.now(),chunks:[]}
+  if(event)try{mic.setPointerCapture(attempt.pointer)}catch{return fail('Please tap the microphone again.')}
   show('permission')
+  deadline=setTimeout(()=>fail('Microphone access timed out. Please try again.'),15000)
   try{
    const input=await navigator.mediaDevices.getUserMedia({audio:true})
-   if(bidNote!==session||state!=='permission'||!form.isConnected||document.hidden){
-    input.getTracks().forEach(t=>t.stop())
-    if(bidNote===session&&state==='permission')reset()
+   // Never revive a cancelled press, even if another take is already waiting.
+   if(take!==attempt||bidNote!==session||!form.isConnected||document.hidden){
+    input.getTracks().forEach(track=>track.stop())
+    if(take===attempt)reset()
     return
    }
+   clearTimeout(deadline)
    stream=input
-   const mimeType=['audio/mp4','audio/webm','audio/ogg'].find(t=>MediaRecorder.isTypeSupported(t))
-   if(!mimeType)return fail('Your browser cannot record a supported audio format. You can type a message.')
-   const chunks=[],r=new MediaRecorder(stream,{mimeType,audioBitsPerSecond:64000})
-   device=r
-   r.ondataavailable=e=>{if(e.data.size)chunks.push(e.data)}
-   r.onerror=()=>fail('Recording stopped unexpectedly. Please try again.')
-   r.onstop=()=>encode(chunks,r.mimeType||mimeType)
+   const r=device=tools.recorderFor(stream)
+   r.ondataavailable=e=>{if(take===attempt&&e.data.size)attempt.chunks.push(e.data)}
+   r.onerror=()=>{if(take===attempt)fail('Recording stopped unexpectedly. Please try again.')}
+   r.onstop=()=>encode(attempt)
+   for(const track of stream.getAudioTracks())track.onended=()=>{
+    if(take===attempt&&state==='live')fail('Microphone disconnected. Please try again.')
+   }
    r.start()
    started=performance.now();time.textContent=clock(0)
-   show('live');focus(stop)
-   interval=setInterval(()=>{time.textContent=clock(Math.floor((performance.now()-started)/1000))},250)
-   deadline=setTimeout(finish,45000)
+   show('live')
+   if(attempt.pointer==null)focus(stop)
+   interval=setInterval(()=>{time.textContent=clock(Math.floor((performance.now()-started)/1000))},200)
+   deadline=setTimeout(finish,tools.limit)
   }catch(e){
-   fail(e.name==='NotAllowedError'?'Allow microphone access to record, or type a message.':'Microphone unavailable. You can still type a message.')
+   if(take===attempt)fail(e.name==='NotAllowedError'?'Allow microphone access to record, or type a message.':'Microphone unavailable. You can still type a message.')
   }
+ }
+ function drag(event){
+  if(take?.pointer!==event.pointerId)return
+  if(take.x-event.clientX>=Math.min(74,field.clientWidth*.21))fail('Voice note discarded.')
+ }
+ function lift(event){
+  lastPress=performance.now()
+  drag(event)
+  if(take?.pointer!==event.pointerId)return
+  take.pointer=null
+  if(lastPress-take.pressed<tools.holdMs){
+   // A quick tap is hands-free, even if permission is still being requested.
+   show(state)
+   if(state==='live')focus(stop)
+  }else if(state!=='live'||lastPress-started<150){
+   fail('The mic wasn’t ready. Tap once or hold a little longer.')
+  }else finish()
+ }
+ function lost(event){
+  if(take?.pointer===event.pointerId)fail('Voice note discarded.')
  }
  function background(){
   if(!document.hidden)return
   audio.pause()
-  if(state==='live')finish()
+  if(state==='permission'||take?.pointer!=null)reset()
+  else if(state==='live')finish()
  }
  const session={
   form,
@@ -827,7 +865,20 @@ function mountBidNote(){
   }
  }
  bidNote=session
- mic.onclick=start
+ mic.oncontextmenu=e=>e.preventDefault()
+ mic.onpointerdown=e=>{
+  if(e.button!==0||!e.isPrimary||state!=='type')return
+  e.preventDefault()
+  lastPress=performance.now()
+  start(e)
+ }
+ mic.onpointermove=drag
+ mic.onpointerup=lift
+ mic.onpointercancel=mic.onlostpointercapture=lost
+ mic.onclick=e=>{
+  // A keyboard or assistive click has no preceding pointer gesture.
+  if(e.detail===0&&!e.pointerType&&performance.now()-lastPress>300)start()
+ }
  stop.onclick=finish
  remove.onclick=()=>{if(!busy){reset();focus(mic)}}
  play.onclick=async()=>{
