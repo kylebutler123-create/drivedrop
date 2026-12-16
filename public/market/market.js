@@ -666,16 +666,20 @@ const v=Object.assign({from:'',date:today,end:later(today,2),make:'',model:'',ty
  ${[['List your vehicle','Tell buyers about your vehicle and choose a collection window.'],['Compare purchase offers','Go to Requests and select View offers to compare prices and read reviews.'],['Arrange the sale','Reply to the buyer to agree payment and collection directly. There’s no collection fee.']].map(([a,b],i)=>`<div class="steps"><span class="number">${i+1}</span><div><b>${a}</b><p>${b}</p></div></div>`).join('')}</aside></div>${banner('scrap')}</div>`
 }
 
+function scrapMark(){
+ return `<span class="scrapMark" role="img" aria-label="Scrap vehicle">${ic('recycle')}</span>`
+}
+function scrapBadge(){
+ return `<span class="photoScrapBadge">${ic('recycle')} Scrap</span>`
+}
 function scrapCard(j){
- const q=byJob(j);
- let cta=z.restricted[user]&&!q?pill('Offers restricted'): (j.barred)?pill('Contact unavailable','','ban'):q?connection(q)?hiddenChat(q)?pill('Offer sent'):btn('open:'+q.id,'Messages','btn','chat'):btn('editQuote:'+q.id,'Edit offer · '+money(q.price),'btn','edit'):btn('bid:'+j.id,'Send offer','btn primary');
- return `<article class="scrapCard panel"><div class="scrapPic">${scrapVehicle(j)}${mapButton(j)}<div>${ic('recycle')} Scrap</div></div>
+ return `<article class="scrapCard panel"><div class="scrapPic">${scrapVehicle(j)}${scrapMark()}${scrapBadge()}</div>
  <div class="scrapDescription">
  <div class="spread"><h2>${esc(j.car)}</h2>${filter.near?pill(Math.round(dist(j))+' mi away','','pin'):''}</div>
  <div class="scrapLine">${ic('pin')}<b>${esc(j.from)}</b></div><div class="scrapLine">${ic('cal')}${windowText(j)}</div>
  <div class="scrapCondition">${esc(j.run)} · ${esc(j.keys)}</div>${v5Tag(j)}
  ${j.notes?'<p>'+esc(j.notes)+'</p>':''}</div>
- <div class="scrapCTAs">${cta}</div></article>`
+ <div class="scrapCTAs">${jobAction(j)}</div></article>`
 }
 function scrapFeed(){
  const list=scrapLive().filter(j=>dist(j)<=parseInt(filter.within)&&(filter.type.startsWith('All')||j.type===filter.type));
@@ -1020,21 +1024,23 @@ function infoRow(j,pairAddresses=false){
  return `<div class="routeinfo"><h3>${esc(j.car)}</h3>${addresses}</div>`
 }
 Object.assign(paths,{
+ quoteSliders:'M4 7h5m4 0h7M4 17h10m4 0h2M13 7a2.2 2.2 0 1 1-4.4 0 2.2 2.2 0 1 1 4.4 0M18 17a2.2 2.2 0 1 1-4.4 0 2.2 2.2 0 1 1 4.4 0',
+ quoteTick:'m5 12 4.5 4.5L19 7',
  jobChat:'M5 4h14a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H9l-6 4V6a2 2 0 0 1 2-2Z M8 9h8 M8 13h5',
  jobLock:'M7 10V7a5 5 0 0 1 10 0v3 M6 10h12q2 0 2 2v8q0 2-2 2H6q-2 0-2-2v-8q0-2 2-2M12 15v2'
 })
 function jobAction(j){
- const q=byJob(j)
- const link=(a,label,symbol,quiet=false)=>`<button type="button" data-a="${esc(a)}" class="jobLink${quiet?' quiet':''}" aria-label="${esc(label)} · ${esc(j.car)}">${ic(symbol)}<span>${esc(label)}</span>${ic('right')}</button>`
- if(z.restricted[user]&&!q)return link('z:limit','Quoting restricted','jobLock',true)
- if(j.barred||q&&paused(q))return link('z:noContact','Contact unavailable','ban',true)
- if(!q)return btn('bid:'+j.id,'Send quote','btn primary sendbid')
+ const q=byJob(j),scrap=j.scrap,restricted=z.restricted[user]
+ const link=(a,label,symbol)=>`<button type="button" data-a="${esc(a)}" class="jobLink" aria-label="${esc(label)} · ${esc(j.car)}">${ic(symbol)}<span>${esc(label)}</span>${ic('right')}</button>`
+ if(restricted&&!q)return link(scrap?'z:limit:scrap':'z:limit',scrap?'Offers restricted':'Quoting restricted','jobLock')
+ if(j.barred||q&&paused(q))return link(scrap?'z:noContact:scrap':'z:noContact','Contact unavailable','ban')
+ if(!q)return scrap?btn('bid:'+j.id,'Send offer','btn primary'):btn('bid:'+j.id,'Send quote','btn primary sendbid')
  if(connection(q)){
-  if(hiddenChat(q))return link('z:noContact:deleted','Contact unavailable','ban',true)
+  if(hiddenChat(q))return link('z:noContact:deleted','Contact unavailable','ban')
   return link('open:'+q.id,'In messages','jobChat')
  }
- if(desktop?.enabled()&&!z.restricted[user])return btn('editQuote:'+q.id,'Edit quote · '+money(q.price),'btn editQuote')
- return link('viewQuote:'+q.id,'Quote sent · '+money(q.price),'ok')
+ if(desktop?.enabled()&&!restricted)return scrap?btn('editQuote:'+q.id,'Edit offer · '+money(q.price),'btn','edit'):btn('editQuote:'+q.id,'Edit quote · '+money(q.price),'btn editQuote')
+ return link('viewQuote:'+q.id,(scrap?'Offer sent · ':'Quote sent · ')+money(q.price),'ok')
 }
 function job(j){
 const action=jobAction(j),ending=j.end===today;
@@ -1108,10 +1114,56 @@ function askWithdraw(q){
  el('dialog').querySelector('.actionsRow button').focus({preventScroll:true})
 }
 
+// Transporter quotes share the same three categories as the desktop tabs.
+const quoteKinds={all:'All',transport:'Transport quotes',scrap:'Scrap offers'}
+let quoteKind='all'
+function quoteHeading(){
+ const label=quoteKinds[quoteKind]
+ return `<div class="title quoteHeading"><h1>My quotes</h1>
+ <div class="quoteChooser"><button id="quoteSelect" type="button" data-a="quoteMenu" data-chosen="${quoteKind}" aria-label="Filter my quotes, ${label}" aria-haspopup="menu" aria-expanded="false" aria-controls="quoteMenu">
+ ${ic('quoteSliders')}<span>${label}</span>${ic('down')}</button>
+ <div id="quoteMenu" role="menu" aria-label="Filter my quotes" hidden>
+ ${Object.entries(quoteKinds).map(([value,name])=>`<button type="button" role="menuitemradio" aria-checked="${quoteKind===value}" tabindex="-1" data-a="quoteKind:${value}"><span>${name}</span>${ic('quoteTick')}</button>`).join('')}
+ </div></div></div>`
+}
+function toggleQuoteMenu(open,restore=false){
+ const menu=el('quoteMenu'),trigger=el('quoteSelect')
+ if(!menu||!trigger)return
+ menu.hidden=!open
+ trigger.setAttribute('aria-expanded',String(open))
+ if(open)menu.querySelector('[aria-checked=true]').focus({preventScroll:true})
+ else if(restore)trigger.focus({preventScroll:true})
+}
+function dismissQuoteMenu(e){
+ if(el('quoteMenu')?.hidden===false&&!e.target.closest('.quoteChooser'))toggleQuoteMenu(false)
+}
+document.addEventListener('focusin',dismissQuoteMenu)
+document.addEventListener('pointerdown',dismissQuoteMenu)
+document.addEventListener('keydown',e=>{
+ if(!e.target.closest('.quoteChooser'))return
+ const menu=el('quoteMenu')
+ if(e.key==='Escape'&&!menu.hidden){e.preventDefault();toggleQuoteMenu(false,true);return}
+ if(e.key==='Tab'){if(!menu.hidden)toggleQuoteMenu(false,true);return}
+ const items=Array.from(menu.children),index=items.indexOf(e.target),n=items.length
+ const key=e.key.length===1?e.key.toLowerCase():e.key
+ const next={ArrowDown:(index+1)%n,ArrowUp:index<0?n-1:(index+n-1)%n,Home:0,End:n-1,a:0,t:1,s:2}[key]
+ if(next===undefined)return
+ e.preventDefault()
+ if(menu.hidden)toggleQuoteMenu(true)
+ items[next].focus({preventScroll:true})
+})
+function emptyQuotes(wide){
+ if(!wide&&quoteKind==='scrap')return empty('No scrap offers awaiting a reply','Your offers for scrap vehicles will appear here.','scrap','Browse scrap vehicles')
+ if(!wide&&quoteKind==='transport')return empty('No transport quotes awaiting a reply','Your quotes for transport jobs will appear here.','jobs','Browse jobs')
+ return empty('No quotes awaiting a reply','New quotes and scrap offers appear here until the customer replies or the listing closes.','jobs','Browse jobs')
+}
 function quotePage(){
-const wide=desktop?.enabled(),p=pending().filter(q=>!wide||desktop.matchQuote(jobOf(q).scrap)).sort((a,b)=>b.last-a.last);
-const heading=wide?desktop.quotesHeading():'<div class="title"><h1>My quotes</h1></div>';
-return `${heading}<div class="stack">${p.length?`${wide?'':'<p>When a customer replies, the conversation moves to Messages.</p>'}${p.map(q=>{let j=jobOf(q);return `<article class="panel quoteItem${focusId===q.id?' landing':''}">${thumb(j,true)}${infoRow(j)}<div class="jobperiod"><small>Collection window</small>${spanLabel(j)}</div><div class="offered"><div class="q27price"><span class="money">${money(q.price)}</span><small>${j.scrap?'You pay · ':''}${q.revised?'Updated · ':''}Awaiting reply</small></div><div class="q27actions">${paused(q)?pill('Unavailable','','ban'):editControl(q)}<button class="delRequest" type="button" data-a="askWithdraw:${q.id}" aria-label="Delete ${j.scrap?'offer':'quote'} for ${esc(j.car)}">${ic('bin')} Delete</button></div></div><div class="quotefine">${q.msg?esc(q.msg):'Quote sent'} ${q.voice?`<div class="cvEntry cvMine">${voiceRow(q.owner,q.voice)}</div>`:''}</div></article>`}).join('')}`:empty('No quotes awaiting a reply','New quotes and scrap offers appear here until the customer replies or the listing closes.','jobs','Browse jobs')}</div>`
+const wide=desktop?.enabled(),p=pending().filter(q=>{
+ const scrap=jobOf(q).scrap
+ return wide?desktop.matchQuote(scrap):quoteKind==='all'||quoteKind===(scrap?'scrap':'transport')
+}).sort((a,b)=>b.last-a.last);
+const heading=wide?desktop.quotesHeading():quoteHeading();
+return `${heading}<div class="stack">${p.length?`${wide?'':'<p>When a customer replies, the conversation moves to Messages.</p>'}${p.map(q=>{let j=jobOf(q);return `<article class="panel quoteItem${focusId===q.id?' landing':''}">${thumb(j,true)}${infoRow(j)}<div class="jobperiod"><small>Collection window</small>${spanLabel(j)}</div><div class="offered"><div class="q27price"><span class="money">${money(q.price)}</span><small>${j.scrap?'You pay · ':''}${q.revised?'Updated · ':''}Awaiting reply</small></div><div class="q27actions">${paused(q)?pill('Unavailable','','ban'):editControl(q)}<button class="delRequest" type="button" data-a="askWithdraw:${q.id}" aria-label="Delete ${j.scrap?'offer':'quote'} for ${esc(j.car)}">${ic('bin')} Delete</button></div></div><div class="quotefine">${q.msg?esc(q.msg):'Quote sent'} ${q.voice?`<div class="cvEntry cvMine">${voiceRow(q.owner,q.voice)}</div>`:''}</div></article>`}).join('')}`:emptyQuotes(wide)}</div>`
 }
 
 const deleteControl=j=>`<button type="button" data-a="askDelete:${j.id}" class="delRequest" aria-label="Delete ${esc(j.car)} ${j.scrap?'listing':'request'}">${ic('bin')} Delete</button>`;
@@ -1728,7 +1780,7 @@ function messages(){
  ${blockedList()}${list.length?`<div class="mailfoot">${ic('lock')} ${c?'Only the transporter you reply to sees your message.':'Only you and the customer can see your messages.'}</div>`:''}</div>
  ${q?`<section class="talkpane">${chatPane(q)}</section>`:neutralPane()}</div></div>`
 }
-const editControl=q=>z.restricted[user]?btn('z:limit','Quoting restricted','btn slim','lock'):btn('editQuote:'+q.id,jobOf(q).scrap?'Edit offer':'Edit quote','btn slim editQuote','edit');
+const editControl=q=>z.restricted[user]?btn(jobOf(q).scrap?'z:limit:scrap':'z:limit',jobOf(q).scrap?'Offers restricted':'Quoting restricted','btn slim','lock'):btn('editQuote:'+q.id,jobOf(q).scrap?'Edit offer':'Edit quote','btn slim editQuote','edit');
 const revisions=q=>q.revised?`<small class="revision">${q.previous!==q.price?(jobOf(q).scrap?'Previous offer · ':'Previous quote · ')+money(q.previous):jobOf(q).scrap?'Offer details updated':'Quote details updated'}</small>`:'';
 function bid(j,q=null){
 if(j.barred)return;
@@ -1747,6 +1799,7 @@ ${editing?note('Current quote · '+money(q.price),'The customer will see your up
 }
 
 function jump(k,which=0,open=false){
+if(k==='quotes')quoteKind='all'
 if(cd?.enabled())cd.navigate(k);
 mode=k;focusId=which;thread=open;filterOpen=false;query='';folder='all';jobFilter=0;voice=false;render()
 }
@@ -1827,6 +1880,17 @@ if(cd?.enabled())cd.beforeAction(a)
 if(a.startsWith('td:'))return desktop?.click(a.slice(3));
 if(a==='account')desktop?.reset();
 if(a==='quotes')desktop?.clearTab();
+if(a==='quoteMenu')return toggleQuoteMenu(el('quoteMenu').hidden)
+if(a.startsWith('quoteKind:')){
+ const choice=a.slice(10)
+ if(!Object.hasOwn(quoteKinds,choice)||mode!=='quotes'||customer())return
+ if(choice===quoteKind)return toggleQuoteMenu(false,true)
+ quoteKind=choice
+ focusId=0
+ render()
+ el('quoteSelect')?.focus({preventScroll:true})
+ return
+}
 if(a.startsWith('a62:')||['fill62','sign62','join62','toggle62','forgot62'].includes(a))return action62(a,b);
 if(a==='expand56'||a==='fold56')return expand56(a==='expand56');
 if(el('post')?.dataset.combined&&['filterjob','open','profile','newjob'].includes(a.split(':')[0]))remember();
@@ -1865,7 +1929,7 @@ if(k==='date')return selectDay(id)
 if(k==='clearDays'){calStart='';calEnd='';return paintCal()}
 if(k==='applyDays')return applyDays()
 if(k==='viewQuote'){
- if(mode!=='jobs'||customer()||!pending().includes(q))return
+ if(!['jobs','scrap'].includes(mode)||customer()||!pending().includes(q))return
  desktop?.clearTab()
  jump('quotes',q.id)
  const card=el('main').querySelector('.quoteItem.landing')
@@ -1893,7 +1957,7 @@ if(k==='vehiclePhoto'&&(desktop?.enabled()||cd?.enabled())&&j?.image)return moda
 if(k==='bid')return bid(j);
 if(k==='open'){
 if(!inbox().includes(q))return
-const fromJobs=mode==='jobs'
+const fromJobs=mode==='jobs'||mode==='scrap'
 if(mode!=='inbox'){mode='inbox';folder='all';jobFilter=0;query=''}
 if(customer())driver=q.owner;
 if(q.unread===user){q.unread=null;markRead(q)}
@@ -2542,9 +2606,9 @@ function cmd26(a){
   const list=z.tickets.filter(t=>t.by===user);
   return modal('My support enquiries',`<div class="stack">${list.map(t=>`<div class="quote26"><b>${esc(t.head)}</b><p>${esc(t.text)}</p>${t.response?`<b>MoveAMotor Support</b><p>${esc(t.response)}</p>`:''}${flag26(t.done?'Resolved':'Open',t.done?'green':'orange')}</div>`).join('')||'<p>You have no support enquiries.</p>'}${act26('contact','Contact support','primary')}</div>`)
  }
- if(k==='limit')return modal('Account access',`<div class="stack"><p>${customer()?'Posting':'Quoting'} is currently restricted on this account. Contact support to request a review.</p>${act26('contact:review','Contact support','primary')}</div>`);
+ if(k==='limit')return modal('Account access',`<div class="stack"><p>${id==='scrap'?'You can’t send new offers from this account at the moment.':(customer()?'Posting':'Quoting')+' is currently restricted on this account.'} Contact support to request a review.</p>${act26('contact:review','Contact support','primary')}</div>`);
  if(k==='noContact'){
-  const explanation=id==='deleted'?'You deleted this conversation. It will appear in Messages again if the customer replies.':'You can’t send a quote or message for this job. If you think there’s been a mistake, contact support.'
+  const explanation=id==='deleted'?'You deleted this conversation. It will appear in Messages again if the customer replies.':id==='scrap'?'You can’t send an offer or message for this vehicle. If you think there’s been a mistake, contact support.':'You can’t send a quote or message for this job. If you think there’s been a mistake, contact support.'
   return modal('Contact unavailable',`<div class="stack"><p>${explanation}</p>${act26('contact:access','Contact support','primary')}</div>`)
  }
  if(k==='contact'&&(id==='access'||id==='review')){
@@ -2809,7 +2873,8 @@ function listingPhoto(j){
  return `<button type="button" class="photo customScrap tdVehicle" data-a="vehiclePhoto:${esc(j.id)}" aria-label="Enlarge photo of ${esc(j.car)}">${imgTag(j.image)}</button>`
 }
 function thumb(j,zoom=false){
- return `<div class="thumb">${zoom?listingPhoto(j):photoHtml(j)}${mapButton(j)}</div>`
+ const scrap=j.scrap&&me?.role==='TRANSPORTER'
+ return `<div class="thumb">${zoom?listingPhoto(j):photoHtml(j)}${scrap?scrapMark()+scrapBadge():mapButton(j)}</div>`
 }
 const geoCache=new Map(),located=new Map()
 function locationTerms(raw){
