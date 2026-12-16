@@ -422,8 +422,17 @@ async function checkBidNote(page,sent,receiver,kind,width){
  assert(res.headers.get('content-type').startsWith('audio/'))
  assert((await res.arrayBuffer()).byteLength>100)
  assert.equal((await fetch(base+sent.voice)).status,401)
- await audio.evaluate(async a=>{await a.play();a.pause()})
- console.log('QA PASS saved voice note and customer access',kind,width)
+ const player=card.locator('.cvPlayer')
+ assert(await card.locator('.cvAvatar').isVisible())
+ assert(await audio.evaluate(a=>a.hidden&&!a.controls))
+ assert(await player.locator('.cvTrack i').count()>0)
+ assert(await player.getByRole('slider',{name:'Voice note position'}).isVisible())
+ const play=player.getByRole('button',{name:'Play voice note'})
+ await play.click()
+ await player.getByRole('button',{name:'Pause voice note'}).click()
+ await play.waitFor()
+ assert(await audio.evaluate(a=>a.paused))
+ console.log('QA PASS saved quote waveform, playback and customer access',kind,width)
 }
 
 async function ui(roles){
