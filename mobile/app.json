@@ -50,7 +50,8 @@
       "expo-web-browser",
       "expo-font",
       "expo-status-bar",
-      "./plugins/withAndroidCameraQuery"
+      "./plugins/withAndroidCameraQuery",
+      "./plugins/withOptionalMicrophone"
     ],
     "platforms": [
       "ios",
