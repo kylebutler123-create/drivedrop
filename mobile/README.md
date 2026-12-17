@@ -6,7 +6,17 @@ The owner rejected build 1's separate native dashboard. The app now presents the
 
 `src/components/Website.tsx` hosts one persistent WebView. `/app` uses the existing website cookie to open the appropriate workspace, or `/login` for guests. Sign-in, role checks, logout and session expiry belong to the website. First-party cookies persist inside the app; they are not shared with Safari. The previous native bearer-token provider is removed. Build 1 users sign in again using the same QA credentials.
 
-The native layer provides safe-area containment, Android history back, iOS back/forward gestures, recovery after a connection or WebView process failure, and reviewed external phone/email/maps/payment links. It injects no product UI or credential bridge. Only the configured HTTPS origin stays in the main WebView; map embeds are narrowly allowed. Product styles and navigation remain owned by the website.
+The native layer provides safe-area containment, Android system Back handling, iOS back/forward gestures, recovery after a connection or WebView process failure, and reviewed external phone/email/maps/payment links. It injects no product UI or credential bridge. Only the configured HTTPS origin stays in the main WebView; map embeds are narrowly allowed. Product styles and navigation remain owned by the website.
+
+## Android Back on the marketplace
+
+Use the system button or edge gesture. The Android host asks the current page to use its existing menu, dialog, thread and tab controls. The reply contains only the press ID and an action. When changing the mobile site, check the selectors in `src/lib/androidBack.ts` against both account types.
+
+- From Messages, open a conversation, type a draft and go back to the inbox. Reopening the conversation should restore the draft.
+- On a new or edited quote or scrap offer, change the text or record a note. Check **Keep editing** and **Discard** separately. Neither should send anything.
+- On another main tab, Back should return customers to **Get a quote** and transporters to **Available jobs**. Open menus, maps, filters and expanded vehicle details close first.
+- At the main screen, check **Stay in app**, Back again while the prompt is visible, and **Exit app**. Only the last action should leave the app. Repeat after disconnecting the device and restarting.
+- Run `npm run check` with Node 24 for the automated Android checks. Use the `android-qa` profile for a signed APK.
 
 ## Test environment
 

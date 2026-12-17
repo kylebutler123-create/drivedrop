@@ -2,6 +2,8 @@ import {useEffect, useMemo, useRef, useState} from 'react';
 import {ActivityIndicator, Alert, BackHandler, Linking, Platform, Pressable, StyleSheet, Text, View} from 'react-native';
 import {SafeAreaView} from 'react-native-safe-area-context';
 import {WebView} from 'react-native-webview';
+import {createAndroidBack, trackEdits, type BackPrompt} from '../lib/androidBack';
+import BackConfirmation from './BackConfirmation';
 import Constants from 'expo-constants';
 import * as WebBrowser from 'expo-web-browser';
 import {API_ORIGIN, DEMO_ORIGIN, canEnterDemo, navigationKind, embeddedNavigationAllowed, type WebsiteMode} from '../lib/links';
@@ -25,14 +27,32 @@ function WebsiteSession({mode, onChangeMode}: {mode: WebsiteMode; onChangeMode: 
   const [showDemoEntry, setShowDemoEntry] = useState(false);
   const source = useMemo(() => ({uri}), [uri]);
 
+  const [prompt, setPrompt] = useState<BackPrompt | null>(null);
+  const origin = isDemo ? DEMO_ORIGIN : API_ORIGIN;
+  const android = Platform.OS === 'android';
+  const back = useRef<ReturnType<typeof createAndroidBack> | null>(null);
   useEffect(() => {
-    const subscription = BackHandler.addEventListener('hardwareBackPress', () => {
-      if (!canGoBack.current || failed) return false;
-      web.current?.goBack();
-      return true;
+    if (!android) return;
+    const controller = createAndroidBack({
+      origin,
+      inject: script => web.current?.injectJavaScript(script),
+      goBack: () => web.current?.goBack(),
+      show: setPrompt,
+      exit: () => BackHandler.exitApp(),
     });
+    back.current = controller;
+    return () => {
+      back.current = null;
+      controller.dispose();
+    };
+  }, [android, origin]);
+
+  useEffect(() => {
+    if (!android) return;
+    const subscription = BackHandler.addEventListener('hardwareBackPress',
+      () => back.current?.press(!!web.current && !failed) ?? true);
     return () => subscription.remove();
-  }, [failed]);
+  }, [android, failed]);
 
   function restart() {
     // Always GET the session-aware launch page, never replay a form submission.
@@ -68,6 +88,9 @@ function WebsiteSession({mode, onChangeMode}: {mode: WebsiteMode; onChangeMode: 
         allowsBackForwardNavigationGestures bounces={false}
         startInLoadingState renderLoading={() => <View style={styles.overlay}><ActivityIndicator color="#082247" accessibilityLabel="Loading MoveAMotor"/></View>}
         renderError={() => <View/>}
+        injectedJavaScript={android ? trackEdits(origin) : undefined}
+        onMessage={android ? e => back.current?.receive(e.nativeEvent.data, e.nativeEvent.url, canGoBack.current) : undefined}
+        onLoadStart={android ? () => back.current?.reset() : undefined}
         onShouldStartLoadWithRequest={request => {
           if (request.isTopFrame === false) return embeddedNavigationAllowed(request.url, mode);
           const kind = navigationKind(request.url, mode);
@@ -94,6 +117,7 @@ function WebsiteSession({mode, onChangeMode}: {mode: WebsiteMode; onChangeMode: 
         <Pressable style={styles.button} accessibilityRole="button" onPress={restart}><Text style={styles.buttonText}>Try again</Text></Pressable>
       </View>}
     </View>
+    {android && prompt && <BackConfirmation prompt={prompt} decide={(id, confirm) => back.current?.decide(id, confirm)}/>}
     {(isDemo || (showDemoEntry && !failed)) && <Pressable
       accessibilityRole="button" style={styles.demoAction}
       onPress={() => onChangeMode(isDemo ? 'marketplace' : 'demo')}>
