@@ -12,6 +12,12 @@
  const stopTracks=stream=>stream?.getTracks().forEach(track=>track.stop())
  const limit=45000,holdMs=400
 
+ // A phone can delay delivery of pointerup while opening the microphone.
+ // Only a real hold with enough captured audio may attach or send on release.
+ function isRecordingHold(pressed,released,started,minimumAudioMs=holdMs){
+  return released-pressed>=holdMs&&Number.isFinite(started)&&performance.now()-started>=minimumAudioMs
+ }
+
  function recorderFor(stream){
   const formats=['audio/mp4','audio/webm;codecs=opus','audio/webm','audio/ogg;codecs=opus']
   for(const mimeType of formats){
@@ -56,7 +62,7 @@
    down=null
   },true)
  }
- window.voiceNoteTools=Object.freeze({recorderFor,asAudio,guardControls,holdMs,limit})
+ window.voiceNoteTools=Object.freeze({recorderFor,asAudio,guardControls,isRecordingHold,holdMs,limit})
 
  // An optional level meter must never be a prerequisite for recording.
  function meter(session,bars){
@@ -221,7 +227,7 @@
    if(current||input.value.trim()||!ready()||document.hidden)return
    if(!navigator.mediaDevices?.getUserMedia||!window.MediaRecorder)return toast('Voice recording is unavailable on this device.')
    stopAudio()
-   const s=current={pointer:event?.pointerId,x:event?.clientX,pressed:performance.now(),toggle:!event,phase:'starting',chunks:[],released:!event}
+   const s=current={pointer:event?.pointerId,x:event?.clientX,pressed:event?.timeStamp,toggle:!event,phase:'starting',chunks:[],released:!event}
    if(event)try{mic.setPointerCapture(s.pointer)}catch{return reset('Please tap the microphone again.')}
    paint('starting','Starting microphone…')
    time.textContent='0:00'
@@ -256,19 +262,16 @@
     if(current===s)reset(e.name==='NotAllowedError'?'Allow microphone access to record a voice note.':'Couldn’t start the microphone. Please try again.')
    }
   }
-  function release(s){
+  function release(s,event){
    if(!s||s!==current||s.released)return
    s.released=true
-   // Measure the gesture independently of the microphone permission/startup delay.
-   const now=performance.now()
-   if(now-s.pressed<holdMs){
+   if(!isRecordingHold(s.pressed,event.timeStamp,s.started)){
+    // A tap stays hands-free even during permission or delayed recorder startup.
     s.toggle=true
     strip.style.removeProperty('--cv-drag')
-    paint(s.phase,s.phase==='starting'?'Starting microphone…':'Recording')
+    if(s.phase==='limit')return review(s)
+    if(s.phase!=='finishing')paint(s.phase,s.phase==='starting'?'Starting microphone…':'Recording')
     return
-   }
-   if(s.phase==='starting'||(s.phase==='recording'&&now-s.started<holdMs)){
-    return reset('The mic wasn’t ready. Tap once or hold a little longer.')
    }
    if(s.phase==='limit')return upload(s)
    if(s.phase==='recording')finish(s)
@@ -307,7 +310,7 @@
   mic.addEventListener('pointerup',e=>{
    lastPress=performance.now()
    drag(e)
-   if(current?.pointer===e.pointerId)release(current)
+   if(current?.pointer===e.pointerId)release(current,e)
   })
   mic.addEventListener('pointercancel',lost)
   mic.addEventListener('lostpointercapture',lost)
