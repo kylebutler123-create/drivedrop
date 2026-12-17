@@ -712,7 +712,7 @@ function bidMessage(label){
  <audio preload="metadata" hidden></audio></div>`
 }
 
-function mountBidNote(){
+function mountBidNote(quote=null){
  const form=el('bid'),find=selector=>form.querySelector(selector)
  const text=find('.vnInput'),area=find('textarea'),live=find('.vnBar.live'),ready=find('.vnBar.ready')
  const mic=find('.vnMic'),stop=find('.vnStop'),play=find('.vnPlay'),remove=find('.vnRemove')
@@ -720,7 +720,10 @@ function mountBidNote(){
  const bars=ready.querySelectorAll('i'),time=live.querySelector('time')
  const clock=n=>'0:'+String(Math.min(45,Math.max(0,n))).padStart(2,'0')
  const field=find('.vnField'),slide=find('.vnSlide'),tools=window.voiceNoteTools
- let state='type',stream,device,started,interval,deadline,duration,payload=''
+ let state='type',stream,device,started,interval,deadline,duration=0,payload=''
+ // Keep a saved note separate from the draft so cancelling a take restores it.
+ let saved=quote?.voice||''
+ if(quote)area.value=quote.msg??''
  let take=null,lastPress=-Infinity
  mic.title='Tap once to record or hold and release to attach. Slide left to cancel.'
  mic.setAttribute('aria-description',mic.title)
@@ -733,8 +736,9 @@ function mountBidNote(){
   field.dataset.mode=holding?'hold':next
   text.hidden=!holding&&!['type','permission'].includes(next)
   live.hidden=!['live','encoding'].includes(next)
-  ready.hidden=next!=='ready'
-  area.disabled=next!=='type'
+  ready.hidden=next!=='ready'&&!(saved&&next==='type')
+  // Preserve the written part of an edited quote when replacing its audio.
+  area.disabled=next!=='type'&&!(quote&&next==='ready')
   mic.disabled=next!=='type'&&take?.pointer==null
   slide.hidden=!holding
   stop.hidden=holding
@@ -754,8 +758,13 @@ function mountBidNote(){
   release()
   take=null
   payload=''
+  duration=0
   audio.pause()
-  if(audio.hasAttribute('src')){audio.removeAttribute('src');audio.load()}
+  if(saved){
+   audio.src=saved
+   playing(false)
+   progress()
+  }else if(audio.hasAttribute('src')){audio.removeAttribute('src');audio.load()}
   show('type')
  }
  function fail(message){
@@ -774,8 +783,8 @@ function mountBidNote(){
  function progress(){
   const length=Number.isFinite(audio.duration)&&audio.duration>0?audio.duration:duration
   const pos=audio.ended?0:audio.currentTime
-  ready.querySelector('time').textContent=clock(Math.ceil(length-pos))
-  bars.forEach((bar,i)=>bar.classList.toggle('played',i<bars.length*pos/length))
+  ready.querySelector('time').textContent=length?clock(Math.ceil(length-pos)):pos?clock(Math.floor(pos)):'–:––'
+  bars.forEach((bar,i)=>bar.classList.toggle('played',length>0&&i<bars.length*pos/length))
  }
  function playing(on){
   play.title=on?'Pause voice note':'Play voice note'
@@ -857,6 +866,7 @@ function mountBidNote(){
  }
  const session={
   form,
+  keepVoice:()=>!!saved&&!payload,
   value(){
    if(!['type','ready'].includes(state))throw Error('Finish recording before sending.')
    audio.pause()
@@ -864,6 +874,7 @@ function mountBidNote(){
   },
   dispose(){
    bidNote=null
+   saved=''
    document.removeEventListener('visibilitychange',background)
    reset()
   }
@@ -884,18 +895,23 @@ function mountBidNote(){
   if(e.detail===0&&!e.pointerType&&performance.now()-lastPress>300)start()
  }
  stop.onclick=finish
- remove.onclick=()=>{if(!busy){reset();focus(mic)}}
+ remove.onclick=()=>{
+  if(busy)return
+  if(state==='type')saved=''
+  reset();focus(mic)
+ }
  play.onclick=async()=>{
   if(busy)return
   if(!audio.paused)return audio.pause()
   try{await audio.play()}catch(e){
-   if(state==='ready'&&e.name!=='AbortError')toast('Unable to play this recording. Please delete it and try again.')
+   if((state==='ready'||saved)&&e.name!=='AbortError')toast('Unable to play this recording. Please try again.')
   }
  }
  audio.onplaying=()=>playing(true)
  audio.onpause=()=>playing(false)
- audio.ontimeupdate=audio.onloadedmetadata=progress
+ audio.ontimeupdate=audio.ondurationchange=audio.onloadedmetadata=progress
  audio.onended=()=>{playing(false);progress()}
+ if(saved)reset()
  document.addEventListener('visibilitychange',background)
 }
 
@@ -1787,15 +1803,15 @@ if(j.barred)return;
 if(!j||customer()||!isLive(j)||(!q&&byJob(j))||(q&&byJob(j)!==q))return;
 if(j.scrap)return scrapBid(j,q);
 const editing=!!q;
-const showQuoteExtras=editing||desktop?.enabled();
+const wide=desktop?.enabled();
 modal(editing?'Edit quote':'Send quote',`<form class="stack" id="bid" data-id="${j.id}" data-edit="${q?.id||''}"><div class="bidtitle">${thumb(j)}<div><h3>${esc(j.car)}</h3><p>${route(j)}</p>${spanLabel(j)}</div></div>
 <p class="small">${transportMeta31(j,true)}${j.notes?'<br>'+esc(j.notes):''}</p>
 <label>Your total price<div class="priceinput"><span>£</span><input class="large" name="amount" type="number" inputmode="decimal" min="1" max="99999" step=".01" required value="${q?.price??''}"></div></label>
-${showQuoteExtras?`<label>Message with your quote (optional)<textarea name="msg" maxlength="500" placeholder="Introduce yourself and suggest a collection date.">${esc(q?.msg??'')}</textarea></label>`:bidMessage('Message with your quote (optional)')}
-${showQuoteExtras?`<div>${recorderUI(q)}</div>
-${editing?note('Current quote · '+money(q.price),'The customer will see your updated quote in the same conversation.','chat'):note('Your quote goes to the customer’s Messages','It stays in your Quotes until they reply.','chat')}`:''}
+${wide?`<label>Message with your quote (optional)<textarea name="msg" maxlength="500" placeholder="Introduce yourself and suggest a collection date.">${esc(q?.msg??'')}</textarea></label>`:bidMessage('Message with your quote (optional)')}
+${wide?`<div>${recorderUI(q)}</div>`:''}
+${editing?note('Current quote · '+money(q.price),'The customer will see your updated quote in the same conversation.','chat'):wide?note('Your quote goes to the customer’s Messages','It stays in your Quotes until they reply.','chat'):''}
 <button class="btn primary lg">${editing?'Update quote':'Send quote'} ${ic(editing?'ok':'send')}</button>${editing?btn('close','Cancel','text'):''}</form>`)
- if(!showQuoteExtras)mountBidNote()
+ if(!wide)mountBidNote(q)
 }
 
 function jump(k,which=0,open=false){
@@ -3141,9 +3157,11 @@ async function submitLive(f,d){
  }
  if(f.id==='bid'){
   if(recorder)throw Error('Stop recording before sending.')
-  const audio=bidNote?.form===f?bidNote.value():recorded
+  const inline=bidNote?.form===f?bidNote:null
+  const audio=inline?inline.value():recorded
   const edit=f.dataset.edit
-  await send('bid',{...d,id,edit,revision:quotes.find(a=>a.id===edit)?.revisionIndex,audio,keepVoice:!f.querySelector('[name=removeVoice]')?.checked})
+  const keepVoice=inline?inline.keepVoice():!f.querySelector('[name=removeVoice]')?.checked
+  await send('bid',{...d,id,edit,revision:quotes.find(a=>a.id===edit)?.revisionIndex,audio,keepVoice})
   clearRecord();await refresh();desktop?.clearTab();jump('quotes');return toast(edit?'Price updated.':'Sent to the customer’s Messages.')
  }
  if(f.id==='reply'||f.id==='sendPhotoForm'){
