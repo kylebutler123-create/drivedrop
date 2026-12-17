@@ -374,6 +374,7 @@ async function testBidNote(page,form,keepVoice,draft,kind,width){
   let denied=true
   Object.defineProperty(navigator.mediaDevices,'getUserMedia',{configurable:true,value:async()=>{
    if(denied){denied=false;throw new DOMException('Test denial','NotAllowedError')}
+   if(window.delayMic)await new Promise(resolve=>{window.openMic=resolve})
    const ctx=new AudioContext(),osc=ctx.createOscillator(),out=ctx.createMediaStreamDestination()
    osc.connect(out);osc.start();await ctx.resume()
    window.testTracks.push(...out.stream.getAudioTracks())
@@ -393,7 +394,24 @@ async function testBidNote(page,form,keepVoice,draft,kind,width){
  assert(await msg.isEnabled()&&await submit.isEnabled())
  // Avoid covering the controls with the temporary permission warning.
  await page.locator('#toast').evaluate(el=>{el.hidden=true})
- await mic.click()
+ if(kind==='quote'&&width===390){
+  // Release while a slow microphone request is still outstanding. It must
+  // remain cancellable and start exactly once when permission arrives.
+  await page.evaluate(()=>{window.delayMic=true})
+  const cancel=form.getByRole('button',{name:'Cancel microphone request'})
+  await mic.click()
+  await cancel.waitFor()
+  assert(await submit.isDisabled()&&await msg.isDisabled())
+  await cancel.click()
+  await page.evaluate(()=>window.openMic())
+  await page.waitForFunction(()=>window.testTracks.length===1&&window.testTracks[0].readyState==='ended')
+  await page.evaluate(async()=>{await window.releaseTone();window.testTracks=[]})
+  assert(await mic.isVisible()&&await submit.isEnabled())
+  await mic.click({delay:480})
+  await cancel.waitFor()
+  assert.equal(await height(),normal)
+  await page.evaluate(()=>{window.delayMic=false;window.openMic()})
+ }else await mic.click()
  await stop.waitFor()
  assert(await submit.isDisabled()&&await msg.isDisabled())
  assert.equal(await height(),normal)
