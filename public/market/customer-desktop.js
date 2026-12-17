@@ -90,7 +90,7 @@ select=(name,label,arr,v)=>`<label class="field">${label}<span class="select"><s
 setting=(i,title,copy,act)=>`<div class="setting">${sym(i)}<div class="grow"><h3>${title}</h3><p class="small break">${copy}</p></div>${act}</div>`;
 function thumb(j,pair=true){
  const extra=pair&&!j.scrap
- const img=j.image?btn('vehiclePhoto:'+j.id,`<img class="local" alt="" src="${e(j.image)}">`,'zoomCar','','View '+j.car+' photo'):`<span class="noCar">${ic('car')}No photo</span>`
+ const img=j.image?btn('vehiclePhoto:'+j.id,`<img class="local" alt="" src="${e(j.image)}">`,'zoomCar','','View '+j.car+' photo'):app.vehiclePlaceholder(j)
  return `<div class="thumb ${extra?'':'single'}">${img}${extra?app.mapButton(j):''}</div>`
 }
 function requestCard(j,mini=false){

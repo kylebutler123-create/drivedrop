@@ -619,6 +619,8 @@ const scrapOnly=j=>!!j?.scrap;
 function scrapVehicle(j){
  if(desktop?.enabled()&&mode==='scrap'&&j.image)return listingPhoto(j);
  if(j.image)return `<div class="photo customScrap"><img alt="${esc(j.car)}" src="${j.image}"></div>`;
+ // The empty upload control is separate from a saved listing.
+ if(j.id==null)return `<div class="photo blank" aria-hidden="true">${ic('car')}</div>`
  return photoHtml(j)
 }
 function rememberScrap(){
@@ -2891,8 +2893,28 @@ document.addEventListener('error',event=>{
  const img=event.target
  if(img instanceof HTMLImageElement&&img.matches('.liveAvatar > img[data-initial]'))img.replaceWith(img.dataset.initial)
 },true)
+// Shared by listing cards, conversations, quote dialogs and customer desktop.
+const vehicleMarks={
+ Car:'🚗',
+ Van:'van.svg',
+ Motorcycle:'🏍️',
+ 'Classic / prestige':'classic.svg',
+ 'Motorhome / campers':'camper.svg',
+ 'Caravan / trailers':'caravan.svg',
+ 'Plant / farm':'🚜',
+ 'Other vehicles':'🚛'
+}
+function vehiclePlaceholder(j){
+ const category=vehicleTypeCategory(j.type)
+ // SUVs share the Car category. Use the car icon unless the listing identifies an SUV.
+ const suv=/^(suv|4x4)$/i.test(j.type)||(category==='Car'&&/\b(suv|4x4|land rover|range rover|evoque)\b/i.test(j.car))
+ const icon=suv?'🚙':vehicleMarks[category]||vehicleMarks['Other vehicles']
+ const mark=icon.endsWith('.svg')?`<img src="/market/vehicles/${icon}" alt="" draggable="false">`:icon
+ return `<span class="photo vehicleFallback" role="img" aria-label="${esc(j.car||category||'Vehicle')}, no photo uploaded"><span class="vehicleSymbol" aria-hidden="true">${mark}</span></span>`
+}
 function photoHtml(j){
- return `<div class="photo ${j.image?'customScrap':'blank'}" aria-label="${esc(j.car)}">${j.image?imgTag(j.image):ic('car')+'No vehicle photo'}</div>`
+ if(!j.image)return vehiclePlaceholder(j)
+ return `<div class="photo customScrap" aria-label="${esc(j.car)}">${imgTag(j.image)}</div>`
 }
 function mapFrame(j,large=false){
  return `<span class="routeCanvas ${large?'routeLarge':''}" data-map="${esc(j.id)}" role="img" aria-label="Loading area map">${ic('pin')}</span>`
@@ -3405,7 +3427,7 @@ const cd=window.createCustomerDesktop?.({
  policy:policy26,faq:faq26,contactForm:()=>contact26(true),
  vehicleTypes,methods31,methodMarks31,vehicles31,runs31,why31,fits31,guide31,update31,methodNames31,methodText31,mark31,
  money,windowText,jobOf,isLive,openJobs,inbox,latest,paused,hasOldQuote,historyFor,voiceClip,
- mapButton,unread,profileReviews26,
+ mapButton,vehiclePlaceholder,unread,profileReviews26,
  readAll(){for(const q of inbox())if(q.unread&&!paused(q)){q.unread=null;reading[q.id]=q.last}saveSettings()},
  get active(){return me?.role==='CUSTOMER'&&z.area==='app'&&!z.phone&&!inSignup()},
  get state(){return {mode,me,member:members[user],members,focusId,

@@ -2394,3 +2394,25 @@ span.netValue,small.netValue{color:#08745c;font-weight:600}
 #site :is(.minejob,.mobileQuoteItem) .q27actions .editQuote svg{color:inherit}
 @media(hover:hover){#site :is(.minejob,.mobileQuoteItem) .q27actions .editQuote:hover{color:#164e89;background:#f4f9ff;border-color:#88acd9}}
 #site :is(.minejob,.mobileQuoteItem) .q27actions .editQuote:active{color:#164e89;background:#f4f9ff;border-color:#88acd9}
+
+/* Only listing photos without an upload. Size the symbol to its own slot. */
+#site .photo.vehicleFallback[role=img]{
+ position:relative;display:block;container-type:size;overflow:hidden;
+ min-width:0;min-height:0;background:#e8eff6
+}
+#site .photo.vehicleFallback .vehicleSymbol{
+ display:flex;align-items:center;justify-content:center;position:absolute;inset:0;
+ font:normal 40px/1 "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif;
+ font-size:min(51cqw,56cqh,85px);font-variant-emoji:emoji;transform:translateY(-.09em)
+}
+#site .photo.vehicleFallback .vehicleSymbol:has(img){transform:none}
+#site .photo.vehicleFallback .vehicleSymbol img{
+ display:block;width:1.21em;max-width:78%;height:auto;object-fit:contain
+}
+#site .scrapPic .vehicleFallback .vehicleSymbol{top:7px}
+@container site (max-width:760px){
+ #site .photo.vehicleFallback .vehicleSymbol{font-size:min(48cqw,55cqh,82px)}
+}
+@container miniature (max-width:170px){
+ #site .vehicleFallback .vehicleSymbol{top:14px;font-size:min(48cqw,45cqh)}
+}
