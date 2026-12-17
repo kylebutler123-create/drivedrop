@@ -707,6 +707,7 @@ function bidMessage(label){
  const time='<time class="vnTime">0:00</time>'
  return `<div class="vnField"><label for="messageText">${label}</label>
  <div class="vnInput"><textarea id="messageText" name="msg" maxlength="500" placeholder="Type a message or tap the mic"></textarea>${button('Mic','Record voice note',mic)}</div>
+ <div class="vnBar spread vnPending" hidden><span role="status">Starting microphone…</span>${button('Cancel','Cancel microphone request',ic('close'))}</div>
  <div class="vnBar live" hidden>${time}${wave}<span class="vnSlide" hidden>${svg('<path d="m15 6-6 6 6 6"/>')}Slide left to cancel</span>${button('Stop','Stop recording',stop)}</div>
  <div class="vnBar ready" hidden>${button('Play','Play voice note',play)}${wave}${time}${button('Remove','Delete voice note',remove)}</div>
  <audio preload="metadata" hidden></audio></div>`
@@ -715,6 +716,7 @@ function bidMessage(label){
 function mountBidNote(quote=null){
  const form=el('bid'),find=selector=>form.querySelector(selector)
  const text=find('.vnInput'),area=find('textarea'),live=find('.vnBar.live'),ready=find('.vnBar.ready')
+ const pending=find('.vnPending'),cancel=find('.vnCancel')
  const mic=find('.vnMic'),stop=find('.vnStop'),play=find('.vnPlay'),remove=find('.vnRemove')
  const submit=find('button.primary'),audio=find('.vnField audio'),playIcon=play.innerHTML
  const bars=ready.querySelectorAll('i'),time=live.querySelector('time')
@@ -734,7 +736,9 @@ function mountBidNote(quote=null){
   // Keep the actual mic mounted and enabled until we receive the pointer release.
   const holding=next==='live'&&take?.pointer!=null
   field.dataset.mode=holding?'hold':next
-  text.hidden=!holding&&!['type','permission'].includes(next)
+  const waiting=next==='permission'&&take?.pointer==null
+  pending.hidden=!waiting
+  text.hidden=waiting||(!holding&&!['type','permission'].includes(next))
   live.hidden=!['live','encoding'].includes(next)
   ready.hidden=next!=='ready'&&!(saved&&next==='type')
   // Preserve the written part of an edited quote when replacing its audio.
@@ -807,7 +811,7 @@ function mountBidNote(quote=null){
   if(busy||state!=='type'||document.hidden||bidNote!==session)return
   if(!tools||!navigator.mediaDevices?.getUserMedia||!window.MediaRecorder)return fail('Recording is unavailable in this browser. You can still type a message.')
   stopAudio()
-  const attempt=take={pointer:event?.pointerId,x:event?.clientX,pressed:performance.now(),chunks:[]}
+  const attempt=take={pointer:event?.pointerId,x:event?.clientX,pressed:event?.timeStamp,chunks:[]}
   if(event)try{mic.setPointerCapture(attempt.pointer)}catch{return fail('Please tap the microphone again.')}
   show('permission')
   deadline=setTimeout(()=>fail('Microphone access timed out. Please try again.'),15000)
@@ -846,14 +850,14 @@ function mountBidNote(quote=null){
   lastPress=performance.now()
   drag(event)
   if(take?.pointer!==event.pointerId)return
+  // Opening the mic can delay delivery of pointerup. Use the actual touch
+  // timestamps for the gesture, and the recorder clock only for audio length.
+  const held=event.timeStamp-take.pressed>=tools.holdMs
   take.pointer=null
-  if(lastPress-take.pressed<tools.holdMs){
-   // A quick tap is hands-free, even if permission is still being requested.
-   show(state)
-   if(state==='live')focus(stop)
-  }else if(state!=='live'||lastPress-started<150){
-   fail('The mic wasn’t ready. Tap once or hold a little longer.')
-  }else finish()
+  if(held&&state==='live'&&lastPress-started>=150)return finish()
+  // A tap or a release before usable audio is ready stays hands-free.
+  show(state)
+  focus(state==='live'?stop:cancel)
  }
  function lost(event){
   if(take?.pointer===event.pointerId)fail('Voice note discarded.')
@@ -893,6 +897,9 @@ function mountBidNote(quote=null){
  mic.onclick=e=>{
   // A keyboard or assistive click has no preceding pointer gesture.
   if(e.detail===0&&!e.pointerType&&performance.now()-lastPress>300)start()
+ }
+ cancel.onclick=()=>{
+  if(state==='permission'){reset();focus(mic)}
  }
  stop.onclick=finish
  remove.onclick=()=>{
