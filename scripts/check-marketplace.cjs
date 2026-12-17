@@ -917,7 +917,11 @@ async function ui(roles){
        const price=el.getBoundingClientRect(),view=el.closest('#scroll').getBoundingClientRect()
        return price.top>=view.top&&price.bottom<=view.bottom
       }))
-      await checkLabel('.quoteItem .editQuote','rgb(10, 32, 69)')
+      await checkLabel('.quoteItem.landing .editQuote','rgb(9, 31, 67)')
+      assert.deepEqual(await target.locator('.editQuote').evaluate(el=>{
+       const s=getComputedStyle(el)
+       return [s.backgroundColor,s.borderTopColor,s.borderTopWidth]
+      }),['rgb(255, 255, 255)','rgb(174, 192, 212)','1px'])
       await click('editQuote:'+sent.id)
       await checkLabel('#bid .btn.primary')
       assert.equal(await bidForm.locator('[data-a=record], #recordClip').count(),0)

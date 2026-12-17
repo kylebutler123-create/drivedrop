@@ -2386,10 +2386,11 @@ span.netValue,small.netValue{color:#08745c;font-weight:600}
  #site #quoteSelect{padding-inline:7px}
 }
 
-/* My requests uses the same outline and colours as Edit offer. */
-#site .minejob .q27actions :is(.editQuote,.pill.peach){
+/* Shared action colours for My requests and mobile transport quotes. */
+#site .minejob .q27actions .pill.peach,
+#site :is(.minejob,.transportQuote) .q27actions .editQuote{
  color:#091f43;background:#fff;border:1px solid #aec0d4;box-shadow:none
 }
-#site .minejob .q27actions .editQuote svg{color:inherit}
-@media(hover:hover){#site .minejob .q27actions .editQuote:hover{color:#164e89;background:#f4f9ff;border-color:#88acd9}}
-#site .minejob .q27actions .editQuote:active{color:#164e89;background:#f4f9ff;border-color:#88acd9}
+#site :is(.minejob,.transportQuote) .q27actions .editQuote svg{color:inherit}
+@media(hover:hover){#site :is(.minejob,.transportQuote) .q27actions .editQuote:hover{color:#164e89;background:#f4f9ff;border-color:#88acd9}}
+#site :is(.minejob,.transportQuote) .q27actions .editQuote:active{color:#164e89;background:#f4f9ff;border-color:#88acd9}
