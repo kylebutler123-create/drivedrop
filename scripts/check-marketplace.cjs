@@ -805,6 +805,16 @@ async function ui(roles){
      // Wait for the saved card, not the live copy in the form's summary.
      const posted=phone?page:page.locator('.request .req')
      await posted.getByText('Test Model'+width,{exact:true}).first().waitFor()
+     if(phone){
+      const actions=posted.locator('.minejob .q27actions :is(.editQuote,.pill.peach)')
+      assert(await actions.count()>0)
+      for(const action of await actions.all()){
+       assert.deepEqual(await action.evaluate(el=>{
+        const s=getComputedStyle(el)
+        return [s.color,s.backgroundColor,s.borderTopColor]
+       }),['rgb(9, 31, 67)','rgb(255, 255, 255)','rgb(174, 192, 212)'])
+      }
+     }
      if(!phone){
       await page.locator('.request .req').filter({hasText:'Test Model'+width}).locator('img.local').waitFor()
       await nav('scrap')
@@ -910,7 +920,16 @@ async function ui(roles){
       await checkLabel('.quoteItem .editQuote','rgb(10, 32, 69)')
       await click('editQuote:'+sent.id)
       await checkLabel('#bid .btn.primary')
-      assert(await bidForm.locator('[data-a=record]').isVisible())
+      assert.equal(await bidForm.locator('[data-a=record], #recordClip').count(),0)
+      assert(await bidForm.locator('.vnInput .vnMic').isVisible())
+      assert.equal(Number(await bidForm.locator('[name=amount]').inputValue()),sent.price)
+      assert.equal(await bidForm.locator('textarea[name=msg]').inputValue(),sent.msg||'')
+      assert.equal(await bidForm.locator('.vnBar.ready').isVisible(),withVoice)
+      if(withVoice){
+       assert.equal(await bidForm.locator('.vnField audio').getAttribute('src'),sent.voice)
+       await bidForm.locator('.vnRemove').click()
+       assert(await bidForm.locator('.vnBar.ready').isHidden())
+      }
       await click('close')
       await active({action:'withdrawBid',id:sent.id})
      }else await click('close')
