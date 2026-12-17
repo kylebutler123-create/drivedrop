@@ -16,6 +16,7 @@ Use the system button or edge gesture. The Android host asks the current page to
 - On a new or edited quote or scrap offer, change the text or record a note. Check **Keep editing** and **Discard** separately. Neither should send anything.
 - On another main tab, Back should return customers to **Get a quote** and transporters to **Available jobs**. Open menus, maps, filters and expanded vehicle details close first.
 - At the main screen, check **Stay in app**, Back again while the prompt is visible, and **Exit app**. Only the last action should leave the app. Repeat after disconnecting the device and restarting.
+- Keep `android.predictiveBackGestureEnabled` false with React Native 0.88. Its dispatcher callback is registered on Android 16 and later. On Android 13–15, enabling predictive Back can bypass the app's BackHandler. Check both button and edge swipe in a signed APK when upgrading React Native.
 - Run `npm run check` with Node 24 for the automated Android checks. Use the `android-qa` profile for a signed APK.
 
 ## Test environment
