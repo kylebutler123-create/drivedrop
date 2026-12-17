@@ -1010,7 +1010,13 @@ async function ui(roles){
       // A tap frees the user's hand. Neither Stop nor previewing can send the recording.
       const review=page.locator('#reply[data-note="review"]')
       for(const discard of [true,false]){
-       await voice.click()
+       if(discard){
+        // A release while the mic is opening must not discard or auto-send.
+        await page.evaluate(()=>{window.delayMic=true})
+        await voice.click({delay:480})
+        await page.locator('#reply[data-toggle="true"][data-note="starting"] .cvDelete').waitFor()
+        await page.evaluate(()=>{window.delayMic=false;window.openMic()})
+       }else await voice.click()
        await page.locator('#reply[data-toggle="true"][data-note="recording"] time').filter({hasText:/0:0[1-9]/}).waitFor()
        await page.locator('#reply .cvStop').click()
        await review.waitFor()
@@ -1102,7 +1108,13 @@ async function ui(roles){
       await click('editQuote:'+sent.id)
       assert(await bidForm.locator('.offerHelp').isVisible())
       assert(await bidForm.locator('[data-a=record]').isVisible())
+      await page.evaluate(()=>{window.testTracks=[];window.delayMic=true})
+      await bidForm.locator('[data-a=record]').click()
+      assert(await bidForm.locator('button.primary').isDisabled())
       await click('close')
+      await page.evaluate(()=>{window.delayMic=false;window.openMic()})
+      await page.waitForFunction(()=>window.testTracks.some(t=>t.readyState==='ended')&&window.testTracks.every(t=>t.readyState==='ended'))
+      await page.evaluate(()=>window.releaseTone())
       await active({action:'withdrawBid',id:sent.id})
      }else await click('close')
      console.log('QA PASS scrap offer form',width)

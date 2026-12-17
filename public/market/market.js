@@ -34,7 +34,7 @@ el('dialog').innerHTML=`<div class="modalhead"><h2 id="dtitle">${title}</h2>${ic
 function closeModal(){
 bidNote?.dispose()
 desktop?.clearPhoto()
-if(typeof recorder!=='undefined'&&recorder)clearRecord();
+if(typeof recordSession!=='undefined'&&recordSession)clearRecord();
 stopAudio();staged=null;el('overlay').hidden=true;el('dialog').innerHTML='';['heading','scroll','foot'].forEach(k=>el(k).inert=false);
 if(oldFocus?.isConnected)oldFocus.focus({preventScroll:true});oldFocus=null;
 const s=el('jump');if(s)s.value=mode
@@ -850,11 +850,8 @@ function mountBidNote(quote=null){
   lastPress=performance.now()
   drag(event)
   if(take?.pointer!==event.pointerId)return
-  // Opening the mic can delay delivery of pointerup. Use the actual touch
-  // timestamps for the gesture, and the recorder clock only for audio length.
-  const held=event.timeStamp-take.pressed>=tools.holdMs
   take.pointer=null
-  if(held&&state==='live'&&lastPress-started>=150)return finish()
+  if(state==='live'&&tools.isRecordingHold(take.pressed,event.timeStamp,started,150))return finish()
   // A tap or a release before usable audio is ready stays hands-free.
   show(state)
   focus(state==='live'?stop:cancel)
@@ -2697,7 +2694,7 @@ function updatePublicHead(){
 let serviceIntent='';
 const publicRoutes={'/':'start','/terms':'terms','/privacy':'privacy','/help':'help','/advertise':'advertise','/contact':'contact','/about':'about','/for-customers':'client','/for-transporters':'trader','/how-it-works':'how','/delete-account':'erase'}
 const apiPath='/api/market',firstName=()=>esc(me?.name.split(' ')[0]||''),fileUrl=id=>apiPath+'?file='+encodeURIComponent(id)
-let nextMode='',busy=false,reading={},savedSettings='',recorded='',recorder,recordTimer,refreshSeq=0
+let nextMode='',busy=false,reading={},savedSettings='',recorded='',recordSession,refreshSeq=0
 async function request(url,data,method='POST',signal){
  const opt={cache:'no-store',credentials:'same-origin',signal}
  if(data)Object.assign(opt,{method,headers:{'content-type':'application/json','x-moveamotor':'web'},body:JSON.stringify(data)})
@@ -3151,7 +3148,7 @@ async function submitLive(f,d){
   return toast(scrap?'Scrap listing published.':'Quote request published.')
  }
  if(f.id==='bid'){
-  if(recorder)throw Error('Stop recording before sending.')
+  if(recordSession)throw Error('Finish recording before sending.')
   const inline=bidNote?.form===f?bidNote:null
   const audio=inline?inline.value():recorded
   const edit=f.dataset.edit
@@ -3265,10 +3262,10 @@ function liveClick(k,id,q,j,b){
  }
  if(k==='scrapChoose'){chooseFile('scrapImage');return true}
  if(k==='removeScrap'){scrapImage='';scrapPic='blank';render(true);return true}
- if(k==='record'){if(recorder)recorder.stop();else startRecord();return true}
+ if(k==='record'){if(recordSession)stopRecord(recordSession);else startRecord();return true}
  if(k==='cancelvoice'||k==='close'||k==='back')clearRecord()
  if(k==='sendvoice'){
-  if(!recorded||recorder)toast('Please record and stop your voice note first.')
+  if(!recorded||recordSession)toast('Please record and stop your voice note first.')
   else act(()=>replyLive(q,{audio:recorded}))
   return true
  }
@@ -3303,41 +3300,79 @@ function loadPicture(t){
  const q=quotes.find(x=>x.id===t.dataset.id)
  if(canSend(q)&&t.files.length)act(async()=>stage(q,await photoData(t.files[0])))
 }
+function endRecord(s,message){
+ if(recordSession!==s)return
+ recordSession=null
+ clearTimeout(s.timer)
+ if(s.rec){
+  s.rec.onstop=s.rec.onerror=s.rec.ondataavailable=null
+  if(s.rec.state==='recording')try{s.rec.stop()}catch{}
+ }
+ s.stream?.getTracks().forEach(t=>t.stop())
+ if(s.button.isConnected){
+  s.button.disabled=false
+  s.button.innerHTML=recorded?'Record again':s.label
+  if(s.submit)s.submit.disabled=false
+  if(message)toast(message)
+ }
+}
 function clearRecord(){
- clearTimeout(recordTimer)
- const r=recorder;recorder=null;recorded=''
- if(r){if(r.state==='recording')r.stop();r.stream.getTracks().forEach(t=>t.stop())}
+ recorded=''
+ if(recordSession)endRecord(recordSession)
+}
+function stopRecord(s){
+ if(recordSession!==s||s.rec?.state!=='recording')return
+ clearTimeout(s.timer)
+ s.button.disabled=true
+ s.button.textContent='Preparing voice note…'
+ s.timer=setTimeout(()=>endRecord(s,'Recording timed out. Please try again.'),8000)
+ try{s.rec.stop()}catch{endRecord(s,'Recording interrupted. Please try again.')}
 }
 function recorderUI(q){
  return `<div class="stack">${q?.voice?voiceClip(q.voice)+'<label class="flex"><input type="checkbox" name="removeVoice">Remove existing voice note</label>':''}<div id="recordClip"></div>${btn('record','Record voice note','btn slim','mic')}</div>`
 }
 async function startRecord(){
- const b=document.querySelector('[data-a=record]');if(!b||b.disabled)return
- b.disabled=true
- let stream
+ const button=document.querySelector('[data-a=record]'),tools=window.voiceNoteTools
+ if(!button||button.disabled||recordSession||document.hidden)return
+ if(!tools||!navigator.mediaDevices?.getUserMedia||!window.MediaRecorder)return toast('Recording is unavailable in this browser.')
+ const submit=button.closest('#bid,.audiosend')?.querySelector('button.primary')
+ const s=recordSession={button,submit,label:button.innerHTML}
+ button.disabled=true
+ button.textContent='Starting microphone…'
+ if(submit)submit.disabled=true
+ s.timer=setTimeout(()=>endRecord(s,'Microphone access timed out. Try again.'),15000)
  try{
-  if(!navigator.mediaDevices?.getUserMedia||!window.MediaRecorder)throw Error()
-  stream=await navigator.mediaDevices.getUserMedia({audio:true})
-  if(!b.isConnected){stream.getTracks().forEach(t=>t.stop());return}
-  clearRecord()
-  const chunks=[],mimeType=['audio/webm','audio/mp4','audio/ogg'].find(t=>MediaRecorder.isTypeSupported(t))
-  const r=new MediaRecorder(stream,{mimeType,audioBitsPerSecond:64000})
-  recorder=r;r.ondataavailable=e=>chunks.push(e.data)
-  r.onstop=()=>{
-   clearTimeout(recordTimer);stream.getTracks().forEach(t=>t.stop())
-   if(recorder!==r)return
-   recorder=null;b.textContent='Record again'
-   const clip=new Blob(chunks,{type:r.mimeType.split(';')[0]})
-   if(clip.size>1300000||!clip.size)return toast('Please record a shorter message.')
-   const reader=new FileReader()
-   reader.onload=()=>{if(b.isConnected){recorded=reader.result;el('recordClip').innerHTML=voiceClip(recorded)}}
-   reader.readAsDataURL(clip)
+  const stream=await navigator.mediaDevices.getUserMedia({audio:true})
+  if(recordSession!==s){stream.getTracks().forEach(t=>t.stop());return}
+  s.stream=stream
+  if(!button.isConnected||document.hidden)return endRecord(s)
+  clearTimeout(s.timer)
+  const chunks=[],r=s.rec=tools.recorderFor(stream)
+  r.ondataavailable=e=>{if(e.data.size)chunks.push(e.data)}
+  r.onerror=()=>endRecord(s,'Recording interrupted. Please try again.')
+  r.onstop=async()=>{
+   stream.getTracks().forEach(t=>t.stop())
+   if(recordSession!==s)return
+   try{
+    const data=await tools.asAudio(chunks)
+    if(recordSession!==s)return
+    if(!button.isConnected)return endRecord(s)
+    recorded=data
+    el('recordClip').innerHTML=voiceClip(data)
+    endRecord(s)
+   }catch(e){endRecord(s,e.message)}
   }
-  r.start();b.textContent='Stop recording'
-  recordTimer=setTimeout(()=>{if(r.state==='recording')r.stop()},45000)
- }catch{stream?.getTracks().forEach(t=>t.stop());toast('Microphone unavailable. Check your browser permissions.')}
- finally{b.disabled=false}
+  r.start()
+  button.disabled=false
+  button.textContent='Stop recording'
+  s.timer=setTimeout(()=>stopRecord(s),tools.limit)
+ }catch{endRecord(s,'Microphone unavailable. Check your browser permissions.')}
 }
+document.addEventListener('visibilitychange',()=>{
+ if(!document.hidden||!recordSession)return
+ if(!recordSession.rec)endRecord(recordSession)
+ else stopRecord(recordSession)
+})
 // Desktop-only views share the signed-in marketplace's actions and data.
 const desktop=window.createTransporterDesktop?.({
  banner,offersFor,
@@ -3389,7 +3424,7 @@ async function boot(){
 }
 boot()
 setInterval(async()=>{
- if(document.hidden||busy||!me||recorder||chatVoice?.active()||!el('overlay').hidden||!['inbox','jobs','quotes','mine','scrap'].includes(mode)||!el('scroll')||z.area!=='app'||mode==='scrap'&&customer())return
+ if(document.hidden||busy||!me||recordSession||chatVoice?.active()||!el('overlay').hidden||!['inbox','jobs','quotes','mine','scrap'].includes(mode)||!el('scroll')||z.area!=='app'||mode==='scrap'&&customer())return
  if(document.activeElement?.matches('input,textarea,select'))return
  const before=JSON.stringify([jobs,quotes,...blocked]),n=refreshSeq,priorDay=today
  try{
