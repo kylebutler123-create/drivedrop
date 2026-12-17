@@ -921,17 +921,17 @@ function mountBidNote(quote=null){
 
 function scrapBid(j,q){
  const editing=!!q;
- const showOfferExtras=editing||desktop?.enabled();
+ const wide=desktop?.enabled();
  modal(editing?'Edit purchase offer':'Offer to buy',`<form class="stack" id="bid" data-id="${j.id}" data-edit="${q?.id||''}">
  <div class="bidtitle buytitle">${thumb(j)}<div><h3>${esc(j.car)}</h3><p>${esc(j.from)}</p>${spanLabel(j)}${v5Tag(j)}</div></div>
  <label>Your offer for the vehicle<div class="priceinput"><span>£</span><input class="large" name="amount" type="number" inputmode="decimal" min="0.01" max="99999" step=".01" required value="${q?.price??''}"></div>
- ${showOfferExtras?'<small class="offerHelp">You pay the seller and collect the vehicle. Follow local licensing and payment rules. No cash for vehicles scrapped in England or Wales.</small>':''}</label>
- ${showOfferExtras?`<label>Message (optional)<textarea name="msg" maxlength="500">${esc(q?.msg??'')}</textarea></label>`:bidMessage('Message (optional)')}
- ${showOfferExtras?`<div>${recorderUI(q)}</div>`:''}
+ ${(editing||wide)?'<small class="offerHelp">You pay the seller and collect the vehicle. Follow local licensing and payment rules. No cash for vehicles scrapped in England or Wales.</small>':''}</label>
+ ${wide?`<label>Message (optional)<textarea name="msg" maxlength="500">${esc(q?.msg??'')}</textarea></label>`:bidMessage('Message (optional)')}
+ ${wide?`<div>${recorderUI(q)}</div>`:''}
  <div class="priceTotal"><div><span>Seller receives</span><strong id="sellerGets" aria-live="polite">${money(q?.price??0)}</strong></div><small>${ic('ok')} No collection fee</small></div>
  ${editing?'<small>Current offer · '+money(q.price)+' · Updates appear in the same conversation.</small>':''}
  <button class="btn primary lg">${editing?'Update offer':'Send offer'} ${ic(editing?'ok':'send')}</button></form>`)
- if(!showOfferExtras)mountBidNote()
+ if(!wide)mountBidNote(q)
 }
 const scrapPrice=q=>customer()?'You receive':'You pay';
 const scrapChat=(q,j)=>`<div class="explain offerNotice">${ic('recycle')}<span><b>${scrapPrice(q)} ${money(q.price)}</b> · No collection fee. Agree a lawful payment method and collection directly.</span></div>`;
@@ -1183,7 +1183,7 @@ const wide=desktop?.enabled(),p=pending().filter(q=>{
  return wide?desktop.matchQuote(scrap):quoteKind==='all'||quoteKind===(scrap?'scrap':'transport')
 }).sort((a,b)=>b.last-a.last);
 const heading=wide?desktop.quotesHeading():quoteHeading();
-return `${heading}<div class="stack">${p.length?`${wide?'':'<p>When a customer replies, the conversation moves to Messages.</p>'}${p.map(q=>{let j=jobOf(q);return `<article class="panel quoteItem${!wide&&!j.scrap?' transportQuote':''}${focusId===q.id?' landing':''}">${thumb(j,true)}${infoRow(j)}<div class="jobperiod"><small>Collection window</small>${spanLabel(j)}</div><div class="offered"><div class="q27price"><span class="money">${money(q.price)}</span><small>${j.scrap?'You pay · ':''}${q.revised?'Updated · ':''}Awaiting reply</small></div><div class="q27actions">${paused(q)?pill('Unavailable','','ban'):editControl(q)}<button class="delRequest" type="button" data-a="askWithdraw:${q.id}" aria-label="Delete ${j.scrap?'offer':'quote'} for ${esc(j.car)}">${ic('bin')} Delete</button></div></div><div class="quotefine">${q.msg?esc(q.msg):'Quote sent'} ${q.voice?`<div class="cvEntry cvMine">${voiceRow(q.owner,q.voice)}</div>`:''}</div></article>`}).join('')}`:emptyQuotes(wide)}</div>`
+return `${heading}<div class="stack">${p.length?`${wide?'':'<p>When a customer replies, the conversation moves to Messages.</p>'}${p.map(q=>{let j=jobOf(q);return `<article class="panel quoteItem${!wide?' mobileQuoteItem':''}${focusId===q.id?' landing':''}">${thumb(j,true)}${infoRow(j)}<div class="jobperiod"><small>Collection window</small>${spanLabel(j)}</div><div class="offered"><div class="q27price"><span class="money">${money(q.price)}</span><small>${j.scrap?'You pay · ':''}${q.revised?'Updated · ':''}Awaiting reply</small></div><div class="q27actions">${paused(q)?pill('Unavailable','','ban'):editControl(q)}<button class="delRequest" type="button" data-a="askWithdraw:${q.id}" aria-label="Delete ${j.scrap?'offer':'quote'} for ${esc(j.car)}">${ic('bin')} Delete</button></div></div><div class="quotefine">${q.msg?esc(q.msg):'Quote sent'} ${q.voice?`<div class="cvEntry cvMine">${voiceRow(q.owner,q.voice)}</div>`:''}</div></article>`}).join('')}`:emptyQuotes(wide)}</div>`
 }
 
 const deleteControl=j=>`<button type="button" data-a="askDelete:${j.id}" class="delRequest" aria-label="Delete ${esc(j.car)} ${j.scrap?'listing':'request'}">${ic('bin')} Delete</button>`;
