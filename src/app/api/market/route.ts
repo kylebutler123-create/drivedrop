@@ -18,7 +18,17 @@ export async function GET(request:Request){
   if(params.get('liveJobs')==='1'){
    const limit=checkRateLimit(request,'public-jobs',45,60000)
    if(!limit.allowed)return rateLimitResponse(limit.retryAfterSeconds)
-   return json({jobs:await publicTransportJobs()})
+   try{
+    return json({jobs:await publicTransportJobs()})
+   }catch(error){
+    // Keep database diagnostics on the server. Never log the query, locations
+    // or connection string and never return the private marketplace snapshot.
+    const cause=error as {code?:string,errorCode?:string}
+    const code=cause?.code||cause?.errorCode||''
+    console.error('Public transport feed unavailable',/^P\d{4}$/.test(code)?code:
+     error instanceof Error?error.name:'unknown')
+    return json({error:'Live jobs are temporarily unavailable.'},503)
+   }
   }
   const u=await currentUser()
   if(params.has('audience')){
