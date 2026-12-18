@@ -76,7 +76,7 @@ function areaMap(job,esc,large=false,compact=false){
   </svg></span>`
 }
 
-export function registerJobs({esc,vehicleMarks,ic}){
+export function registerJobs({esc,vehicleMarks,ic,arrow35}){
  if(customElements.get('mobile-live-jobs'))return
  class MobileJobs extends HTMLElement{
   connectedCallback(){
@@ -84,26 +84,36 @@ export function registerJobs({esc,vehicleMarks,ic}){
    this.events=events
    const on=(node,type,handler)=>node.addEventListener(type,handler,{signal:events.signal})
    this.visible=true
+   this.held=false
+   this.loading=false
    this.paused=false
    this.index=0
    this.jobs=[]
    this.hidden=true
-   this.innerHTML='<h2 id="liveJobsTitle"><i aria-hidden="true"></i>Live jobs</h2><div class="ljWindow" tabindex="0" role="region" aria-labelledby="liveJobsTitle" aria-description="Space pauses or resumes rotation. Use the arrow keys to browse."><div class="ljRows"></div></div>'
+   this.innerHTML=`<h2 id="liveJobsTitle"><i aria-hidden="true"></i>Live jobs</h2>
+    <div class="ljFeed"><div class="ljWindow" role="region" aria-labelledby="liveJobsTitle"><div class="ljRows"></div></div></div>
+    <button type="button" class="ljMore" aria-haspopup="dialog"><span>View more</span>${arrow35}</button>`
    this.window=this.querySelector('.ljWindow')
    this.rows=this.querySelector('.ljRows')
+   this.more=this.querySelector('.ljMore')
+   this.resize=new ResizeObserver(()=>this.size())
+   this.resize.observe(this)
+   this.resize.observe(this.more)
+   on(motion,'change',()=>this.render())
    this.observer=new IntersectionObserver(([entry])=>{
     this.visible=entry.isIntersecting
     this.plan()
    })
    this.observer.observe(this)
    on(this,'click',e=>{
+    if(e.target.closest('.ljMore'))return this.details(null,false)
     const item=e.target.closest('[data-live-row]')
     if(item)this.details(this.jobs[Number(item.dataset.liveRow)],!!e.target.closest('.ljRoute'))
    })
    on(this.window,'keydown',e=>{
-    if(e.key===' '&&e.target===this.window){
+    if(e.key===' '&&e.target===this.window&&this.rolling){
      e.preventDefault();this.paused=!this.paused;this.plan()
-    }else if(['ArrowUp','ArrowDown'].includes(e.key)&&this.jobs.length>=3){
+    }else if(['ArrowUp','ArrowDown'].includes(e.key)&&this.rolling){
      e.preventDefault();this.window.focus({preventScroll:true})
      this.advance(e.key==='ArrowUp'?1:-1)
     }
@@ -122,8 +132,9 @@ export function registerJobs({esc,vehicleMarks,ic}){
   disconnectedCallback(){
    this.events.abort()
    this.observer.disconnect()
+   this.resize.disconnect()
    clearTimeout(this.timer);clearTimeout(this.poll)
-   this.animation?.cancel()
+   this.finish()
   }
   async refresh(){
    if(this.loading)return
@@ -140,19 +151,15 @@ export function registerJobs({esc,vehicleMarks,ic}){
     const next=jobs.slice(0,10)
     if(this.querySelector('dialog')||this.held||this.window.querySelector('button:focus-visible'))return
     if(JSON.stringify(next)===JSON.stringify(this.jobs))return
-    this.finish()
     this.jobs=next
-    this.index=0
     this.hidden=!next.length
-    this.rows.innerHTML=next.slice(0,3).map((_,i)=>this.row(i)).join('')
-    this.plan()
+    this.render()
    }catch{
-    if(!signal.aborted&&Date.now()-this.lastFetch>2*refreshAfter){
-     this.hidden=true;this.jobs=[];this.plan()
+    if(!signal.aborted&&!this.querySelector('dialog')&&Date.now()-this.lastFetch>2*refreshAfter){
+     this.hidden=true;this.jobs=[];this.render()
     }
    }finally{
-    this.loading=false
-    if(!signal.aborted)this.poll=setTimeout(()=>this.refresh(),refreshAfter)
+    if(!signal.aborted){this.loading=false;this.poll=setTimeout(()=>this.refresh(),refreshAfter)}
    }
   }
   row(i){
@@ -167,31 +174,80 @@ export function registerJobs({esc,vehicleMarks,ic}){
      <span class="ljModel${car.length>13?' ljLong':''}"><i aria-hidden="true">${vehicle}</i><strong>${esc(car)}</strong></span>
      <span class="ljDate"><i aria-hidden="true">${artwork('calendar')}</i>${dates(job)}</span>
      <span class="ljMethod"><i aria-hidden="true">${artwork(methods.length===1?symbols[method]:'any')}</i><b>${esc(method)}</b></span>
-    </button></article>`
+    </button><span class="ljRule" aria-hidden="true"></span></article>`
+  }
+  render(){
+   this.finish()
+   const count=this.jobs.length
+   this.rolling=count>3&&!motion.matches&&typeof this.rows.animate==='function'
+   this.classList.toggle('ljRolling',this.rolling)
+   this.classList.toggle('ljManual',count>3&&!this.rolling)
+   this.window.tabIndex=count>3?0:-1
+   if(this.rolling)this.window.setAttribute('aria-description','Space pauses or resumes rotation. Use the up and down arrows to browse.')
+   else this.window.removeAttribute('aria-description')
+   this.index=0
+   this.rows.innerHTML=this.jobs.slice(0,this.rolling?4:count).map((_,i)=>this.row(i)).join('')
+   this.window.scrollTop=0
+   this.size()
+   this.plan()
+  }
+  size(){
+   if(!this.jobs.length||!this.clientWidth)return
+   const pitch=clamp(Math.round((this.clientWidth-2)*.285/2)*2,92,150)
+   if(this.pitch!==pitch)this.finish()
+   this.pitch=pitch
+   this.style.setProperty('--lj-row',pitch+'px')
+   this.style.setProperty('--lj-peek',Math.round(pitch*.64)+'px')
+   this.style.setProperty('--lj-link',(this.more.offsetWidth+3)+'px')
   }
   plan(){
    clearTimeout(this.timer)
-   if(!this.isConnected||!this.visible||this.jobs.length<3||this.paused||this.held||document.hidden||
+   if(!this.isConnected||!this.visible||!this.rolling||this.paused||this.held||document.hidden||
     this.querySelector('dialog')||this.window.querySelector('button:focus-visible'))return
    this.timer=setTimeout(()=>this.advance(1),delay)
   }
   finish(){
-   this.animation?.cancel();this.animation=null
+   for(const a of this.animations||[])a.cancel()
+   this.animations=[]
    this.rows.querySelector('.ljLeaving')?.remove()
   }
   advance(direction){
+   if(!this.rolling)return
    this.finish()
    const count=this.jobs.length,up=direction===1
    this.index=(this.index+direction+count)%count
    const old=up?this.rows.firstElementChild:this.rows.lastElementChild
    old.inert=true;old.classList.add('ljLeaving',up?'ljAbove':'ljBelow')
-   this.rows.insertAdjacentHTML(up?'beforeend':'afterbegin',this.row((this.index+(up?2:0))%count))
-   if(motion.matches||!this.rows.animate)this.finish()
-   else{
-    this.animation=this.rows.animate([{transform:'translateY('+direction*100/3+'%)'},{transform:'translateY(0)'}],
-     {duration:750,easing:'cubic-bezier(.42,.035,.2,1)'})
-    this.animation.onfinish=()=>this.finish()
+   this.rows.insertAdjacentHTML(up?'beforeend':'afterbegin',this.row((this.index+(up?3:0))%count))
+   // All rows accelerate together. Only the row crossing the heading keeps
+   // travelling after the others settle, at the same speed, until fully hidden.
+   const pitch=this.pitch,slide=1120,ramp=280,speed=pitch/(slide-ramp)
+   const extra=this.rows.getBoundingClientRect().top-this.getBoundingClientRect().top-
+    parseFloat(getComputedStyle(this).getPropertyValue('--lj-overlap'))+1
+   const travel=slide+extra/speed,run=speed*ramp/2
+   const point=(y,t,easing='linear')=>({transform:'translate3d(0,'+y+'px,0)',offset:t/travel,easing})
+   const play=(node,frames)=>{
+    const animation=node.animate(frames,{duration:travel,direction:up?'normal':'reverse',fill:'both'})
+    this.animations.push(animation)
    }
+   const crossing=up?old:this.rows.firstElementChild
+   for(const row of this.rows.children){
+    const end=row===crossing?travel:slide
+    const top=row===crossing?-extra:0
+    const base=up?0:-pitch
+    play(row,[
+     point(base+pitch,0,'cubic-bezier(.33333333,0,.66666667,.33333333)'),
+     point(base+pitch-run,ramp),
+     point(base+top+run,end-ramp,'cubic-bezier(.33333333,.66666667,.66666667,1)'),
+     point(base+top,end),point(base+top,travel)
+    ])
+   }
+   play(crossing.querySelector('.ljRule'),[
+    {offset:0,opacity:1},{offset:slide*.72/travel,opacity:1},
+    {offset:slide/travel,opacity:0},{offset:1,opacity:0}
+   ])
+   const first=this.animations[0]
+   first.onfinish=()=>{if(this.animations[0]===first)this.finish()}
    this.plan()
   }
   details(job,mapOnly){
@@ -199,6 +255,18 @@ export function registerJobs({esc,vehicleMarks,ic}){
    dialog.className='ljDialog'
    dialog.setAttribute('aria-labelledby','ljTitle')
    const draw=large=>{
+    if(!job){
+     dialog.innerHTML=`<div class="ljPanel ljPrompt">
+      <button class="ljClose" type="button" aria-label="Close">${ic('close')}</button>
+      <span class="ljCarrier" aria-hidden="true">${ic('carCarrier')}</span>
+      <h2 id="ljTitle">Sign in to quote</h2>
+      <p>Sign in as a transporter to see all available jobs and send quotes.</p>
+      <button type="button" class="ljSign" data-a="m29:driver">Sign in${arrow35}</button>
+      <button type="button" class="ljJoin" data-a="z:signup">Join as a transporter for free</button>
+     </div>`
+     dialog.querySelector('.ljClose').onclick=()=>dialog.close()
+     return
+    }
     dialog.innerHTML=`<div class="ljPanel">
      <button class="ljClose" type="button" aria-label="Close">${ic('close')}</button>
      <span class="ljCap">Live job</span>

@@ -2175,7 +2175,6 @@ const queue26=(target,i,title,info,c='blue',flag='')=>btn('z:'+target,(i.startsW
 
 const coastal35='/market/seaside.webp',logo35='/market/mobileLogo.svg';
 const arrow35='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h16m-6-6 6 6-6 6"/></svg>';
-const truck35='<svg class="mpIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 5h12v13H2ZM14 9h5l3 5v4h-8"/><circle cx="6" cy="18" r="2"/><circle cx="18" cy="18" r="2"/></svg>';
 const serviceLinks={nonRunner:'/non-running-car-transport','m29:go:move':'/get-quotes','m29:go:sell':'/scrap-my-car','m29:how':'/how-it-works','m29:login':'/login','z:signup':'/register?role=transporter'};
 function publicHref(k){
  return serviceLinks[k]||(k.startsWith('z:')&&Object.keys(publicRoutes).find(path=>publicRoutes[path]===k.slice(2)))
@@ -2200,18 +2199,21 @@ function home35(){
  const card=get+link35('m29:go:sell',ic('recycle')+'Sell your vehicle for scrap'+arrow35,'extra35');
  // Load the public jobs module only when rendering the mobile homepage.
  if(!customElements.get('mobile-live-jobs')){
-  import('/market/mobile-jobs.js?v=1218feed1').then(m=>m.registerJobs({esc,vehicleMarks,ic})).catch(()=>{})
+  import('/market/mobile-jobs.js?v=1218feed2').then(m=>m.registerJobs({esc,vehicleMarks,ic,arrow35})).catch(()=>{})
  }
  const action=link35('z:signup','Join as a transporter '+arrow35);
- const steps=[['Request','Tell us about your vehicle and where to collect it.'],['Compare','See transport quotes or scrap offers in Messages.'],['Arrange','Reply to agree a price and collection date.']];
  return '<div class="mpOnly mpHome mpPremiumHome design35-2">'+
  '<section class="premiumHero" aria-labelledby="premium-home-title"><img class="premiumHeroPhoto" src="'+coastal35+'" width="1200" height="1200" alt="Silver SUV secured to a vehicle transporter on a British coastal road" fetchpriority="high">'+
  '<div class="premiumHeroCopy"><p class="premiumEyebrow">'+eye+'</p><h1 id="premium-home-title">'+head+'</h1><p>'+sub+'</p></div></section>'+
  '<div class="premiumQuoteCard">'+card+'</div>'+
  '<mobile-live-jobs hidden></mobile-live-jobs>'+
- '<section class="premiumTransporter" aria-labelledby="premium-transporter-title"><div><h2 id="premium-transporter-title">Are you a transporter?</h2><p>Bid on delivery jobs and scrap vehicles.</p>'+action+'</div><span class="premiumTruck">'+truck35+'</span></section>'+
+ '<section class="premiumTransporter" aria-labelledby="premium-transporter-title"><div><h2 id="premium-transporter-title">Are you a transporter?</h2><p>Bid on delivery jobs and scrap vehicles.</p>'+action+'</div><img class="carrierScene" alt="" draggable="false" width="1817" height="866" src="/market/transporter-dusk.webp"></section>'+
  banner('homepage')+
- '<section class="premiumHow" aria-labelledby="premium-how-title"><h2 id="premium-how-title">How it works</h2><p>Move your vehicle or sell it for scrap in three steps.</p><ol>'+steps.map(([title,copy],i)=>'<li><span>'+(i+1)+'</span><div><h3>'+title+'</h3><p>'+copy+'</p></div></li>').join('')+'</ol></section>'+
+ '<section class="premiumHow" aria-labelledby="premium-how-title"><h2 id="premium-how-title">How it works</h2><ol role="list">' +
+ '<li><span class="stepMark" aria-hidden="true"><svg aria-hidden="true" viewBox="-1 0 41 39" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M10.5 22.4V7.7A2.7 2.7 0 0 1 13.2 5h17.6a2.7 2.7 0 0 1 2.7 2.7v25.6a2.7 2.7 0 0 1-2.7 2.7h-6" fill="#edf5fd"/><rect x="16.5" y="2" width="11" height="6" rx="2.5" fill="white"/><path d="M16 13h11m-6 5h6" stroke="#658cb2"/><path d="M3 23.5 6 18a2.4 2.4 0 0 1 2.3-1.5h7.6a2.4 2.4 0 0 1 2.3 1.5l2.9 5.5m-18 0H21l1.7 2c.7.9.8 1.3.8 2.8V33h-3v2a1.5 1.5 0 0 1-1.5 1.5h-1.2a1.5 1.5 0 0 1-1.5-1.5v-2H8v2a1.5 1.5 0 0 1-1.5 1.5H5A1.5 1.5 0 0 1 3.5 35v-2H1v-4.7c0-1.5.2-2.1.8-2.9L3 23.5Z" fill="#c0e0fa"/><path d="M3.6 23.4 6 18.2q.6-1.5 2.3-1.5h7.6q1.7 0 2.3 1.5l2.6 5.2Z" fill="white"/><path d="M5 28h2m10 0h2"/></svg><b>1</b></span><span aria-hidden="true" class="stepLine"></span><div class="stepWords"><h3>Request</h3><p>Add your vehicle and location</p></div></li>' +
+ '<li><span class="stepMark" aria-hidden="true"><svg aria-hidden="true" viewBox="-1 0 41 39" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M24 16h5.5a5 5 0 0 1 5 5v7a5 5 0 0 1-1.7 3.7l.8 5-6.9-3.5h-10a5 5 0 0 1-5-5v-3" fill="#beddf7"/><path d="M7 5h15a5 5 0 0 1 5 5v10a5 5 0 0 1-5 5H11l-8 4.6L4 24a5 5 0 0 1-2-4V10a5 5 0 0 1 5-5Z" fill="#edf5fd"/><path d="M18.5 12.4c-1-3.6-7.1-3.35-6.7 1 .1 2.9 2 4.2-1 6.7H19M10.4 15h6.3" stroke-width="2.5"/></svg><b>2</b></span><span aria-hidden="true" class="stepLine"></span><div class="stepWords"><h3>Compare</h3><p>View quotes or scrap offers</p></div></li>' +
+ '<li><span class="stepMark" aria-hidden="true"><svg aria-hidden="true" viewBox="-1 0 41 39" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><rect x="2.2" y="6" width="31" height="29.5" rx="4" fill="#edf5fd"/><path d="M2.5 15.1H33M10 2.5v7M24.5 2.5v7"/><path d="m10.4 25 4.7 4.4L25 20" stroke-width="3.1" stroke="#166aab"/></svg><b>3</b></span><div class="stepWords"><h3>Arrange</h3><p>Agree a price and collection date</p></div></li>' +
+ '</ol></section>'+
  '<footer class="premiumFooter"><div><a class="premiumFooterBrand" data-a="z:start" href="/" aria-label="MoveAMotor home"><img src="'+logo35+'" width="120" height="31" alt="MoveAMotor"></a><nav aria-label="Homepage footer">'+link35('z:about','About')+link35('z:how','How it works')+link35('z:trader','For transporters')+link35('z:help','Help')+'</nav></div><nav class="serviceLinks" aria-label="Vehicle services"><a href="/get-quotes">Transport quotes</a><a href="/scrap-my-car">Scrap my car</a><a href="/non-running-car-transport">Non-runner transport</a><a href="/for-customers">For customers</a><a href="/advertise">Advertise with us</a></nav><nav class="premiumLegal" aria-label="Legal information">'+link35('z:terms','Terms &amp; Conditions')+'<span>·</span>'+link35('z:privacy','Privacy Policy')+'</nav></footer></div>';
 }
 
