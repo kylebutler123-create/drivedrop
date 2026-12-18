@@ -217,3 +217,13 @@
 #site .ljSign,#site .ljBack,#site .ljJoin{width:100%;min-height:46px;font-weight:700;border-radius:6px}
 #site .ljSign,#site .ljBack{background:#ff6814;color:white;font-size:16px}
 #site .ljJoin{font-size:14px;color:#12375d}
+
+/* Public mobile homepage actions. Keep both icons and arrows at the same size. */
+#site.mp36 .mpPremiumHome .premiumQuoteCard :is(.premiumQuoteButton,.extra35){font-size:19px;font-weight:800}
+#site.mp36 .mpPremiumHome .premiumQuoteCard :is(.premiumQuoteButton,.extra35)>svg{width:26px;height:26px;flex:none}
+@container site (max-width:355px){
+ #site.mp36 .mpPremiumHome .premiumQuoteCard .extra35{margin-inline:-8px;gap:4px;line-height:1.25}
+}
+@container site (max-width:330px){
+ #site.mp36 .mpPremiumHome .premiumQuoteCard .extra35{letter-spacing:-.5px}
+}

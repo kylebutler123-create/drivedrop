@@ -52,7 +52,7 @@ export async function GET(request:Request){
  ${!mobileClient?'<link rel="stylesheet" media="(min-width:1024px)" href="/market/account-desktop.css?v=1215f">':''}
  <link rel="stylesheet" href="/market/advertising.css?v=1215placements1">
  <script defer src="/market/advertising.js?v=1215stats1"></script>
- <link rel="stylesheet" href="/market/mobile-market.css?v=1218jobs1">
+ <link rel="stylesheet" href="/market/mobile-market.css?v=1218actions1">
  <link rel="stylesheet" href="/market/voice-notes.css?v=1216gestures1">
  <script defer src="/market/voice-notes.js?v=1217micall1"></script>
  <style>html.opening #stage{visibility:hidden}html.opening body{background:#f5f7fb}</style><script>document.documentElement.classList.add("opening")</script>
