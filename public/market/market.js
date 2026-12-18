@@ -2503,26 +2503,37 @@ function fields29(tab){
  if(tab==='sell')return location('from','Collection')+type+choice('v5','V5C logbook','doc',[['yes','Yes, I have it'],['no','No, I don’t']],'Select an option');
  return location('from','Collection')+location('to','Delivery')+type
 }
-function home29(){
- const tab=landing29.tab,x=flows29[tab],s=tab==='work',g=tab==='sell';
- return `<div class="home29" data-view="${tab}">
- <section class="scene29">
- <img class="heroPhoto29" src="/market/${x.photo}" width="3840" height="1632" alt="${esc(x.photoAlt)}" fetchpriority="high">
- <div class="signature29" aria-label="Keeping Britain Moving">Keeping<br>Britain Moving<svg viewBox="0 0 185 21" aria-hidden="true"><path d="M4 18Q81 -1 181 4Q84 3 5 21Z" fill="#ff6720"/></svg></div>
- <div class="bound29"><div class="copy29"><span class="country29"><i></i>UK WIDE COVERAGE</span>
+function copy29(tab){
+ const x=flows29[tab],s=tab==='work',g=tab==='sell';
+ return `<span class="country29"><i></i>UK WIDE COVERAGE</span>
  <h1>${x.h}</h1><p>${x.sub}</p>
  <div class="start29">${btn('m29:go:'+tab,s&&landing29.work.kind==='scrap'?'Find vehicles':x.action,'cta29',s?'search':g?'recycle':'newQuotes')}${btn(x.other==='signup'?'z:signup':'m29:tab:'+x.other,x.alt,'cta29 clear29',s?'user':g?'car':'recycle')}</div>
- <div class="benefits29">${x.proof.map(([i,l,l2])=>`<div>${i==='uk'?'<i class="map29"></i>':ic(i)}<b>${l}<br>${l2}</b></div>`).join('')}</div>
+ <div class="benefits29">${x.proof.map(([i,l,l2])=>`<div>${i==='uk'?'<i class="map29"></i>':ic(i)}<b>${l}<br>${l2}</b></div>`).join('')}</div>`
+}
+function form29(tab){
+ const x=flows29[tab],s=tab==='work',g=tab==='sell';
+ return `<form id="find29" data-task="${tab}" aria-label="${x.tab}">${fields29(tab)}<button class="cta29" type="submit">${ic(s?'search':g?'recycle':'newQuotes')}<span>${s&&landing29.work.kind==='scrap'?'Find vehicles':x.action}</span></button></form>`
+}
+function steps29(x){
+ return `<div class="sectionhead29"><span class="eyebrow29">How MoveAMotor works</span><h2 tabindex="-1">${x.how}</h2><p>${x.lead}</p></div>
+ <div class="steps29">${x.steps.map(([i,h,b],n)=>`<article><span class="num29">${n+1}</span><span class="glyph29">${ic(i)}</span><h3>${h}</h3><p>${b}</p></article>`).join('')}</div>`
+}
+function home29(){
+ const tab=landing29.tab;
+ return `<div class="home29" data-view="${tab}">
+ <section class="scene29">
+ ${Object.entries(flows29).map(([key,item])=>`<img class="heroPhoto29" data-photo="${key}" aria-hidden="${key!==tab}" width="3840" height="1632" alt="${esc(item.photoAlt)}" fetchpriority="${key===tab?'high':'low'}" decoding="async" src="/market/${item.photo}">`).join('')}
+ <div class="signature29" aria-label="Keeping Britain Moving">Keeping<br>Britain Moving<svg viewBox="0 0 185 21" aria-hidden="true"><path d="M4 18Q81 -1 181 4Q84 3 5 21Z" fill="#ff6720"/></svg></div>
+ <div class="bound29"><div class="copy29">${copy29(tab)}
  </div></div></section>
  <div class="bound29 search29">
  <div class="tabs29" role="group" aria-label="What would you like to do?">${Object.entries(flows29).map(([key,item])=>`<button type="button" data-a="m29:tab:${key}" aria-pressed="${tab===key}" aria-controls="find29">${ic(item.i)}${item.tab}</button>`).join('')}</div>
- <form id="find29" data-task="${tab}" aria-label="${x.tab}">${fields29(tab)}<button class="cta29" type="submit">${ic(s?'search':g?'recycle':'newQuotes')}<span>${s&&landing29.work.kind==='scrap'?'Find vehicles':x.action}</span></button></form>
+ ${form29(tab)}
  </div>
  <div class="stats29 bound29"><div><strong>4.8/5 <span class="rank29" aria-hidden="true">★★★★★</span></strong><span>Customer rating</span></div><div><strong>10,000+</strong><span>Vehicles delivered</span></div><div><strong>Free to use</strong><span>For customers and transporters</span></div></div>
  ${banner('homepage')}
  <div class="feature29 bound29" id="steps29">
- <section><div class="sectionhead29"><span class="eyebrow29">How MoveAMotor works</span><h2 tabindex="-1">${x.how}</h2><p>${x.lead}</p></div>
- <div class="steps29">${x.steps.map(([i,h,b],n)=>`<article><span class="num29">${n+1}</span><span class="glyph29">${ic(i)}</span><h3>${h}</h3><p>${b}</p></article>`).join('')}</div></section>
+ <section>${steps29(flows29[tab])}</section>
  <section aria-label="Customer reviews"><div class="sectionhead29 reviewsHead29"><div><span class="eyebrow29">Customer reviews</span><h2>What our customers say</h2></div><div>${icon('m29:review:-1','right','Previous review','prev29')}${icon('m29:review:1','right','Next review','next29')}</div></div>
  <article id="review29" aria-live="polite">${review29()}</article></section>
  </div>
@@ -2541,22 +2552,47 @@ function remember29(){
  }
 }
 
+// The desktop photos stay mounted. Keep the current one visible until the
+// selected image is decoded, even when tabs change faster than the network.
+async function showPhoto29(home,tab){
+ const next=home.querySelector(`[data-photo="${tab}"]`)
+ if(next.complete&&!next.naturalWidth)next.src=next.src
+ if(home.dataset.view===tab)return
+ next.fetchPriority='high'
+ try{
+  if(next.decode)await next.decode()
+  else if(!next.complete){
+   next.addEventListener('load',()=>showPhoto29(home,tab),{once:true})
+   return
+  }
+ }catch{return}
+ if(!home.isConnected||landing29.tab!==tab||!next.naturalWidth)return
+ home.querySelector('.heroPhoto29[aria-hidden="false"]').setAttribute('aria-hidden','true')
+ next.setAttribute('aria-hidden','false')
+ home.dataset.view=tab
+}
+function switchTab29(tab){
+ const home=document.querySelector('.home29')
+ if(!home||!Object.hasOwn(flows29,tab))return
+ if(tab!==landing29.tab){
+  remember29()
+  landing29.tab=tab
+  home.querySelector('.copy29').innerHTML=copy29(tab)
+  el('find29').outerHTML=form29(tab)
+  home.querySelector('#steps29 > section').innerHTML=steps29(flows29[tab])
+  for(const button of home.querySelectorAll('.tabs29 button')){
+   button.setAttribute('aria-pressed',String(button.dataset.a==='m29:tab:'+tab))
+  }
+ }
+ showPhoto29(home,tab)
+ home.querySelector('.tabs29 [aria-pressed="true"]').focus({preventScroll:true})
+}
+
 function choose29(a){
  const [,k,t]=a.split(':');
  if(k==='locate')return locate(true);
 
- if(k==='tab'){
-  // Keep a loaded photo behind the next one on slow connections.
-  const previous=Array.from(document.querySelectorAll('.heroPhoto29')).find(img=>img.naturalWidth)
-  remember29();landing29.tab=t;paint26(el("scroll").clientHeight<640);
-  const photo=document.querySelector('.heroPhoto29')
-  if(previous&&photo&&!photo.complete&&previous.src!==photo.src){
-   previous.alt=''
-   photo.before(previous)
-   photo.addEventListener('load',()=>previous.remove(),{once:true})
-  }
-  document.querySelector('.tabs29 [aria-pressed="true"]').focus({preventScroll:true});return
- }
+ if(k==='tab')return switchTab29(t)
  if(k==='go')return route29(t);
  if(k==='scrap'||k==='jobs')return route29('work',k);
  if(k==='driver')return showAccess('driver',true);

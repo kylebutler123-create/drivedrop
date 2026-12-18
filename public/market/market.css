@@ -1325,7 +1325,12 @@ span.netValue,small.netValue{color:#08745c;font-weight:600}
 }
 .home29[data-view=sell] .scene29{--edge:.33;--under-copy:.50;--mid:.46}
 .home29[data-view=work] .scene29{--edge:.38;--under-copy:.57;--mid:.55}
-.heroPhoto29{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:64% 46%;pointer-events:none;z-index:-2}
+.heroPhoto29{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:64% 46%;pointer-events:none;z-index:-3}
+/* Fade the outgoing desktop photo over a fully opaque replacement. */
+.heroPhoto29[aria-hidden=true]{opacity:0;z-index:-2}
+@media (prefers-reduced-motion:no-preference){
+ .heroPhoto29[aria-hidden=true]{transition:opacity .16s ease-out}
+}
 .scene29::after{
  content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;
  background:linear-gradient(90deg,rgb(2 18 41 / var(--edge)),rgb(2 18 41 / var(--under-copy)) 13% 27%,rgb(2 18 41 / var(--mid)) 35%,rgb(2 18 41 / .15) 48%,transparent 60%),
