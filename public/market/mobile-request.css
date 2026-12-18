@@ -1,0 +1,99 @@
+/* Scoped to the mobile request pages and the first live advert. */
+#site.grActive{background:#f6faff;color:#081f43}
+#site.grActive #heading{display:flex!important;align-items:center;justify-content:space-between;height:57px;flex:none;padding:0 16px;background:white;border-bottom:1px solid #e2eaf5}
+#site.grActive #heading img{display:block;width:143px;height:39px}
+#site.grActive #heading b{display:flex;align-items:center;gap:6px;font-size:13px;color:#4d6786}
+#site.grActive #main.grPage{width:100%;max-width:530px;margin:auto;padding:12px 18px 32px}
+.grPage .grBack{font-size:14px;min-height:38px;font-weight:400;gap:6px;padding:0}
+.grBack svg{transform:rotate(180deg)}
+.grPage h1{font-size:29px;line-height:1.16;letter-spacing:-.9px;margin:9px 0 7px}
+.grPage h2{font-size:21px;line-height:1.28;letter-spacing:-.54px}
+.grPage .grLede{font-size:15px;color:#577295;line-height:1.46}
+.grSteps{display:flex;margin:21px -1px}
+.grSteps button{position:relative;width:25%;padding:0;font-weight:400;flex-direction:column;gap:6px;color:#536e93;font-size:12.6px;opacity:1}
+.grSteps button:disabled{opacity:1}
+.grSteps button span{display:grid;place-items:center;background:#e0eaf6;border-radius:50%;width:33px;height:33px;font-size:16px;font-weight:700}
+.grSteps button:not(:last-child):after{content:"";position:absolute;width:calc(100% - 46px);height:1.5px;top:16px;left:calc(50% + 23px);background:#c7d8ec}
+.grSteps button:is([aria-current],.grPast){color:var(--ink);font-weight:700}
+.grSteps button[aria-current] span{background:#ff710c;color:white}
+.grSteps button.grPast span{background:#081f43;color:white}
+.grSteps button.grPast:after{background:#8ca7c7}
+.grTile{border-radius:15px;border:1px solid #dae5f1;box-shadow:0 3px 8px #224a7504;background:white;padding:18px 16px 16px}
+.grFields{display:grid;gap:17px;margin-top:19px;grid-template-columns:minmax(0,1fr)}
+.grField{min-width:0;display:flex;flex-direction:column;gap:8px}
+.grField>span:first-child,.grFields legend{font-size:14.4px;line-height:1.32;font-weight:700;color:var(--ink);display:flex;align-items:center;gap:5px}
+.grFields small{display:block;font-size:12.6px;color:#566e8f;font-weight:400;line-height:1.45}
+.grField .grControl{min-height:47px;border:1px solid #c8d9ec;border-radius:9px;padding:0 12px;background:white;display:flex;gap:10px;align-items:center;width:100%;font-size:16px;font-weight:400;min-width:0}
+.grControl svg{color:var(--ink);width:19px;height:19px}
+#guestRequest .grControl :is(input,textarea){background:none;outline:none;box-shadow:none;border:none;border-radius:0;margin:0;min-width:0;padding:11px 0;width:100%;line-height:1.4;font:400 16px/1.4 DD,sans-serif;color:var(--ink)}
+.grField .grControl:focus-within{outline:2px solid #297ad9;outline-offset:1px}
+.grControl textarea{resize:vertical;min-height:80px;max-height:150px}
+.grControl :is(input,textarea)::placeholder,.grField .grMuted{color:#697f9e;opacity:1}
+.grField .grSelect{justify-content:flex-start;font-size:15px;gap:9px;text-align:left;line-height:1.2}
+.grIcon{display:block;width:27px;height:22px;color:var(--ink);flex:none}
+.grIcon svg{width:100%;height:100%}
+.grSelect>svg:last-child{margin-left:auto;width:16px}
+.grPage .grPrimary,.grPage .submit62,#site.grActive #checkCode{border-radius:9px;width:100%;min-height:47px;background:linear-gradient(110deg,#ff7b18,#f86409);color:#fff;font-size:16px;letter-spacing:-.16px;font-weight:700;padding:10px 12px;gap:9px}
+.grFields+.grPrimary{margin-top:22px}
+.grPage .grNavy{background:#0a2449;margin-top:10px}
+.grHint{display:flex;align-items:center;justify-content:center;gap:5px;text-align:center;font-size:12.2px;margin:12px 0 0;color:#566e8f}
+.grPair,.grTypes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.grFields fieldset{padding:0;border:none;min-width:0}
+.grFields legend{margin-bottom:8px;padding:0}
+.grActive .grOption{min-height:45px;border:1px solid #cfdded;border-radius:9px;font-size:13.5px;font-weight:600;gap:5px;padding:8px 4px}
+.grActive .grOption[aria-pressed=true]{background:#fff5ec;border-color:#ff7919;box-shadow:0 0 0 .3px #ff7919}
+.grPair .grOption svg{color:#d95400;width:15px}
+.grUpload{display:flex;align-items:center;gap:10px;padding:12px;background:#f5f9fe;border-radius:10px}
+.grUpload>div{flex:1;font-size:14px}
+.grUpload input[hidden]{display:none!important}
+.grUpload button{border:1px solid #c7d7ec;border-radius:7px;padding:9px 10px;background:white;font-size:13px;font-weight:600}
+.grPic{width:47px;height:42px;border-radius:6px;object-fit:cover}
+.grMethods{display:grid;gap:8px}
+.grMethods p{font-size:14px;margin:-7px 0 4px}
+.grMethods .grOption{gap:10px;text-align:left;justify-content:flex-start;padding:10px;font-size:14px;min-height:64px}
+.grMethods small{font-size:12px}
+.grMethods .grIcon{height:24px;width:34px}
+.grMethods .grOption i{margin-left:auto;display:grid;place-items:center;width:19px;height:19px;flex:none;border:1px solid #b9cbe1;border-radius:6px}
+.grMethods .grOption[aria-pressed=true] i{background:#ff710c;color:white;border-color:transparent}
+.grMethods .grOption:disabled{opacity:.62;background:#f2f5f9}
+.grTypes button.grOption{flex-direction:column;padding:12px 3px;min-height:79px}
+.grTypes svg{width:46px;height:30px}
+.grRow{padding:10px 0;border-bottom:1px solid #e3ebf5;font-size:15px}
+.grRow>div{display:flex;gap:10px;align-items:center;overflow-wrap:anywhere}
+.grRow>div:first-child{justify-content:space-between;font-size:13px;color:#58708f}
+.grRow button{font-size:13px;gap:5px;color:#1557a6;min-height:28px}
+.grRow p{color:#536a8b;font-size:13.5px;line-height:1.45;margin-top:3px}
+.grInfo,.grSaved,.guestPublished{background:#eef5ff;padding:12px;display:flex;gap:9px;align-items:flex-start;margin:14px 0;border-radius:10px;font-size:14px;overflow-wrap:anywhere}
+.grInfo p{margin:3px 0 0;color:#415b7c;font-size:13px;line-height:1.42}
+.grSaved{align-items:center;background:#e8f1fb}
+.grSaved small{display:block;color:#456287}
+.grSaved svg,.guestPublished svg{background:#14375d;border-radius:50%;padding:4px;color:white;width:23px;height:23px}
+.grTile .grSwitch{min-height:42px;margin:8px auto 0;color:#1557a6;font-size:14px;font-weight:600}
+.grActive .legal62 a{font-weight:600;color:#1557a6}
+.grActive .f62 label:not(.decl62){text-transform:none;letter-spacing:0;font-size:14px}
+.grActive .form62{gap:13px}
+#site.grActive .form62 .f62 input:not([type=checkbox]){font-size:16px}
+.grPage .verifyWrap{display:block;min-height:0;padding:0;margin:auto;max-width:100%}
+.grPage .verifyPanel{padding:19px 16px;width:100%;max-width:none;overflow-wrap:anywhere}
+.grPage .verifyPanel h1{font-size:25px}
+.grPage .verifyPanel #codeForm{margin-top:16px}
+.grPage .formError{margin-top:12px}
+.guestPublished{background:#e8f7f0;border:1px solid #c4e9d7;color:#085b40;margin:0;align-items:center;font-size:16px}
+.guestPublished p{color:#27634e;font-size:13.5px;margin-top:2px}
+.guestPublished svg{background:#13825b;width:28px;height:28px}
+@media(max-width:365px){
+ #site.grActive #main.grPage{padding-inline:12px}
+ .grTile{padding-inline:12px}
+ .grPage h1{font-size:26px}.grPage .grLede{font-size:14px}
+ .grSteps button{font-size:11.5px}
+ .grActive .grOption{font-size:12px}.grPair{gap:6px}
+ .grMethods .grOption{gap:6px;padding:7px}
+ .grField .grSelect{font-size:14px}
+ .grHint{font-size:11.5px}
+}
+.grPublishedDetails{margin:0 14px 10px;overflow-wrap:anywhere}
+.grPublishedDetails summary{color:#124e97;cursor:pointer;font-size:14px;font-weight:650;padding:6px 0}
+.grPublishedDetails p{font-size:14px;color:#405874;line-height:1.45;margin:0 0 6px;white-space:pre-line}
+.grPage .grSwitch{display:flex;width:100%;justify-content:center}
+.grPage .grOption[aria-pressed=true]{color:#081f43}
+.grPage .grBack,.grPage .grSwitch,.grPage .grOption,.grPage .grSelect{-webkit-tap-highlight-color:transparent}

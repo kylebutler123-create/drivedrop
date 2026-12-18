@@ -73,7 +73,31 @@ async function moderate(tx:Tx,u:User,d:any){
  return {reply}
 }
 
-async function run(tx:Tx,account:User,d:any):Promise<{reply?:{to:string,subject:string,heading:string,body:string}}>{
+// Use the same validation, attachment storage and visibility rules for an
+// existing customer and for the first advert created during email verification.
+export async function publishCustomerListing(tx:Tx,u:User,d:unknown){
+  ensure(u.role==='CUSTOMER'&&u.accountStatus==='ACTIVE'&&!u.workRestricted)
+  const uid=u.id
+  const v=listing.extend({image:z.string().optional()}).parse(d)
+  ensure(v.date>=todayUK()&&v.end>=v.date,'Check your collection window.')
+  const running=v.run==='Runs & drives'
+  const transportTypes=(v.methods??(v.method?[v.method]:[])).map(transportTypeCategory)
+  const transportType=v.scrap?'SCRAP':transportTypes[0]
+  if(v.scrap)ensure(v.keys&&v.v5,'Select the keys and V5C options.')
+  else ensure(v.to&&transportTypes.length>0&&['Runs & drives','Non-running'].includes(v.run)
+   &&(!v.method||transportTypeCategory(v.method)===transportType)
+   &&new Set(transportTypes).size===transportTypes.length
+   &&(!transportTypes.includes('ANY')||transportTypes.length===1)
+   &&transportTypes.every(type=>isTransportRunningCompatible(type,running)&&isTransportVehicleCompatible(type,v.type)),
+   'Check the vehicle and transport method.')
+  const collectionDate=parseCollectionDateInput(v.date),windowEnd=parseCollectionDateInput(v.end)
+  const imageId=await attachment(tx,uid,'listing',v.image)
+  const job=await tx.transportJob.create({data:{customerId:uid,collection:v.from,delivery:v.to,vehicleType:v.type,vehicleMake:v.make,vehicleModel:v.model,registration:v.reg||null,
+   running,transportType,collectionDate,windowEnd,marketDetails:{scrap:v.scrap,...(v.scrap?{}:{transportTypes}),condition:v.run,notes:v.notes,imageId,v5:v.v5||null,keys:v.keys||null}}})
+  return job.id
+}
+
+async function run(tx:Tx,account:User,d:any):Promise<{jobId?:string,reply?:{to:string,subject:string,heading:string,body:string}}>{
  const uid=account.id
  const u=await tx.user.findUniqueOrThrow({where:{id:uid,accountStatus:'ACTIVE'}})
  const c=u.role==='CUSTOMER',t=u.role==='TRANSPORTER',a=d.action
@@ -136,24 +160,8 @@ async function run(tx:Tx,account:User,d:any):Promise<{reply?:{to:string,subject:
  }
  if(['post','bid','restore','restoreBid'].includes(a))ensure(!u.workRestricted,'Your account is restricted. Contact support for a review.')
  if(a==='post'){
-  ensure(c)
-  const v=listing.parse(d)
-  ensure(v.date>=todayUK()&&v.end>=v.date,'Check your collection window.')
-  const running=v.run==='Runs & drives'
-  const transportTypes=(v.methods??(v.method?[v.method]:[])).map(transportTypeCategory)
-  const transportType=v.scrap?'SCRAP':transportTypes[0]
-  if(v.scrap)ensure(v.keys&&v.v5,'Select the keys and V5C options.')
-  else ensure(v.to&&transportTypes.length>0&&['Runs & drives','Non-running'].includes(v.run)
-   &&(!v.method||transportTypeCategory(v.method)===transportType)
-   &&new Set(transportTypes).size===transportTypes.length
-   &&(!transportTypes.includes('ANY')||transportTypes.length===1)
-   &&transportTypes.every(type=>isTransportRunningCompatible(type,running)&&isTransportVehicleCompatible(type,v.type)),
-   'Check the vehicle and transport method.')
-  const collectionDate=parseCollectionDateInput(v.date),windowEnd=parseCollectionDateInput(v.end)
-  const imageId=await attachment(tx,uid,'listing',d.image)
-  await tx.transportJob.create({data:{customerId:uid,collection:v.from,delivery:v.to,vehicleType:v.type,vehicleMake:v.make,vehicleModel:v.model,registration:v.reg||null,
-   running,transportType,collectionDate,windowEnd,marketDetails:{scrap:v.scrap,...(v.scrap?{}:{transportTypes}),condition:v.run,notes:v.notes,imageId,v5:v.v5||null,keys:v.keys||null}}})
-  return {}
+  const jobId=await publishCustomerListing(tx,u,d)
+  return {jobId}
  }
  const target=id.parse(d.id)
  if(a==='withdraw'||a==='restore'||a==='bid'){

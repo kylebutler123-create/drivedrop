@@ -502,7 +502,9 @@ let signup={},details64=Object.create(null);
 const inSignup=()=>['join','login62','verify','verified'].includes(mode);
 const joinSide=()=>signup.role==='driver'?'Transporter':'Customer';
 const side62=()=>signup.role||(customer()?'customer':'driver');
-function showAccess(role='customer',login=false){ if(me)return enter();
+function showAccess(role='customer',login=false){
+ if(guest?.active)leaveGuest()
+ if(me)return enter();
   const isDriver=role==='driver';
   z.area='app';z.page='app';z.history=[];
   signup={role,name:'',email:'',phone:'',terms:false,sent:0,passed:false};
@@ -1191,10 +1193,12 @@ return `${heading}<div class="stack">${p.length?`${wide?'':'<p>When a customer r
 const deleteControl=j=>`<button type="button" data-a="askDelete:${j.id}" class="delRequest" aria-label="Delete ${esc(j.car)} ${j.scrap?'listing':'request'}">${ic('bin')} Delete</button>`;
 function myJobs(){
  const live=openJobs();
+ const recent=mobileHome36()&&live.find(j=>j.id===publishedRequest)
+ if(recent)live.unshift(...live.splice(live.indexOf(recent),1))
  const renderItem=j=>{
   const n=inbox().filter(q=>q.job===j.id).length;
   const action=n?btn('filterjob:'+j.id,(j.scrap?'View offers · ':'View quotes · ')+n,'btn slim editQuote','chat'):pill(j.scrap?'Awaiting offers':'Awaiting quotes','peach');
-  return `<section class="panel minejob">${thumb(j)}${infoRow(j)}<div class="jobperiod">${spanLabel(j)}</div><div class="q27actions">${action}${deleteControl(j)}</div></section>`
+  return (j===recent?publishedBanner(j):'')+`<section class="panel minejob">${thumb(j)}${infoRow(j)}<div class="jobperiod">${spanLabel(j)}</div>${j===recent?publishedDetails(j):''}<div class="q27actions">${action}${deleteControl(j)}</div></section>`
  };
  return `<div class="requestIntro"><div class="title requestTitle"><h1 tabindex="-1">My requests</h1>${btn('post','Get quotes','btn primary slim','plus')}</div><p>Compare transport quotes and scrap offers for each vehicle.</p></div><div class="stack">${live.length?live.map(renderItem).join('')+note('Requests stay live until the last collection date','You can delete a request sooner if you’ve found a transporter.','cal'):empty('No active requests','New requests will appear here when you ask for quotes or scrap offers.','post','Get quotes')}${offersFor(false)}</div>`
 }
@@ -1821,6 +1825,7 @@ ${editing?note('Current quote · '+money(q.price),'The customer will see your up
 }
 
 function jump(k,which=0,open=false){
+if(k!=='mine')publishedRequest=''
 if(k==='quotes')quoteKind='all'
 if(cd?.enabled())cd.navigate(k);
 mode=k;focusId=which;thread=open;filterOpen=false;query='';folder='all';jobFilter=0;voice=false;render()
@@ -1834,7 +1839,13 @@ if(z.area!=='app')return paint26(keep);
 el('aside26').innerHTML='';
 
 if(keep&&mailList()?.clientHeight){inboxY=mailList().scrollTop;chipX=el('chips').scrollLeft}
-const y=keep?el('scroll').scrollTop:0;if(!preserveDialog)closeModal();el('toast').hidden=true;topBar();nav();
+const y=keep?el('scroll').scrollTop:0;if(!preserveDialog)closeModal();el('toast').hidden=true;topBar();
+if(guest?.active){
+ guest.render(mode)
+ el('scroll').scrollTop=y
+ return
+}
+nav();
 el('main').className=mode==='inbox'?'mailmain':'';
 el('main').innerHTML=(cd?.enabled()?cd.body():null)??(combined56()?post(true):({home,post,mine:myJobs,account,inbox:messages,jobs:listings,quotes:quotePage,profile,join:registration,login62:registration,verify:checkEmail,verified,scrap:customer()?scrapForm:scrapFeed})[mode]());
 if(z.restricted[user]&&['account','post','jobs','quotes','scrap','mine','home'].includes(mode))el('main').insertAdjacentHTML('afterbegin',`<div class="block26 prose26"><b>${customer()?'Posting':'Quoting'} restricted</b><p>You can still use existing conversations.</p><div>${text26('contact','Ask support for a review')}</div></div>`);
@@ -1850,8 +1861,7 @@ el('windowval').textContent=windowText(v);
 if(f.dataset.combined)el('until').innerHTML='Your request stays live through <b>'+esc(day(v.end))+'</b>.';
 else el('until').textContent=(f.dataset.scrap?'Your listing':'Your request')+' stays live through '+day(v.end)+'.';
 }
-function openWindow(){
-const f=formdata(el('post'));
+function openWindow(f=formdata(el('post'))){
 calStart=f.date||'';calEnd=f.end||'';month=(calStart||today).slice(0,7)+'-01';
 modal('Collection date window','<div id="calroot"></div>');el('dialog').classList.add('calendarDialog');paintCal()
 }
@@ -1881,10 +1891,12 @@ paintCal();el('calroot').querySelector('[data-a="date:'+d+'"]')?.focus({preventS
 }
 function applyDays(){
 if(!calStart||!calEnd||calEnd<calStart||calStart<today)return;
+if(guest?.active&&mode==='guest')return guest.dates(calStart,calEnd)
 const f=el('post');f.elements.date.value=calStart;f.elements.end.value=calEnd;updateWindow();remember();closeModal()
 }
 
 function handle(a,b){
+if(guestControls(a))return
 if(b?.matches('#heading .alertBell,#heading .start[data-a=account]')&&z.area==='app'&&me&&el('site').clientWidth<=760)return toggleMobileMenu(b)
 if(el('mobileHeaderMenu')){
  const fromMenu=b?.closest('#mobileHeaderMenu')
@@ -2039,6 +2051,7 @@ query=t.value;let pos=t.selectionStart;thread=false;voice=false;render(true);el(
 });
 document.addEventListener('change',e=>{
 const t=e.target;
+if(t.id==='grFile'&&guest?.active)return act(()=>guest.photo(t))
 choose31(t);
 if(cd?.enabled()&&t.form?.id==='post'){cd.summary(t.form,formdata(t.form));remember();return}
 if(t.form?.id==='post'&&!t.form.dataset.scrap&&t.matches('.pick31 input, .mobileQuote select[name=run]')){
@@ -2092,8 +2105,9 @@ if(e.key==='Tab'){let f=[...el('dialog').querySelectorAll('button,select,input,t
 });
 document.addEventListener('submit',e=>{
 e.preventDefault();const f=e.target,d=formdata(f),j=jobs.find(x=>x.id===f.dataset.id);
+if(f.id==='guestRequest'&&guest?.active)return act(()=>guest.next())
 if(f.id==='find29')return route29(f.dataset.task);
-if(!['filters','nearby','moreFilters','listForm','quick'].includes(f.id))return act(()=>submitLive(f,d));
+if(!['filters','nearby','moreFilters','listForm','quick'].includes(f.id))return act(()=>submitWithProgress(f,d));
 
 if(['filters','nearby','moreFilters'].includes(f.id)){
 if(el('nearby'))Object.assign(filter,formdata(el('nearby')));Object.assign(filter,d);filter.near=filter.near.trim();filterOpen=false;findNear();return render(true)
@@ -2851,9 +2865,86 @@ function enter(k){
  jump(screens.includes(k)?k:screens[0])
  if(!customer()&&filter.near)findNear()
 }
+// Only mobile guests entering through the public customer actions start here.
+let publishedRequest=''
+function leaveGuest(){
+ guest?.reset()
+ pendingJoin=null;signup={};nextMode=''
+}
+function showGuest(screen,keep=false){
+ z.area='app';z.page='app';z.history=[]
+ if(screen==='guest')pendingJoin=null
+ if(screen==='login62'||screen==='join'){
+  const form=el('registerForm')||el('loginForm62')
+  if(form){
+   const fields=formdata(form)
+   signup.email=fields.email; signup.name=fields.display??signup.name; signup.phone=fields.phone??signup.phone
+  }
+  pendingJoin=null
+ }
+ mode=screen;thread=false;focusId=0
+ render(keep)
+}
+async function openPublished(result,scrap){
+ publishedRequest=result.jobId||''
+ try{window.MoveAMotorAds?.complete(scrap?'scrap':'transport')}catch{}
+ leaveGuest()
+ navigating=true
+ if(result.signedIn===false){
+  nextMode='mine';showAccess('customer',true)
+  return toast('Your advert is live. Sign in to view it.')
+ }
+ // Never offer to submit again if only the snapshot failed after a commit.
+ try{await refresh()}catch{return location.replace('/customer/requests')}
+ if(!me)return location.replace('/customer/requests')
+ enter('mine')
+}
+const guest=window.createMobileRequest?.({
+ esc,ic,vehicleTypes,vehicles31,methods31,methodMarks31,why31,fits31,windowText,day,
+ today:()=>today,modal,closeModal,photoData,openWindow,show:showGuest,
+ leave(){leaveGuest();navigating=true;return me?enter('mine'):go26('start')},
+ signedIn:()=>me,registration,checkEmail,
+ async post(data){
+  if(!me||!customer())throw Error('Please sign in as a customer.')
+  const result=await send('post',data)
+  return openPublished(result,data.scrap)
+ }
+})
+function startGuest(scrap){
+ serviceIntent='';pendingJoin=null
+ signup={role:'customer',name:'',email:'',phone:'',sent:0}
+ nextMode=scrap?'scrap':'post'
+ guest.start(scrap)
+}
+function guestControls(a){
+ if(!guest?.active)return false
+ if(busy&&['gr:','fixEmail','resend'].some(prefix=>a.startsWith(prefix)))return true
+ if(a.startsWith('gr:')){
+  const [,code,num]=a.split(':')
+  act(()=>guest.click(code,num,mode))
+  return true
+ }
+ if(a==='fixEmail'||(a==='resend'&&!pendingJoin)){
+  showGuest('join')
+  if(a==='resend')toast('Confirm your account details to request a new code.')
+  return true
+ }
+ return false
+}
+function publishedBanner(j){
+ return '<div class="guestPublished" role="status">'+ic('ok')+'<div><b>Your advert is live</b><p>'+
+  (j.scrap?'Offers':'Quotes')+' will appear in Messages.</p></div></div>'
+}
+function publishedDetails(j){
+ const details=[j.type,j.run,j.scrap?j.keys:methodText31(j)].filter(Boolean)
+ return '<details class="grPublishedDetails"><summary>Advert details</summary><p>'+
+   esc(details.join(' · '))+'</p>'+(j.notes?'<p>'+esc(j.notes)+'</p>':'')+'</details>'
+}
+
 function route29(tab,kind){
  serviceIntent='';
  remember29()
+ if(!me&&guest&&web26()&&z.page==='start'&&mobileHome36()&&['move','sell'].includes(tab))return startGuest(tab==='sell')
  const v=landing29[tab]
  nextMode=tab==='sell'?'scrap':tab==='work'?kind||v.kind||'jobs':'post'
  if(tab==='work')filter={...orig(),near:(v.near||'').trim(),within:v.within||'25 miles'}
@@ -2867,6 +2958,16 @@ function outside(){
  jobs=[];quotes=[];folder='all';query='';filter=orig();draft=null;typed={};photo='';voice=false;thread=false;jobFilter=0
 }
 function routeIn(){
+ if(guest&&history.state?.guestRequest&&!me&&mobileHome36()){
+  const saved=guest.restore(history.state)
+  if(saved){
+   signup={role:'customer',name:'',email:'',phone:'',sent:0,...saved.auth}
+   nextMode=guest.scrap?'scrap':'post'
+   return showGuest(saved.screen)
+  }
+ }
+ if(guest?.active)leaveGuest()
+ if(me&&history.state?.guestRequest)return enter('mine')
  desktop?.reset(history.state?.section)
  cd?.restore(history.state)
  const path=location.pathname.replace(/\/+$/,'')||'/'
@@ -2896,6 +2997,7 @@ function afterRender(){
  const p=location.pathname
  if(p!=='/reset-password'&&p!=='/forgot-password'&&typeof history!=='undefined'){
    let url=web26()?Object.keys(publicRoutes).find(path=>publicRoutes[path]===z.page):admin26()?'/admin':inSignup()?(mode==='login62'?'/login':'/register'):({mine:'/customer/requests',home:'/customer',post:'/get-quotes',inbox:'/messages',profile:'/messages',account:'/account',jobs:'/transporter',quotes:'/transporter/quotes',scrap:'/scrap'})[mode]
+   if(guest?.active){guest.address(mode,signup);url=''}
    if(serviceIntent&&inSignup()&&!web26())url+='?request='+serviceIntent;
    else if(!inSignup())serviceIntent='';
    if(url&&p+location.search!==url&&(p!==url||serviceIntent)){if(navigating)history.replaceState(null,'',url);else history.pushState(null,'',url)}
@@ -2910,9 +3012,10 @@ function afterRender(){
   if(q?.unread===user&&(thread||el('site').clientWidth>760)&&el('log')&&folder!=='unread')markRead(q)
  }
  updatePublicHead()
+ if(guest?.active&&mode==='guest')document.title=(guest.scrap?'Sell for scrap':'Get transport quotes')+' | MoveAMotor'
  try{
    const excluded=admin26()||me?.role==='ADMIN'||['/reset-password','/forgot-password'].includes(location.pathname)
-   const name=web26()?z.page:inSignup()?(mode==='login62'?'login':'register'):
+   const name=web26()?z.page:mode==='guest'?(guest.scrap?'scrap':'post'):inSignup()?(mode==='login62'?'login':'register'):
      mode==='scrap'&&!customer()?'buy':mode==='account'&&!customer()?'business':
      combined56()?'home':['home','post','mine','jobs','quotes','inbox','profile','account','scrap'].includes(mode)?mode:'other'
    if(excluded)document.getElementById('mamAdChoice')?.remove()
@@ -3136,9 +3239,24 @@ function pane(id){
 let pendingJoin=null,emailChange=null
 async function issue(){
  if(!pendingJoin)return jump('join')
+ const draft=pendingJoin
  const r=await send('register',pendingJoin)
+ if(pendingJoin!==draft)return
  signup.challenge=r.challenge;signup.sent++
  jump('verify')
+}
+async function submitWithProgress(f,d){
+ const label=guest?.active&&({registerForm:'Sending code…',codeForm:'Verifying & publishing…'})[f.id]
+ const button=label&&f.querySelector('.submit62,#checkCode')
+ if(!button)return submitLive(f,d)
+ const original=button.innerHTML
+ button.textContent=label
+ button.setAttribute('aria-busy','true')
+ try{return await submitLive(f,d)}
+ finally{
+  button.removeAttribute('aria-busy')
+  if(button.isConnected)button.innerHTML=original
+ }
 }
 async function submitLive(f,d){
  const id=f.dataset.id,q=quotes.find(a=>a.id===id)
@@ -3158,6 +3276,10 @@ async function submitLive(f,d){
     await refresh()
     if(!me)throw Error('Please allow cookies to sign in.')
     signup={};pendingJoin=null
+    if(guest?.active){
+     if(customer())return showGuest('guest')
+     leaveGuest();enter();return toast('Sign in as a customer to publish a request.')
+    }
     return enter(nextMode)
    }finally{if(button.isConnected)button.textContent=label}
   }
@@ -3166,9 +3288,14 @@ async function submitLive(f,d){
   return issue()
  }
  if(f.id==='codeForm'){
-  const result=await send('verify',{code:d.code,email:signup.email,challenge:signup.challenge})
-  if(result.verified && pendingJoin)window.MoveAMotorAds?.complete(pendingJoin.role)
+  const firstListing=guest?.active&&signup.role==='customer'?guest.payload():undefined
+  const result=await send('verify',{code:d.code,email:signup.email,challenge:signup.challenge,firstListing})
+  if(result.verified&&(pendingJoin||firstListing)){
+   try{window.MoveAMotorAds?.complete(pendingJoin?.role||'CUSTOMER')}catch{}
+  }
   pendingJoin=null
+  if(firstListing&&result.verified&&result.jobId)return openPublished(result,firstListing.scrap)
+  if(firstListing)leaveGuest()
   if(!result.signedIn){showAccess(signup.role,true);return toast('Verified. Sign in to continue.')}
   signup.passed=true;await refresh();return jump('verified')
  }
@@ -3483,8 +3610,13 @@ const cd=window.createCustomerDesktop?.({
  removeImage(scrap){remember();if(scrap){scrapImage='';scrapPic='blank'}else photo='';render(true)},
 })
 let navigating=true
-window.addEventListener('popstate',()=>{navigating=true;remember();routeIn()})
-window.addEventListener('pagehide',()=>{chatVoice?.interrupt();bidNote?.dispose();clearRecord()})
+window.addEventListener('popstate',()=>{
+ if(guest?.active){guest.read();guest.save(mode,signup)}
+ navigating=true;remember();routeIn()
+})
+window.addEventListener('pagehide',()=>{
+ if(guest?.active){guest.read();guest.save(mode,signup)}
+ chatVoice?.interrupt();bidNote?.dispose();clearRecord()})
 window.addEventListener('pageshow',e=>{if(e.persisted)location.reload()})
 outside()
 async function boot(){

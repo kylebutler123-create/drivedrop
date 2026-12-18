@@ -4,7 +4,7 @@ import {currentUser} from '@/lib/auth'
 import {checkRateLimit,rateLimitResponse} from '@/lib/rate-limit'
 import {ensure,verification,Problem} from '@/lib/market-verification'
 import {getFile,snapshot} from '@/lib/market-state'
-import {contact,mutate,notifySupport} from '@/lib/market-actions'
+import {contact,mutate,notifySupport,publishCustomerListing} from '@/lib/market-actions'
 import {sendTransactionalEmailSafely} from '@/lib/email'
 import {prisma} from '@/lib/prisma'
 import {recordAudience,audienceReport} from '@/lib/website-analytics'
@@ -76,7 +76,7 @@ export async function POST(request:Request){
    return json({ok:true})
   }
   const u=await currentUser()
-  if(['register','verify','changeEmail'].includes(d.action))return json(await verification(request,d,u))
+  if(['register','verify','changeEmail'].includes(d.action))return json(await verification(request,d,u,publishCustomerListing))
   if(d.action==='contact'){
    const limit=checkRateLimit(request,'contact-enquiry',5,900000)
    if(!limit.allowed)return rateLimitResponse(limit.retryAfterSeconds)
@@ -88,6 +88,7 @@ export async function POST(request:Request){
   const limit=checkRateLimit(request,'market:'+d.action,d.action==='report'?6:d.action==='post'?15:100,60000,u.id)
   if(!limit.allowed)return rateLimitResponse(limit.retryAfterSeconds)
   const result=await mutate(u,d)
+  if(d.action==='post'&&result.jobId)return json({ok:true,jobId:result.jobId})
   if(d.action==='report')after(()=>notifySupport('report'))
   if('reply' in result&&result.reply){
    const sent=await sendTransactionalEmailSafely(result.reply)

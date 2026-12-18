@@ -6,7 +6,7 @@ import {createSession} from './auth'
 import {declarationVersion} from './transporter-declaration'
 import {sendTransactionalEmailSafely} from './email'
 import {checkMobileIpLimit,checkMobileAccountLimit} from './mobile-rate-limit'
-import type {User} from '@prisma/client'
+import type {User,Prisma} from '@prisma/client'
 
 export class Problem extends Error {}
 export function ensure(v:unknown, reason="This action is unavailable. Please refresh and try again."):asserts v {
@@ -20,7 +20,8 @@ const key=(challenge:string,code:string)=>hash('moveamotor:verify:'+challenge+':
 const invalid='That code is invalid or has expired. Request another code.'
 const rate='Too many attempts. Please wait 15 minutes before trying again.'
 const accountError='This email is already registered. Please sign in or reset your password.'
-export async function verification(request: Request,d:any,u:User|null){
+type PublishFirstListing=(tx:Prisma.TransactionClient,user:User,listing:unknown)=>Promise<string>
+export async function verification(request: Request,d:any,u:User|null,publish:PublishFirstListing){
  const email=address.parse(d.email)
  const check=d.action==='verify', change=d.action==='changeEmail'
  ensure((await checkMobileIpLimit(request)).allowed,rate)
@@ -70,10 +71,17 @@ export async function verification(request: Request,d:any,u:User|null){
    ensure(!u&&['CUSTOMER','TRANSPORTER'].includes(data.role),invalid)
    user=await tx.user.create({data:{...verified,role:data.role,name:data.name,passwordHash:data.passwordHash,phone:data.phone,...(data.role==='TRANSPORTER'?{insuranceDeclaredAt:new Date(),insuranceDeclarationVersion:declarationVersion}:{})}})
   }
+  // Consume the single-use code and create the first listing atomically.
+  // A rejected listing leaves the code usable and creates no partial account.
+  let jobId:string|undefined
+  if(d.firstListing!==undefined){
+   ensure(!data.account&&!u&&user.role==='CUSTOMER',invalid)
+   jobId=await publish(tx,user,d.firstListing)
+  }
   await tx.marketCode.delete({where:{email}})
-  return user
+  return {user,jobId}
  })
  ensure(result,invalid)
- const signedIn=await createSession(result.id,result.passwordHash)
- return {verified:true,signedIn}
+ const signedIn=await createSession(result.user.id,result.user.passwordHash)
+ return {verified:true,signedIn,jobId:result.jobId}
 }
