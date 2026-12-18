@@ -2175,7 +2175,6 @@ const queue26=(target,i,title,info,c='blue',flag='')=>btn('z:'+target,(i.startsW
 
 const coastal35='/market/seaside.webp',logo35='/market/mobileLogo.svg';
 const arrow35='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h16m-6-6 6 6-6 6"/></svg>';
-const benefits35=["<svg viewBox=\"0 0 40 44\" fill=\"none\" stroke=\"#071c43\" stroke-width=\"2.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M8 3h17l9 9v28H8a3 3 0 0 1-3-3V6a3 3 0 0 1 3-3ZM25 3v10h9M12 18h14M12 24h14M12 30h8\"/><path d=\"M25 40h9V27\" stroke=\"#ff6b0c\"/></svg>", "<svg viewBox=\"0 0 40 44\" fill=\"none\" stroke=\"#071c43\" stroke-width=\"2.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M20 3 36 9v13c0 10-16 18-16 18S4 32 4 22V9Z\"/><path d=\"m13 22 5 5 10-12\" stroke=\"#ff6b0c\"/></svg>", "<svg viewBox=\"0 0 40 44\" fill=\"none\" stroke=\"#071c43\" stroke-width=\"2.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M36 18c0 11-16 24-16 24S4 29 4 18a16 16 0 1 1 32 0Z\"/><circle cx=\"20\" cy=\"18\" r=\"9\" fill=\"#ff6b0c\" stroke=\"none\"/></svg>"];
 const truck35='<svg class="mpIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 5h12v13H2ZM14 9h5l3 5v4h-8"/><circle cx="6" cy="18" r="2"/><circle cx="18" cy="18" r="2"/></svg>';
 const serviceLinks={nonRunner:'/non-running-car-transport','m29:go:move':'/get-quotes','m29:go:sell':'/scrap-my-car','m29:how':'/how-it-works','m29:login':'/login','z:signup':'/register?role=transporter'};
 function publicHref(k){
@@ -2199,14 +2198,17 @@ function home35(){
  const eye='VEHICLE TRANSPORT &amp; SCRAP COLLECTION';
  const get=link35('m29:go:move','Get free quotes '+arrow35,'premiumQuoteButton');
  const card=get+link35('m29:go:sell',ic('recycle')+'Sell your vehicle for scrap'+arrow35,'extra35');
- const benefits=['Free quotes','No obligation','UK-wide'].map((t,i)=>'<li>'+benefits35[i]+'<strong>'+t+'</strong></li>').join('');
+ // Load the public jobs module only when rendering the mobile homepage.
+ if(!customElements.get('mobile-live-jobs')){
+  import('/market/mobile-jobs.js?v=1218feed1').then(m=>m.registerJobs({esc,vehicleMarks,ic})).catch(()=>{})
+ }
  const action=link35('z:signup','Join as a transporter '+arrow35);
  const steps=[['Request','Tell us about your vehicle and where to collect it.'],['Compare','See transport quotes or scrap offers in Messages.'],['Arrange','Reply to agree a price and collection date.']];
  return '<div class="mpOnly mpHome mpPremiumHome design35-2">'+
  '<section class="premiumHero" aria-labelledby="premium-home-title"><img class="premiumHeroPhoto" src="'+coastal35+'" width="1200" height="1200" alt="Silver SUV secured to a vehicle transporter on a British coastal road" fetchpriority="high">'+
  '<div class="premiumHeroCopy"><p class="premiumEyebrow">'+eye+'</p><h1 id="premium-home-title">'+head+'</h1><p>'+sub+'</p></div></section>'+
  '<div class="premiumQuoteCard">'+card+'</div>'+
- '<ul class="premiumBenefits" aria-label="Why use MoveAMotor">'+benefits+'</ul>'+
+ '<mobile-live-jobs hidden></mobile-live-jobs>'+
  '<section class="premiumTransporter" aria-labelledby="premium-transporter-title"><div><h2 id="premium-transporter-title">Are you a transporter?</h2><p>Bid on delivery jobs and scrap vehicles.</p>'+action+'</div><span class="premiumTruck">'+truck35+'</span></section>'+
  banner('homepage')+
  '<section class="premiumHow" aria-labelledby="premium-how-title"><h2 id="premium-how-title">How it works</h2><p>Move your vehicle or sell it for scrap in three steps.</p><ol>'+steps.map(([title,copy],i)=>'<li><span>'+(i+1)+'</span><div><h3>'+title+'</h3><p>'+copy+'</p></div></li>').join('')+'</ol></section>'+
