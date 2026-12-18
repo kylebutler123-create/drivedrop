@@ -2523,6 +2523,11 @@ function steps29(x){
  <div class="steps29">${x.steps.map(([i,h,b],n)=>`<article><span class="num29">${n+1}</span><span class="glyph29">${ic(i)}</span><h3>${h}</h3><p>${b}</p></article>`).join('')}</div>`
 }
 function home29(){
+ // Fetch the route explorer only for the public desktop homepage.
+ if(!customElements.get('desktop-live-jobs')){
+  import('/market/desktop-route-jobs.js?v=1218route1')
+   .then(m=>m.registerDesktopJobs({esc,ic,vehicleMarks,arrow35})).catch(()=>{})
+ }
  const tab=landing29.tab;
  return `<div class="home29" data-view="${tab}">
  <section class="scene29">
@@ -2534,6 +2539,8 @@ function home29(){
  <div class="tabs29" role="group" aria-label="What would you like to do?">${Object.entries(flows29).map(([key,item])=>`<button type="button" data-a="m29:tab:${key}" aria-pressed="${tab===key}" aria-controls="find29">${ic(item.i)}${item.tab}</button>`).join('')}</div>
  ${form29(tab)}
  </div>
+ <link rel="stylesheet" href="/market/desktop-route-jobs.css?v=1218route1">
+ <desktop-live-jobs class="bound29" role="region" aria-label="Live jobs" hidden></desktop-live-jobs>
  <div class="stats29 bound29"><div><strong>4.8/5 <span class="rank29" aria-hidden="true">★★★★★</span></strong><span>Customer rating</span></div><div><strong>10,000+</strong><span>Vehicles delivered</span></div><div><strong>Free to use</strong><span>For customers and transporters</span></div></div>
  ${banner('homepage')}
  <div class="feature29 bound29" id="steps29">
