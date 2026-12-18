@@ -41,11 +41,13 @@ window.createMobileRequest = function ({
     } catch {try{sessionStorage.removeItem(storageKey)}catch{}}
   }
   function address(mode,signup){
-    const url=mode==='guest'?(scrap?'/scrap':'/get-quotes'):mode==='login62'?'/login':'/register'
+    // The public /get-quotes guide has no marketplace scripts on a hard reload.
+    // Keep the form on its mobile homepage entry until account access is needed.
+    const url=mode==='guest'?'/?request='+(scrap?'scrap':'quote'):mode==='login62'?'/login':'/register'
     const current=history.state
     const state={guestRequest:key,step,mode,editing:!!backup}
     const same=current?.guestRequest===key && current.step===step && current.mode===mode
-    if(!same||location.pathname!==url){
+    if(!same||location.pathname+location.search!==url){
       const replace=backup||current?.guestRequest===key&&(current.editing||current.step>step||current.mode!=='guest')
       history[replace?'replaceState':'pushState'](state,'',url)
     }
