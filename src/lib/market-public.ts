@@ -1,4 +1,4 @@
-import {homeStructuredData, isProductionSite, publicPages, SITE_ICON, SITE_URL, siteMetadata, type PublicPage} from './seo'
+import {homeStructuredData, isProductionSite, publicPages, SITE_ICON, SITE_LOGO_URL, SITE_URL, siteMetadata, type PublicPage} from './seo'
 
 // Only editorial content belongs here. Never put a user's request or account data into these pages.
 const labels:Record<PublicPage,string>={
@@ -82,13 +82,19 @@ export function publicHead(path:PublicPage|null,role?:string){
  return `<title>${title}</title><meta name="description" content="${desc}">
  <link rel="icon" type="image/png" sizes="1200x1200" href="${SITE_ICON}">
  <link rel="apple-touch-icon" href="${SITE_ICON}">
+ <link rel="manifest" href="/manifest.webmanifest">
  <meta name="robots" content="${path&&isProductionSite()?'index,follow,max-image-preview:large':'noindex,nofollow'}">
  ${isProductionSite()&&role!=='ADMIN'?'<script defer src="/market/usage.js?v=1215stats1"></script><script defer src="/market/ad-measurement.js?v=1215ga1"></script>':''}
  <meta name="google-site-verification" content="${siteMetadata.verification?.google}">
  ${url?'<link rel="canonical" href="'+url+'"><meta property="og:url" content="'+url+'">':''}
  <meta property="og:title" content="${title}"><meta property="og:description" content="${desc}">
  <meta property="og:site_name" content="MoveAMotor"><meta property="og:type" content="website"><meta property="og:locale" content="en_GB">
- <meta property="og:image" content="${SITE_URL}/mobile-app/icon-512.png">
+ <meta property="og:image" content="${SITE_LOGO_URL}">
+ <meta property="og:image:type" content="image/png">
+ <meta property="og:image:width" content="1200"><meta property="og:image:height" content="1200">
+ <meta property="og:image:alt" content="MoveAMotor logo">
+ <meta name="twitter:card" content="summary"><meta name="twitter:image" content="${SITE_LOGO_URL}">
+ <meta name="twitter:image:alt" content="MoveAMotor logo">
  ${path==='/'?'<script type="application/ld+json" id="homeSchema">'+JSON.stringify(homeStructuredData)+'</script>':''}`
 }
 

@@ -4,7 +4,7 @@ import type {Metadata} from 'next';
 export const SITE_URL = 'https://moveamotor.co.uk';
 export const SITE_NAME = 'MoveAMotor';
 export const SITE_ICON = '/market/pin.png';
-const logo = `${SITE_URL}/mobile-app/icon-512.png`;
+export const SITE_LOGO_URL = `${SITE_URL}${SITE_ICON}`;
 
 export const publicPages = {
   '/': {
@@ -89,11 +89,11 @@ export function publicPageMetadata(path: PublicPage): Metadata {
     openGraph: {
       type: 'website', locale: 'en_GB', siteName: SITE_NAME,
       title, description, url,
-      images: [{url: logo, width: 512, height: 512, alt: 'MoveAMotor logo'}],
+      images: [{url: SITE_LOGO_URL, width: 1200, height: 1200, alt: 'MoveAMotor logo'}],
     },
     twitter: {
       card: 'summary', title, description,
-      images: [{url: logo, alt: 'MoveAMotor logo'}],
+      images: [{url: SITE_LOGO_URL, alt: 'MoveAMotor logo'}],
     },
   };
 }
@@ -104,7 +104,7 @@ export const homeStructuredData = {
   '@graph': [
     {
       '@type': 'Organization', '@id': `${SITE_URL}/#organization`,
-      name: SITE_NAME, url: SITE_URL, logo: `${SITE_URL}${SITE_ICON}`,
+      name: SITE_NAME, url: SITE_URL, logo: SITE_LOGO_URL,
       description: 'A free UK marketplace connecting vehicle owners with independent transporters and scrap buyers.',
     },
     {
