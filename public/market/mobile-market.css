@@ -167,6 +167,7 @@
  width:90%;margin:0 auto;text-align:left;color:#092144;
  --lj-label:max(22px,calc(1.28 * clamp(17px,4.8cqw,20px)));
  --lj-row:100px;
+ --lj-tail:calc(var(--lj-peek) + clamp(4px,calc(17px - 2.7cqw),9px) - 2px + var(--lj-gap));
  --lj-title:calc(var(--lj-gap) + var(--lj-label) + 4px)
 }
 #site.mp36 #liveJobsTitle{
@@ -204,8 +205,7 @@
 #site.mp36 mobile-live-jobs.ljRolling{
  margin-block:calc(-1 * var(--lj-overlap));
  --lj-label-edge:calc(var(--lj-overlap) + var(--lj-title));
- --lj-label-fade:rgba(0,0,0,.14) calc(var(--lj-label-edge) - 9px),black calc(var(--lj-label-edge) + 5px);
- --lj-tail:calc(var(--lj-peek) + clamp(4px,calc(17px - 2.7cqw),9px) - 2px + var(--lj-gap))
+ --lj-label-fade:rgba(0,0,0,.14) calc(var(--lj-label-edge) - 9px),black calc(var(--lj-label-edge) + 5px)
 }
 #site.mp36 .ljRolling #liveJobsTitle{position:absolute;inset:calc(var(--lj-overlap) + var(--lj-gap)) 0 auto}
 #site.mp36 .ljRolling .ljMore{
@@ -419,3 +419,25 @@
 @container site (max-width:339px){
  #site.mp36 .mpPremiumHome .premiumTransporter a{gap:4px;padding-inline:8px;font-size:12px}
 }
+
+/* Match the three rows, heading and fade of the mobile carousel while loading. */
+#site.mp36 mobile-live-jobs[aria-busy]{
+ --lj-row:clamp(92px,calc(25.65cqw - .57px),150px);
+ --lj-peek:calc(.64 * var(--lj-row))
+}
+@supports (height:round(nearest,10px,2px)){
+ #site.mp36 mobile-live-jobs[aria-busy]{
+  --lj-row:clamp(92px,round(nearest,calc((round(nearest,90cqw,1px) - 2px) * .285),2px),150px);
+  --lj-peek:round(nearest,calc(.64 * var(--lj-row)),1px)
+ }
+}
+mobile-live-jobs .jobsWaiting{padding-bottom:var(--lj-tail)}
+mobile-live-jobs .jobsWaiting span{
+ display:flex;align-items:center;height:var(--lj-row);gap:5%;border-bottom:1px solid #edf2f6
+}
+mobile-live-jobs .jobsWaiting span:before{content:"";width:min(26.6%,136px);aspect-ratio:1;border-radius:50%;background:#e3edf4}
+mobile-live-jobs .jobsWaiting span:after{
+ content:"";width:48%;height:12px;border-radius:6px;background:#e2eaf2;
+ box-shadow:0 -23px #e2eaf2,0 23px #edf2f6
+}
+@media(prefers-reduced-motion:reduce){mobile-live-jobs .jobsWaiting{padding-bottom:48px}}

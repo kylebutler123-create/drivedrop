@@ -1,6 +1,6 @@
 // Public desktop homepage only. Routes use approximate towns from the public feed.
 const motion=matchMedia('(prefers-reduced-motion: reduce)')
-const refreshAfter=60000,delay=3000,limit=5
+const delay=3000,limit=5
 const shortDate=(value,options)=>new Date(value+'T12:00:00Z').toLocaleDateString('en-GB',{...options,timeZone:'UTC'})
 function dates({start,end}){
  const fmt={day:'numeric',month:'short'}
@@ -20,13 +20,6 @@ const round=n=>Math.round(n*100)/100
 
 const svg=(path)=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${path}"/></svg>`
 const right=svg('m9 5 7 7-7 7'),left=svg('m15 5-7 7 7 7')
-
-function valid(j){
- const area=p=>Array.isArray(p)&&typeof p[0]==='string'&&Number.isFinite(p[1])&&Number.isFinite(p[2])
- return j&&area(j.from)&&area(j.to)&&typeof j.car==='string'&&typeof j.type==='string'&&
-  Array.isArray(j.methods)&&j.methods.length>0&&j.methods.every(m=>typeof m==='string')&&
-  [j.start,j.end].every(d=>typeof d==='string'&&/^\d{4}-\d\d-\d\d$/.test(d))
-}
 
 // Keep a stable UK view while the selected route changes. Expand for northern
 // Scotland or offshore towns. The detail dialog zooms in on the selected job.
@@ -71,7 +64,7 @@ function picture(jobs,job,overview,esc){
   </svg></span>`
 }
 
-export function registerDesktopJobs({esc,ic,vehicleMarks,arrow35}){
+export function registerDesktopJobs({esc,ic,vehicleMarks,arrow35,watchLiveJobs}){
  if(customElements.get('desktop-live-jobs'))return
  const marker=`<h2 class="djLive"><i></i>Live jobs</h2>`
 const more=`<button class="djMore" data-do="more">View more ${arrow35}</button>`
@@ -93,10 +86,21 @@ const stripHead=`<div class="djFeedHead">${marker}<span class="djRule"></span>${
 
  class DesktopJobs extends HTMLElement{
   connectedCallback(){
-   this.hidden=true
    this.events=new AbortController()
+   let mounted=false
+   watchLiveJobs(this,this.events.signal,next=>{
+    if(!mounted){
+     if(!next.length)return
+     this.mount()
+     mounted=true
+    }
+    if(this.querySelector('dialog'))return false
+    this.update(next)
+   })
+  }
+  mount(){
    const on=(target,type,listener)=>target.addEventListener(type,listener,{signal:this.events.signal})
-   this.jobs=[];this.index=0;this.visible=false;this.lastFetch=0;this.busy=false
+   this.jobs=[];this.index=0;this.visible=false
    this.innerHTML=stripHead+`<div class="djExplorer">
     <button class="djMapView" type="button" data-do="view" aria-haspopup="dialog"></button>
     <div class="djTable"><div class="djColumns"><span>Vehicle</span><span>Collection dates</span><span>Transport</span></div></div>
@@ -117,43 +121,17 @@ const stripHead=`<div class="djFeedHead">${marker}<span class="djRule"></span>${
    on(this,'focusin',()=>this.plan())
    on(this,'focusout',()=>queueMicrotask(()=>this.plan()))
    on(motion,'change',()=>this.plan())
-   on(document,'visibilitychange',()=>{
-    if(!document.hidden&&Date.now()-this.lastFetch>=refreshAfter)this.refresh()
-    this.plan()
-   })
+   on(document,'visibilitychange',()=>this.plan())
    this.observer=new IntersectionObserver(([entry])=>{
     this.visible=entry.isIntersecting
     this.plan()
    })
    this.observer.observe(this)
-   this.refresh()
   }
   disconnectedCallback(){
    this.events.abort()
-   this.observer.disconnect()
-   clearTimeout(this.timer);clearTimeout(this.poll)
-  }
-  async refresh(){
-   if(this.busy)return
-   this.busy=true
-   clearTimeout(this.poll)
-   const signal=this.events.signal
-   try{
-    if(document.hidden)return
-    const res=await fetch('/api/market?liveJobs=1',{signal,credentials:'omit',cache:'no-store'})
-    if(!res.ok)throw Error('Jobs unavailable')
-    const {jobs}=await res.json()
-    if(signal.aborted)return
-    if(!Array.isArray(jobs))throw Error('Invalid feed')
-    const next=jobs.filter(valid).slice(0,10)
-    this.lastFetch=Date.now()
-    if(this.querySelector('dialog')||JSON.stringify(next)===JSON.stringify(this.jobs))return
-    this.update(next)
-   }catch{
-    if(!signal.aborted&&!this.querySelector('dialog')&&Date.now()-this.lastFetch>2*refreshAfter)this.update([])
-   }finally{
-    if(!signal.aborted){this.busy=false;this.poll=setTimeout(()=>this.refresh(),refreshAfter)}
-   }
+   this.observer?.disconnect()
+   clearTimeout(this.timer)
   }
   update(next){
    const selected=JSON.stringify(this.jobs[this.index])

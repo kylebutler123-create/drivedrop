@@ -1,5 +1,5 @@
 // Loaded by the small-screen public homepage only. The feed contains no account or job IDs.
-const delay=3000,refreshAfter=60000
+const delay=3000
 const motion=matchMedia('(prefers-reduced-motion: reduce)')
 const shortDate=(value,options)=>new Date(value+'T12:00:00Z').toLocaleDateString('en-GB',{...options,timeZone:'UTC'})
 function dates({start,end}){
@@ -76,20 +76,31 @@ function areaMap(job,esc,large=false,compact=false){
   </svg></span>`
 }
 
-export function registerJobs({esc,vehicleMarks,ic,arrow35}){
+export function registerJobs({esc,vehicleMarks,ic,arrow35,watchLiveJobs}){
  if(customElements.get('mobile-live-jobs'))return
  class MobileJobs extends HTMLElement{
   connectedCallback(){
-   const events=new AbortController()
-   this.events=events
+   this.events=new AbortController()
+   let mounted=false
+   watchLiveJobs(this,this.events.signal,next=>{
+    if(!mounted){
+     if(!next.length)return
+     this.mount(this.events)
+     mounted=true
+    }
+    if(this.querySelector('dialog')||this.held||this.window.querySelector('button:focus-visible'))return false
+    this.jobs=next
+    this.hidden=!next.length
+    this.render()
+   })
+  }
+  mount(events){
    const on=(node,type,handler)=>node.addEventListener(type,handler,{signal:events.signal})
    this.visible=true
    this.held=false
-   this.loading=false
    this.paused=false
    this.index=0
    this.jobs=[]
-   this.hidden=true
    this.innerHTML=`<h2 id="liveJobsTitle"><i aria-hidden="true"></i>Live jobs</h2>
     <div class="ljFeed"><div class="ljWindow" role="region" aria-labelledby="liveJobsTitle"><div class="ljRows"></div></div></div>
     <button type="button" class="ljMore" aria-haspopup="dialog"><span>View more</span>${arrow35}</button>`
@@ -123,44 +134,14 @@ export function registerJobs({esc,vehicleMarks,ic,arrow35}){
    on(this.window,'pointerdown',()=>{this.held=true;this.plan()})
    const release=()=>{if(this.held){this.held=false;this.plan()}}
    for(const event of ['pointerup','pointercancel','blur'])on(window,event,release)
-   on(document,'visibilitychange',()=>{
-    if(!document.hidden&&Date.now()-this.lastFetch>=refreshAfter)this.refresh()
-    this.plan()
-   })
-   this.refresh()
+   on(document,'visibilitychange',()=>this.plan())
   }
   disconnectedCallback(){
    this.events.abort()
-   this.observer.disconnect()
-   this.resize.disconnect()
-   clearTimeout(this.timer);clearTimeout(this.poll)
-   this.finish()
-  }
-  async refresh(){
-   if(this.loading)return
-   this.loading=true
-   clearTimeout(this.poll)
-   const signal=this.events.signal
-   try{
-    if(document.hidden)return
-    const res=await fetch('/api/market?liveJobs=1',{signal,credentials:'omit',cache:'no-store'})
-    if(!res.ok)throw Error('Feed unavailable')
-    const {jobs}=await res.json()
-    if(signal.aborted||!Array.isArray(jobs))return
-    this.lastFetch=Date.now()
-    const next=jobs.slice(0,10)
-    if(this.querySelector('dialog')||this.held||this.window.querySelector('button:focus-visible'))return
-    if(JSON.stringify(next)===JSON.stringify(this.jobs))return
-    this.jobs=next
-    this.hidden=!next.length
-    this.render()
-   }catch{
-    if(!signal.aborted&&!this.querySelector('dialog')&&Date.now()-this.lastFetch>2*refreshAfter){
-     this.hidden=true;this.jobs=[];this.render()
-    }
-   }finally{
-    if(!signal.aborted){this.loading=false;this.poll=setTimeout(()=>this.refresh(),refreshAfter)}
-   }
+   this.observer?.disconnect()
+   this.resize?.disconnect()
+   clearTimeout(this.timer)
+   if(this.rows)this.finish()
   }
   row(i){
    const job=this.jobs[i],{car,type,from,to,methods}=job

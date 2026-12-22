@@ -2409,3 +2409,26 @@ span.netValue,small.netValue{color:#08745c;font-weight:600}
 @container miniature (max-width:170px){
  #site .vehicleFallback .vehicleSymbol{top:14px;font-size:min(48cqw,45cqh)}
 }
+
+/* Reserve the desktop explorer before its independent stylesheet or data arrives. */
+@media (min-width:1024px){
+ desktop-live-jobs[aria-busy]:not([hidden]){
+  display:block;margin-top:25px;padding-bottom:22px;border-bottom:1px solid #dce5ef
+ }
+ desktop-live-jobs[aria-busy]>.djLive{display:flex;align-items:center;height:36px;margin-bottom:14px;font-size:clamp(21px,1.7cqw,27px)}
+ desktop-live-jobs[aria-busy]>.djLive:after{content:"";flex:1;height:1px;background:#dce5ee;margin-left:6px}
+ desktop-live-jobs .jobsWaiting{
+  display:grid;position:relative;grid-template-columns:41% 1fr;column-gap:2cqw;
+  grid-template-rows:32px repeat(5,clamp(60px,4.98cqw,70px))
+ }
+ desktop-live-jobs .jobsWaiting:before{content:"";grid-area:1/1/7/2;background:#e3edf4;border-radius:12px}
+ desktop-live-jobs .jobsWaiting:after{content:"";grid-area:1/2;height:10px;align-self:center;width:55%;background:#e5ecf3;border-radius:6px}
+ desktop-live-jobs .jobsWaiting span{grid-column:2;display:flex;flex-direction:column;justify-content:center;gap:9px;border-top:1px solid #e5ebf1}
+ desktop-live-jobs .jobsWaiting span:before,desktop-live-jobs .jobsWaiting span:after{
+  content:"";width:36%;height:12px;border-radius:6px;background:#e3ebf2
+ }
+ desktop-live-jobs .jobsWaiting span:after{width:26%;height:9px;background:#edf2f6}
+ @container site (max-width:1270px){
+  desktop-live-jobs .jobsWaiting{grid-template-columns:38% 1fr;column-gap:16px}
+ }
+}

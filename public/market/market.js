@@ -2205,22 +2205,36 @@ function menu35(){
  const links=[['z:start','Home','home32'],['m29:go:move','Get free quotes','carCarrier'],['m29:go:sell','Sell for scrap','recycle'],['z:how','How it works','doc'],['z:client','For customers','car'],['z:trader','For transporters','truck'],['z:about','About MoveAMotor','group'],['z:help','Help & FAQ','help'],['z:contact','Contact us','mail']];
  return modal('Explore MoveAMotor','<div class="stack">'+links.map(([k,t,i])=>btn(k,ic(i)+'<span class="grow">'+t+'</span>'+ic('right'),'row26 spread')).join('')+btn('z:join','Create an account','btn primary')+btn('z:signup','Join as a transporter','btn dark')+'</div>')
 }
+// Load the view and anonymous feed in parallel, including in-app navigation.
+function publicJobsPanel(mobile){
+ const tag=mobile?'mobile-live-jobs':'desktop-live-jobs'
+ if(!customElements.get(tag)){
+  const view=mobile?import('/market/mobile-jobs.js?v=1222jobs1'):import('/market/desktop-route-jobs.js?v=1222jobs1')
+  Promise.all([view,import('/market/live-jobs-feed.js?v=1222jobs1')]).then(([ui,feed])=>{
+   const register=mobile?ui.registerJobs:ui.registerDesktopJobs
+   register({esc,ic,vehicleMarks,arrow35,watchLiveJobs:feed.watchLiveJobs})
+  }).catch(()=>{
+   const panel=document.querySelector(tag+'[aria-busy]')
+   if(panel)panel.hidden=true
+  })
+ }
+ const props=mobile?'':' class="bound29" role="region" aria-label="Live jobs"'
+ const title=mobile?'<h2 id="liveJobsTitle"><i aria-hidden="true"></i>Live jobs</h2>':'<h2 class="djLive"><i></i>Live jobs</h2>'
+ return '<'+tag+props+' aria-busy="true">'+title+'<div class="jobsWaiting" aria-hidden="true">'+
+  '<span></span>'.repeat(mobile?3:5)+'</div></'+tag+'>'
+}
 function home35(){
  const head='A better way to<br>move your vehicle.';
  const sub='Compare delivery quotes and scrap offers.';
  const eye='VEHICLE TRANSPORT &amp; SCRAP COLLECTION';
  const get=link35('m29:go:move','Get free quotes '+arrow35,'premiumQuoteButton');
  const card=get+link35('m29:go:sell',ic('recycle')+'Sell your vehicle for scrap'+arrow35,'extra35');
- // Load the public jobs module only when rendering the mobile homepage.
- if(!customElements.get('mobile-live-jobs')){
-  import('/market/mobile-jobs.js?v=1218feed2').then(m=>m.registerJobs({esc,vehicleMarks,ic,arrow35})).catch(()=>{})
- }
  const action=link35('z:signup','Join as a transporter '+arrow35);
  return '<div class="mpOnly mpHome mpPremiumHome design35-2">'+
  '<section class="premiumHero" aria-labelledby="premium-home-title"><img class="premiumHeroPhoto" src="'+coastal35+'" width="1200" height="1200" alt="Silver SUV secured to a vehicle transporter on a British coastal road" fetchpriority="high">'+
  '<div class="premiumHeroCopy"><p class="premiumEyebrow">'+eye+'</p><h1 id="premium-home-title">'+head+'</h1><p>'+sub+'</p></div></section>'+
  '<div class="premiumQuoteCard">'+card+'</div>'+
- '<mobile-live-jobs hidden></mobile-live-jobs>'+
+ publicJobsPanel(true)+
  '<section class="premiumTransporter" aria-labelledby="premium-transporter-title"><div><h2 id="premium-transporter-title">Are you a transporter?</h2><p>Bid on delivery jobs and scrap vehicles.</p>'+action+'</div><img class="carrierScene" alt="" draggable="false" width="1817" height="866" src="/market/transporter-dusk.webp"></section>'+
  banner('homepage')+
  '<section class="premiumHow" aria-labelledby="premium-how-title"><h2 id="premium-how-title">How it works</h2><ol role="list">' +
@@ -2546,11 +2560,6 @@ function steps29(x){
  <div class="steps29">${x.steps.map(([i,h,b],n)=>`<article><span class="num29">${n+1}</span><span class="glyph29">${ic(i)}</span><h3>${h}</h3><p>${b}</p></article>`).join('')}</div>`
 }
 function home29(){
- // Fetch the route explorer only for the public desktop homepage.
- if(!customElements.get('desktop-live-jobs')){
-  import('/market/desktop-route-jobs.js?v=1218route1')
-   .then(m=>m.registerDesktopJobs({esc,ic,vehicleMarks,arrow35})).catch(()=>{})
- }
  const tab=landing29.tab;
  return `<div class="home29" data-view="${tab}">
  <section class="scene29">
@@ -2562,8 +2571,8 @@ function home29(){
  <div class="tabs29" role="group" aria-label="What would you like to do?">${Object.entries(flows29).map(([key,item])=>`<button type="button" data-a="m29:tab:${key}" aria-pressed="${tab===key}" aria-controls="find29">${ic(item.i)}${item.tab}</button>`).join('')}</div>
  ${form29(tab)}
  </div>
- <link rel="stylesheet" href="/market/desktop-route-jobs.css?v=1218route1">
- <desktop-live-jobs class="bound29" role="region" aria-label="Live jobs" hidden></desktop-live-jobs>
+ <link rel="stylesheet" href="/market/desktop-route-jobs.css?v=1222jobs1">
+ ${publicJobsPanel(false)}
  ${banner('homepage')}
  <div class="feature29 bound29" id="steps29">
  <section>${steps29(flows29[tab])}</section>
