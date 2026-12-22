@@ -38,7 +38,6 @@ export async function GET(request:Request){
  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
  <meta name="theme-color" content="#091f43"><meta name="referrer" content="strict-origin-when-cross-origin">
  ${publicHead(page,state?.role)}
- <link rel="icon" type="image/png" sizes="64x64" href="/market/pin.png?v=1214c"><link rel="icon" type="image/svg+xml" sizes="any" href="/market/pin.svg?v=1214c"><link rel="apple-touch-icon" href="/mobile-app/icon-192.png">
  <link rel="preload" as="font" type="font/woff" href="/market/regular.woff" crossorigin>
  <link rel="preload" as="font" type="font/woff" href="/market/bold.woff" crossorigin>
  <link rel="preload" as="image" href="/market/logo.svg"${mobileHome?' media="(min-width:1024px)"':''}>

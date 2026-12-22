@@ -3,6 +3,7 @@ import type {Metadata} from 'next';
 // Use the public domain, never a preview URL or a request-supplied host.
 export const SITE_URL = 'https://moveamotor.co.uk';
 export const SITE_NAME = 'MoveAMotor';
+export const SITE_ICON = '/market/pin.png';
 const logo = `${SITE_URL}/mobile-app/icon-512.png`;
 
 export const publicPages = {
@@ -103,7 +104,7 @@ export const homeStructuredData = {
   '@graph': [
     {
       '@type': 'Organization', '@id': `${SITE_URL}/#organization`,
-      name: SITE_NAME, url: SITE_URL, logo,
+      name: SITE_NAME, url: SITE_URL, logo: `${SITE_URL}${SITE_ICON}`,
       description: 'A free UK marketplace connecting vehicle owners with independent transporters and scrap buyers.',
     },
     {

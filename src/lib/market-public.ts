@@ -1,4 +1,4 @@
-import {homeStructuredData, isProductionSite, publicPages, SITE_URL, siteMetadata, type PublicPage} from './seo'
+import {homeStructuredData, isProductionSite, publicPages, SITE_ICON, SITE_URL, siteMetadata, type PublicPage} from './seo'
 
 // Only editorial content belongs here. Never put a user's request or account data into these pages.
 const labels:Record<PublicPage,string>={
@@ -80,6 +80,8 @@ export function publicHead(path:PublicPage|null,role?:string){
  const page=path?publicPages[path]:{title:'MoveAMotor | Your account',description:'Manage your UK transport quotes and scrap offers.'}
  const title=escapeText(page.title),desc=escapeText(page.description),url=path?SITE_URL+(path==='/'?'':path):''
  return `<title>${title}</title><meta name="description" content="${desc}">
+ <link rel="icon" type="image/png" sizes="1200x1200" href="${SITE_ICON}">
+ <link rel="apple-touch-icon" href="${SITE_ICON}">
  <meta name="robots" content="${path&&isProductionSite()?'index,follow,max-image-preview:large':'noindex,nofollow'}">
  ${isProductionSite()&&role!=='ADMIN'?'<script defer src="/market/usage.js?v=1215stats1"></script><script defer src="/market/ad-measurement.js?v=1215ga1"></script>':''}
  <meta name="google-site-verification" content="${siteMetadata.verification?.google}">
@@ -103,7 +105,7 @@ export function servicePage(path:PublicPage,role?:string){
  const other=scrap?'<a href="/non-running-car-transport">Need a non-runner moved instead?</a>':guide.key==='quote'?'<a href="/non-running-car-transport">Moving a non-runner?</a>':'<a href="/scrap-my-car">Sell your car for scrap</a>'
  return `<!doctype html><html lang="en-GB"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
  ${publicHead(path,role)}<meta name="theme-color" content="#091f43"><meta name="referrer" content="strict-origin-when-cross-origin">
- <link rel="icon" href="/market/pin.svg" type="image/svg+xml"><link rel="stylesheet" href="/market/guides.css?v=1215a">
+ <link rel="stylesheet" href="/market/guides.css?v=1215a">
  </head><body><header><div class="wrap"><a class="brand" href="/"><img src="/market/logo.svg" alt="MoveAMotor home" width="190" height="40"></a>
  <nav aria-label="Main"><a href="/how-it-works">How it works</a><a href="/for-customers">For customers</a><a href="/for-transporters">For transporters</a><a href="/help">Help</a></nav>
  <a href="${account}" class="account">${role?'My account':'Sign in'}</a><details class="menu"><summary aria-label="Explore MoveAMotor"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 6h18M3 12h18M3 18h18"/></svg></summary><nav>${links(path)}</nav></details></div></header>
