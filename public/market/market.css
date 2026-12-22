@@ -2412,6 +2412,14 @@ span.netValue,small.netValue{color:#08745c;font-weight:600}
 
 /* Reserve the desktop explorer before its independent stylesheet or data arrives. */
 @media (min-width:1024px){
+ desktop-live-jobs{
+  --jobs-row:clamp(60px,4.98cqw,70px);
+  --jobs-height:calc(32px + 5 * var(--jobs-row))
+ }
+ /* Keep the map aligned with the reserved space even with fewer than five jobs.
+    Limit the row height for very short lists. */
+ desktop-live-jobs .djExplorer{min-height:var(--jobs-height)}
+ desktop-live-jobs .djTable{min-height:min(var(--jobs-height),calc(32px + var(--shown) * 118px))}
  desktop-live-jobs[aria-busy]:not([hidden]){
   display:block;margin-top:25px;padding-bottom:22px;border-bottom:1px solid #dce5ef
  }
@@ -2419,7 +2427,7 @@ span.netValue,small.netValue{color:#08745c;font-weight:600}
  desktop-live-jobs[aria-busy]>.djLive:after{content:"";flex:1;height:1px;background:#dce5ee;margin-left:6px}
  desktop-live-jobs .jobsWaiting{
   display:grid;position:relative;grid-template-columns:41% 1fr;column-gap:2cqw;
-  grid-template-rows:32px repeat(5,clamp(60px,4.98cqw,70px))
+  grid-template-rows:32px repeat(5,var(--jobs-row))
  }
  desktop-live-jobs .jobsWaiting:before{content:"";grid-area:1/1/7/2;background:#e3edf4;border-radius:12px}
  desktop-live-jobs .jobsWaiting:after{content:"";grid-area:1/2;height:10px;align-self:center;width:55%;background:#e5ecf3;border-radius:6px}

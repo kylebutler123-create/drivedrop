@@ -49,7 +49,7 @@ export async function GET(request:Request){
  <link rel="modulepreload" href="/market/mobile-jobs.js?v=1222jobs1" media="(max-width:1023px)">
  <link rel="preload" as="style" href="/market/desktop-route-jobs.css?v=1222jobs1" media="(min-width:1024px)">
  <link rel="preload" as="image" href="/market/job-areas.svg" fetchpriority="low">`:''}
- <link rel="stylesheet" href="/market/market.css?v=1222jobs1">
+ <link rel="stylesheet" href="/market/market.css?v=1222jobs2">
  ${transporterAssets||customerAssets?'<script defer src="/market/account-desktop.js?v=1216photos1"></script>':''}
  ${transporterAssets?'<link rel="stylesheet" media="(min-width:1024px)" href="/market/transporter-desktop.css?v=1215m"><script defer src="/market/transporter-desktop.js?v=1215placements1"></script>':''}
  ${customerAssets?'<link rel="stylesheet" media="(min-width:1024px)" href="/market/customer-desktop.css?v=1215m"><script defer src="/market/customer-desktop.js?v=1217vehicleicons1"></script>':''}
