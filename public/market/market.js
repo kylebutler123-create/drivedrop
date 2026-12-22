@@ -2555,7 +2555,7 @@ function home29(){
  </div>
  <link rel="stylesheet" href="/market/desktop-route-jobs.css?v=1218route1">
  <desktop-live-jobs class="bound29" role="region" aria-label="Live jobs" hidden></desktop-live-jobs>
- <div class="stats29 bound29"><div><strong>4.8/5 <span class="rank29" aria-hidden="true">★★★★★</span></strong><span>Customer rating</span></div><div><strong>10,000+</strong><span>Vehicles delivered</span></div><div><strong>Free to use</strong><span>For customers and transporters</span></div></div>
+ <div class="stats29 bound29"><div><strong>4.8/5 <span class="rank29" aria-hidden="true">★★★★★</span></strong><span>Customer rating</span></div><div><strong>Free to use</strong><span>For customers and transporters</span></div></div>
  ${banner('homepage')}
  <div class="feature29 bound29" id="steps29">
  <section>${steps29(flows29[tab])}</section>
