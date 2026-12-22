@@ -2478,7 +2478,7 @@ const flows29={
  move:{
   tab:'Move a vehicle',i:'car',h:'Vehicle transport<br><em>&amp; scrap collection</em>',
   sub:'Compare delivery quotes or get offers from transporters who buy and collect your scrap vehicle.',
-  action:'Get quotes',alt:'Sell for scrap',other:'sell',proof:[['carCarrier','Vehicle','delivery'],['recycle','Scrap','collection'],['newMessages','Direct','messaging']],
+  action:'Get quotes',alt:'Sell for scrap',other:'sell',
   photo:'hero-flatbed-1217.webp',photoAlt:'A silver saloon and a red hatchback on a flatbed at sunrise.',
   how:'A simpler way to move vehicles',lead:'It’s free to request quotes. You choose who to reply to.',
   steps:[['r2','Tell us the route','Add your vehicle, collection and delivery locations, and a date window.'],['newQuotes','Compare quotes','See prices in Messages. Select a transporter’s name to see their profile and reviews.'],['newMessages','Start a conversation','Reply to the quotes you like. Ask questions or share a photo or voice note.'],['carCarrier','Arrange your move','Agree the price, collection and delivery with your transporter. Pay them directly.']]
@@ -2486,7 +2486,7 @@ const flows29={
  sell:{
   tab:'Sell for scrap',i:'recycle',h:'Sell your vehicle<br><em>for scrap</em>',
   sub:'Get offers from transporters who buy and collect your vehicle. Compare prices and arrange collection directly.',
-  action:'Get offers',alt:'Move a vehicle',other:'move',proof:[['r2','Free','listing'],['newMessages','Direct','messaging'],['carCarrier','Collection','included']],
+  action:'Get offers',alt:'Move a vehicle',other:'move',
   photo:'hero-collection-1217.webp',photoAlt:'A driver loading a green hatchback onto a recovery truck for scrap collection.',
   how:'Get offers for your scrap vehicle',lead:'The offer is what the buyer pays you. Collection is included.',
   steps:[['car','Describe your vehicle','Add a photo, its condition and whether you have the V5C logbook.'],['cal','Choose your dates','Tell buyers where to collect the vehicle and which dates work for you.'],['newMessages','Compare offers','Review prices and buyer profiles in Messages. Reply to the buyers you like.'],['carCarrier','Arrange collection','Agree the price, collection and payment directly. Check the paperwork before handover.']]
@@ -2494,7 +2494,7 @@ const flows29={
  work:{
   tab:'Find jobs',i:'carCarrier',h:'Bid on deliveries<br><em>&amp; scrap vehicles</em>',
   sub:'Search for transport jobs or scrap vehicles near you. Send quotes and offers for free, with no commission.',
-  action:'Find jobs',alt:'Join for free',other:'signup',proof:[['search','Free job','search'],['newMessages','Direct','messaging'],['newQuotes','No','commission']],
+  action:'Find jobs',alt:'Join for free',other:'signup',
   photo:'hero-depot-1217.webp',photoAlt:'Two transporters at a depot with an orange SUV and a silver hatchback.',
   how:'Find work that fits your route',lead:'Browse jobs and quote for free. There’s no subscription or commission.',
   steps:[['search','Search nearby','Choose a collection area and radius. Check the dates and the vehicle details.'],['newQuotes','Send your price','Quote for transport or make an offer to buy and collect a scrap vehicle.'],['doc','Manage your quotes','Edit or delete unanswered quotes and offers from Quotes.'],['newMessages','Talk to the customer','When a customer replies, the quote moves to Messages. Agree the details and payment directly.']]
@@ -2526,7 +2526,16 @@ function copy29(tab){
  return `<span class="country29"><i></i>UK WIDE COVERAGE</span>
  <h1>${x.h}</h1><p>${x.sub}</p>
  <div class="start29">${btn('m29:go:'+tab,s&&landing29.work.kind==='scrap'?'Find vehicles':x.action,'cta29',s?'search':g?'recycle':'newQuotes')}${btn(x.other==='signup'?'z:signup':'m29:tab:'+x.other,x.alt,'cta29 clear29',s?'user':g?'car':'recycle')}</div>
- <div class="benefits29">${x.proof.map(([i,l,l2])=>`<div>${i==='uk'?'<i class="map29"></i>':ic(i)}<b>${l}<br>${l2}</b></div>`).join('')}</div>`
+ <div class="heroFacts29">
+  <div>
+   <strong><span class="heroStars29" aria-hidden="true">${'<svg viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"><path d="M12 1.9 15 8.2 22.2 9.1 17 14.2 18.3 21.4 12 18 5.7 21.4 7 14.2 1.8 9.1 9 8.2Z"/></svg>'.repeat(5)}</span>4.8/5</strong>
+   <span>Customer rating</span>
+  </div>
+  <div>
+   <strong><svg class="heroCheck29" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="10" fill="#ff6b16"/><path d="m5.7 10 2.94 2.94 6.2-6.2" fill="none" stroke="white" stroke-width="2.24" stroke-linecap="round" stroke-linejoin="round"/></svg>Free to use</strong>
+   <span>For customers and transporters</span>
+  </div>
+ </div>`
 }
 function form29(tab){
  const x=flows29[tab],s=tab==='work',g=tab==='sell';
@@ -2555,7 +2564,6 @@ function home29(){
  </div>
  <link rel="stylesheet" href="/market/desktop-route-jobs.css?v=1218route1">
  <desktop-live-jobs class="bound29" role="region" aria-label="Live jobs" hidden></desktop-live-jobs>
- <div class="stats29 bound29"><div><strong>4.8/5 <span class="rank29" aria-hidden="true">★★★★★</span></strong><span>Customer rating</span></div><div><strong>Free to use</strong><span>For customers and transporters</span></div></div>
  ${banner('homepage')}
  <div class="feature29 bound29" id="steps29">
  <section>${steps29(flows29[tab])}</section>

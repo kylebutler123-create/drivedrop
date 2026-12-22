@@ -1298,7 +1298,7 @@ span.netValue,small.netValue{color:#08745c;font-weight:600}
 @container site (max-width:335px){
  .minejob .q27actions>button,.minejob .q27actions .pill{padding-inline:6px;gap:4px}
 }
-:root{--mam29-1:url("/market/coast.webp");--mam29-2:url("/market/script.svg");--mam29-3:url("/market/tick.svg");--mam29-4:url("/market/vehicle1.webp");--mam29-5:url("/market/vehicle2.webp");--mam29-6:url("/market/vehicle3.webp");--mam29-7:url("/market/vehicle4.webp");}
+:root{--mam29-1:url("/market/coast.webp");--mam29-2:url("/market/script.svg");--mam29-4:url("/market/vehicle1.webp");--mam29-5:url("/market/vehicle2.webp");--mam29-6:url("/market/vehicle3.webp");--mam29-7:url("/market/vehicle4.webp");}
 @font-face{font-family:Script29;src:url("/market/scriptFont.ttf") format('truetype');font-weight:400 700;font-display:swap}
 #site.landing29{background:#f9fbfd;color:#081f43}
 #site.landing29 #heading{padding:0 max(3.2%,(100% - 1370px)/2);height:clamp(76px,6.28cqw,92px);border-bottom:1px solid #d8e2eb;background:#fff;color:#091f43}
@@ -1338,8 +1338,8 @@ span.netValue,small.netValue{color:#08745c;font-weight:600}
 }
 .scene29 .bound29{width:89%}
 .copy29{width:47%;position:relative}
-.scene29 :is(.country29,p,.benefits29>div){text-shadow:0 1px 4px #001426d6,0 0 14px #0212258c}
-.scene29 .benefits29 svg{filter:drop-shadow(0 1px 3px #021225aa)}
+.scene29 :is(.country29,p,.heroFacts29){text-shadow:0 1px 4px #001426d6,0 0 14px #0212258c}
+.scene29 .heroFacts29 svg{filter:drop-shadow(0 1px 3px #021225aa)}
 .scene29 .clear29{background:#081b3585;backdrop-filter:blur(3px)}
 .scene29 .clear29:hover{background:#0c2447c9}
 .tabs29 button:focus-visible,.start29 button:focus-visible{outline:3px solid #2187f3;outline-offset:3px}
@@ -1350,14 +1350,13 @@ span.netValue,small.netValue{color:#08745c;font-weight:600}
 .scene29 p{text-wrap:pretty;color:#f8fbff;font-size:clamp(17px,1.325cqw,20px);line-height:1.49;max-width:23em;min-height:3lh}
 .start29{display:flex;gap:15px;align-items:center;margin-top:30px}
 .start29 .cta29{min-width:166px}
-.benefits29,.benefits29>div{display:flex;align-items:center}
-.benefits29{margin-top:30px}
-.benefits29>div{gap:12px;border-right:1px solid #ffffff66;padding:0 17px;font-size:14px;line-height:1.32;text-shadow:0 1px 3px #03152b75}
-.benefits29>div:first-child{padding-left:0}
-.benefits29>div:last-child{border:0;padding-right:0}
-.benefits29 svg,.map29{width:30px;height:30px;flex:none}
-.benefits29 svg.carrierIcon{width:37px}
-.map29{background:var(--mam29-3) center/contain no-repeat}
+.heroFacts29{display:flex;align-items:center;margin-top:26px;font-size:14px;line-height:17px;color:#f8fbff}
+.heroFacts29>div{display:grid;gap:2px}
+.heroFacts29>div+div{margin-left:26px;padding-left:26px;border-left:1px solid #fff6}
+.heroFacts29 strong{display:flex;align-items:center;gap:8px;font-size:19px;line-height:21px;color:white}
+.heroStars29{display:flex;gap:1px;color:#ffb139}
+.heroStars29 svg{width:18px;height:18px}
+.heroCheck29{width:19px;height:19px}
 .signature29{width:5.85em;position:absolute;top:15px;right:max(2.2%,(100% - 1490px)/2);color:#092344;font-family:Script29,cursive;font-weight:600;font-size:clamp(21px,1.86cqw,34px);z-index:1;text-align:center;line-height:.94;transform:rotate(-9deg);text-shadow:0 0 4px #ffebce77;pointer-events:none}
 .home29[data-view=move] .signature29{color:#081e3d;text-shadow:0 1px 8px #ffffffdc}
 .home29[data-view=sell] .signature29{color:white;text-shadow:0 1px 5px #00142aa6}
@@ -1381,11 +1380,6 @@ span.netValue,small.netValue{color:#08745c;font-weight:600}
 #find29 input::placeholder,#find29 select:invalid{color:#63758b;opacity:1}
 #find29 select option{color:#0c2645}
 #find29 .cta29{min-height:47px}
-.stats29{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));max-width:1120px;text-align:center;padding:22px 0 0}
-.stats29>div{display:grid;gap:4px;padding:1px 0}
-.stats29>div+div{border-left:1px solid #dbe3ed}
-.stats29 strong{font-size:24px;line-height:1.1;letter-spacing:-.024em}
-.stats29>div>span{font-size:14px;color:#536784}
 .rank29{color:#ff6a15;font-family:Arial,sans-serif;font-size:.89em;letter-spacing:0}
 .feature29{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:24px;margin-top:35px;scroll-margin-top:24px}
 .feature29 section{display:grid;grid-template-rows:auto 1fr;gap:16px;min-width:0}
@@ -1440,7 +1434,7 @@ span.netValue,small.netValue{color:#08745c;font-weight:600}
 @container site (min-width:1850px){.scene29 .bound29{max-width:95%}}
 @container site (max-width:1240px){
  .scene29{min-height:0;padding:30px 0 148px}
- .scene29 .benefits29,.scene29 .start29{margin-top:20px}
+ .scene29 .heroFacts29,.scene29 .start29{margin-top:20px}
  .scene29 .bound29{width:92%}
 }
 @container site (max-width:1200px){
@@ -1449,7 +1443,7 @@ span.netValue,small.netValue{color:#08745c;font-weight:600}
  .scene29 p{font-size:16px}
  .scene29 .start29{gap:10px}
  .scene29 .start29 .cta29{min-width:0;padding-inline:17px}
- .benefits29>div{padding:0 10px;font-size:13px;gap:9px}
+ .heroFacts29>div+div{margin-left:18px;padding-left:18px}
  .feature29{gap:17px;grid-template-columns:1.9fr 1fr}
  .steps29{gap:8px}
  .steps29 article{padding-inline:9px}
@@ -1467,7 +1461,7 @@ span.netValue,small.netValue{color:#08745c;font-weight:600}
  .scene29{padding-top:38px}
  .scene29 .bound29{width:min(92%,1240px)}
  .scene29 h1{font-size:4.35cqw;margin-block:16px}
- .scene29 .benefits29,.scene29 .signature29{display:none}
+ .scene29 .signature29{display:none}
  .scene29 .start29 .cta29{padding-inline:13px;font-size:15px}
  .feature29{grid-template-columns:1fr}
  .reviewsHead29{min-height:0}
@@ -1484,7 +1478,6 @@ span.netValue,small.netValue{color:#08745c;font-weight:600}
  #find29{grid-template-columns:1fr 1fr}
  .scene29 h1{font-size:5cqw}
  .scene29 p{font-size:16px}
- .benefits29>div{padding:0 12px;font-size:13px;gap:8px}
  .copy29{width:66%}
 }
 @container site (max-width:700px){
@@ -1501,17 +1494,12 @@ span.netValue,small.netValue{color:#08745c;font-weight:600}
  .scene29 p{font-size:16px;max-width:350px}
  .start29{margin-top:22px;gap:9px}
  .start29 .cta29{padding:0 15px;min-height:44px;min-width:0;font-size:14px}
- .benefits29{display:none}
+ .heroFacts29{flex-wrap:wrap;row-gap:12px}
  .search29{margin-top:-103px}
  .tabs29{width:100%;margin:0;justify-content:space-around;padding:0;gap:0}
  .tabs29 button{flex-direction:column;font-size:13px;gap:4px;min-height:65px;flex:1;padding:0}
  #find29{border-radius:0 0 12px 12px;padding:17px}
  #find29 :is(input,select){font-size:16px;padding-inline:36px 24px}
- .stats29{padding-top:25px}
- .stats29 strong{font-size:17px}
- .stats29>div>span{font-size:12px}
- .stats29>div{gap:2px;padding:0 4px;align-content:start}
- .stats29 .rank29{display:none}
  .feature29{margin-top:28px;gap:29px}
  .steps29{grid-template-columns:repeat(2,1fr)}
  .num29{width:22px;height:22px;font-size:12px;left:8px}
