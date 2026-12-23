@@ -429,6 +429,7 @@ ${step(2,'car','Vehicle details','Help transporters give an accurate quote.')}${
 </form><aside class="stack"><div class="panel"><div class="sideart"></div><h2>What happens next?</h2>${[['Receive quotes','Transporters can send you a price as soon as your request goes live.'],['Compare prices','See each quote in Messages with the transporter’s photo and name.'],['Arrange your move','Reply to discuss collection and delivery. Your request stays live through the last date you choose.']].map(([a,b],i)=>`<div class="steps"><span class="number">${i+1}</span><div><b>${a}</b><p>${b}</p></div></div>`).join('')}</div>${note('Private conversations','You can reply to more than one quote. Each transporter only sees your conversation with them.','lock')}</aside></div>`
 }
 
+let quoteTextsAvailable=false
 let members={},people={},directory={},me=null,ratings={},signedIn=false;
 
 const money=x=>'£'+Number(x).toLocaleString('en-GB',{minimumFractionDigits:x%1?2:0,maximumFractionDigits:2});
@@ -541,6 +542,7 @@ function registration(){
  '<div class="f62"><label for="name62">'+nameLabel+'</label><input id="name62" type="text" name="display" autocomplete="off" placeholder="'+(isD?'Your name or business name':'Your full name')+'" required maxlength="56" value="'+esc(signup.name)+'" aria-describedby="warnName62"><small id="warnName62"></small></div>')+
  '<div class="f62"><label for="mail62">Email address</label><input id="mail62" type="email" name="email" autocomplete="email" autocapitalize="none" spellcheck="false" required maxlength="125" placeholder="you@example.com" value="'+esc(signup.email)+'" aria-describedby="warnMail62"><small id="warnMail62"></small></div>'+
  (login?'':'<div class="f62"><label for="tel62">Contact number</label><input name="phone" type="tel" inputmode="tel" id="tel62" autocomplete="tel" placeholder="Your contact number" maxlength="30" required value="'+esc(signup.phone||'')+'" aria-describedby="warnPhone62"><small id="warnPhone62"></small></div>')+
+ (!login&&!isD&&quoteTextsAvailable?'<p class="legal62 quoteTextHint">We’ll text UK mobiles when new transport quotes arrive. Turn this off in Account.</p>':'')+
  '<div class="f62"><div class="pr62"><label for="pwd62">Password</label>'+(login?btn('forgot62','Forgot password?','link62'):'')+'</div><div class="pw62"><input id="pwd62" name="password" type="password" required '+(login?'':'minlength="8" ')+'autocomplete="'+(login?'current-password':'new-password')+'" placeholder="'+(login?'Your password':'Minimum 8 characters')+'" aria-describedby="warnPass62"><button type="button" data-a="toggle62" aria-label="Show password">Show</button></div><small id="warnPass62"></small></div>'+
  (isD&&!login?'<div class="f62"><label class="decl62"><input name="agree" id="terms62" type="checkbox" required '+(signup.terms?'checked':'')+' aria-describedby="warnTerms62"><span>I confirm I hold and will maintain the licences and insurance needed for each job I accept, including cover for the customer’s vehicle while I drive or carry it.</span></label><small id="warnTerms62"></small></div>':'')+
  (login?'':'<p class="legal62">By creating an account, you agree to our '+text26('terms','Terms & Conditions')+'. Read our '+text26('privacy','Privacy Policy')+'.</p>')+
@@ -1386,17 +1388,44 @@ function mobilePhotoPicker(){
  draw()
 }
 
+function quoteTextSwitch(wide=false){
+ const pref=me?.quoteTexts
+ if(!pref)return ''
+ const description=!pref.mobile?'Add a UK mobile in Personal details to receive texts.':
+  pref.enabled?'One text for each new transport quote.':'New quotes will still appear in Messages.'
+ return `<button type="button" class="quoteTextSwitch ${wide?'card pad':'arow'}" data-a="toggleQuoteTexts"
+   role="switch" aria-label="Quote text alerts" aria-checked="${pref.enabled}">
+  <span class="${wide?'symbol':'aicon'}">${ic('bell')}</span>
+  <span class="grow"><strong>Quote text alerts</strong><small>${description}</small></span>
+  <span class="quoteTextValue">${pref.enabled?'On':'Off'}</span>
+  <span class="quoteTextTrack" aria-hidden="true"></span></button>`
+}
+async function toggleQuoteTexts(button){
+ if(!me?.quoteTexts)return
+ const enabled=!me.quoteTexts.enabled
+ button.disabled=true
+ try{
+  await send('quoteTexts',{enabled})
+  await refresh()
+  const stillHere=button.isConnected
+  if(stillHere){
+   render(true)
+   el('main').querySelector('[data-a="toggleQuoteTexts"]')?.focus({preventScroll:true})
+  }
+  toast(!enabled?'Quote texts turned off.':me?.quoteTexts?.mobile?'Quote texts turned on.':'Add a UK mobile in Personal details to receive texts.')
+ }finally{button.disabled=false}
+}
 function account(){
 if(desktop?.enabled())return desktop.account();
 const c=customer();
-const group=(t,rows)=>`<section class="agroup"><h2>${t}</h2><div>${rows.map(([key,i,l,s])=>btn('profilepane:'+key,`<span class="aicon">${ic(i)}</span><span class="grow"><strong>${l}</strong><small>${s}</small></span>${ic('right')}`,'arow '+(key==='delete'?'danger':''))).join('')}</div></section>`;
+const group=(t,rows,extra='')=>`<section class="agroup"><h2>${t}</h2><div>${rows.map(([key,i,l,s])=>btn('profilepane:'+key,`<span class="aicon">${ic(i)}</span><span class="grow"><strong>${l}</strong><small>${s}</small></span>${ic('right')}`,'arow '+(key==='delete'?'danger':''))).join('')}${extra}</div></section>`;
 const personal=[['personal','user','Personal details','Name, email and phone']];
 if(!c)personal.push(['business','business','Business & photos','Your transporter profile'],['insurance','shield','Insurance declaration','Your declaration and responsibilities']);
 const security=[['security','lock','Login & security','Email and password']];
 if(!c)security.unshift(['alerts','bell','Job email alerts','Your email preferences']);
 const support=[['help','help','Help & support','Quotes, scrap offers and safety'],['tickets','ticket','My support enquiries','View replies from support'],['terms','doc','Terms & Conditions','Marketplace rules'],['privacy','shield','Privacy Policy','How we use your information'],['signout','exit','Sign out','End this session on this device'],['delete','bin','Delete account','Review permanent account deletion']];
 return `<div class="${c?'mobile':'transacc'}"><div class="accountIntro"><h1>Your account</h1><p>${c?'Everything in one place.':'Send quotes, make offers and chat for free.'}</p></div><div class="idaccount">${accountPicture()}<div class="grow"><strong>${displayName()}</strong><span>${roleName()} account</span><small>${z.restricted[user]?'Restricted':'Active'}</small></div>${icon('profilepane:personal','pencil','Edit personal details','orangeDisc')}</div>
-${c?'':banner('business')+offersFor(true)}<div class="accountgroups">${group(c?'Your details':'Profile & business',personal)}${group('Preferences',security)}${group('Support & account',support)}</div></div>${c?desktopCustomer():trAccount()}`
+${c?'':banner('business')+offersFor(true)}<div class="accountgroups">${group(c?'Your details':'Profile & business',personal)}${group('Preferences',security,quoteTextSwitch())}${group('Support & account',support)}</div></div>${c?desktopCustomer():trAccount()}`
 }
 function desktopCustomer(){
 const status=`<span class="customerAccountStatus isActive">${z.restricted[user]?'Restricted':'Active'}</span>`;
@@ -1405,7 +1434,7 @@ return `<div class="desktop customerAccountPolish"><header class="customerAccoun
 <div class="customerAccountColumns"><section class="customerPersonalCard"><header>${ic('user')}<div><h2>Personal details</h2><p>Your main MoveAMotor identity and login information.</p></div></header><div class="customerPersonalEditor"><div class="accountEditPanel">${btn('profilepane:personal','Edit details','btn orange','pencil')}</div></div><div class="customerPersonalRead"><div class="customerProfilePhoto">${face(user)}<div><h3>Profile photo <span>(optional)</span></h3><p>Your photo appears alongside your messages.</p><div class="customerPhotoActions">${btn('profilepane:photo','Change photo','btn light','camera')}</div></div></div>
 <dl>${[['Name',displayName()],['Email address',loginEmail()],['Phone number',contactPhone()],['Account type','Customer'],['Account status',status],['Member since',new Date(me.joined).toLocaleDateString('en-GB',{month:'long',year:'numeric'})]].map(([label,v])=>`<div><dt>${label}</dt><dd>${v}</dd></div>`).join('')}</dl><p class="customerAccountFootnote">Keep your name and contact number up to date.</p></div></section>
 <section class="customerSecurityCard"><h2>${ic('shield')}Account security</h2>${security('email','mail','Login email',loginEmail(),'Change email')}${security('password','lock','Password','Update your sign-in password.','Change password')}</section></div>
-<section class="customerAccountClose">${ic('warning')}<div class="accountEditPanel"><div><strong>Delete account</strong><p>Review permanent account deletion.</p></div>${btn('profilepane:delete','Delete account','btn light')}</div></section>${legalRow26()}${btn("profilepane:signout","Sign out","btn mt")}</div>`
+${quoteTextSwitch(true)}<section class="customerAccountClose">${ic('warning')}<div class="accountEditPanel"><div><strong>Delete account</strong><p>Review permanent account deletion.</p></div>${btn('profilepane:delete','Delete account','btn light')}</div></section>${legalRow26()}${btn("profilepane:signout","Sign out","btn mt")}</div>`
 }
 
 Object.assign(paths,{
@@ -1909,6 +1938,7 @@ if(el('mobileHeaderMenu')){
 }
 if(a.startsWith('enquire:')&&web26()&&z.page==='advertise')return advertising?.enquire(a.split(':')[1])
 if(a.startsWith('editPlacement:')&&admin26())return advertising?.edit(a.split(':')[1])
+if(a==='toggleQuoteTexts')return act(()=>toggleQuoteTexts(b))
 if(a.startsWith('cd:'))return cd?.click(a.slice(3));
 if(cd?.enabled())cd.beforeAction(a)
 if(a.startsWith('td:'))return desktop?.click(a.slice(3));
@@ -2146,7 +2176,8 @@ privacy:['Privacy Policy','How MoveAMotor uses information when you request quot
 ['Messages, location and visibility','Transporters can see live listings and route information. Customers can see the profile, business name, images, ratings and reviews of transporters. Individual quotes, replies, images and voice notes are shared with the relevant participants. When you reply to a quote or offer, that transporter can see your current photo in Messages. Support staff can see information you submit for help, including a reported message and associated details, when necessary.','If you choose Use my location, your device can provide a location for the nearby search. You can use a town or postcode instead and change device permissions. Route and map providers may receive location queries, map areas and technical data needed to display results. This service does not require continuous journey tracking.'],
 ['Prices and private payments','We display and store quoted prices and offers as part of your conversations. MoveAMotor does not collect card or bank credentials for checkout, settlement or payouts on this service. A direct payment is between you, the other party and any payment provider you choose. Never send passwords, card security codes or one-time login codes in a chat.'],
 ['Purposes and lawful bases','We use information needed to provide the account, matching, quote and messaging features you request under our contract with you. This includes service notices and alerts you choose. We use proportionate security logs, reports and support records for our legitimate interests in preventing misuse, answering complaints and protecting members, balanced against your rights.','We also process records to meet legal obligations. Where consent is the basis for an optional feature, you may withdraw it for future use. We do not use private messages or uploads for advertising under these terms.'],
-['Providers and transfers','We use hosting, storage, authentication, email, mapping and security services to operate the marketplace. Access is limited to what is necessary. We may disclose information when required by law or necessary to protect legal rights. Where data is transferred outside the UK, applicable safeguards or an adequacy decision are required. Contact us for details of any safeguards.'],
+['Quote text alerts','When quote texts are available, we automatically send a service text to your UK mobile for each new transport quote. You can turn these off in Account. Your quotes remain in Messages. PureSMS receives your mobile number and a short notice with a link to sign in. We leave prices, vehicle details and routes out of the text.'],
+['Providers and transfers','We use hosting, storage, authentication, email, SMS, mapping and security services to operate the marketplace. Access is limited to what is necessary. We may disclose information when required by law or necessary to protect legal rights. Where data is transferred outside the UK, applicable safeguards or an adequacy decision are required. Contact us for details of any safeguards.'],
 ['Retention and account deletion','We keep account data while needed to provide the account. A listing leaves search when it expires or is removed. Deleting a conversation removes it from your inbox, not necessarily the other participant’s copy. Reports, messages and security records may be retained as necessary to investigate abuse, resolve disputes, defend claims or comply with law.','Request deletion under Account or contact support if you cannot sign in. We remove or anonymise data we no longer need. Limited records from earlier bookings, verification checks or transactions may still be needed for legal, accounting and complaint obligations. Access is restricted.'],
 ['Website analytics','If you allow website analytics, we use a random browser identifier for up to 30 days to estimate unique browsers. We count page views by UK day and hour, device category, traffic source and views and clicks for sponsor and affiliate placements. We use this information to improve MoveAMotor and report aggregate advertising results.','Our analytics table keeps a digest of the random ID and a random page reference for 30 days. It does not store IP addresses, account IDs, contact details, full URLs, search terms or messages. A traffic source category lasts up to 30 minutes after activity in the tab. We count registrations from account records separately. Only summary figures are shown to administrators. You can withdraw permission in Cookie settings.'],
 ['Google Analytics','If you choose Google Analytics, Google uses cookies to help us understand website visits, sources, approximate locations, devices, registration and progress through quote and scrap requests. We use fixed page and event names. We do not include form values, addresses, account IDs, vehicle details or private messages in those events. Google receives online identifiers, browser information and your IP address when the browser connects.','We link Analytics to our Google Ads account to compare campaign results. With permission for Google Ads measurement too, we can include the Google ad click reference. Personalised advertising is disabled for this link. We configure Analytics cookies for up to 90 days. You can decline Google Analytics independently of our own analytics and Google Ads or change your choice in Cookie settings.'],
@@ -2662,7 +2693,7 @@ const anchors26=()=>`<div class="refs26"><b>Official guidance</b><a href="https:
 function legal26(k){
  const [title,sub,sections]=policy26[k],terms=k==='terms';
  const tabs=`<div class="docnav26">${btn('z:terms','Terms & Conditions',terms?'selected26':'')}${btn('z:privacy','Privacy Policy',terms?'':'selected26')}</div>`;
- return `<div class="paper26"><div class="docTop26">${back26()}<div class="spread"><span class="cap26">MoveAMotor legal</span>${flag26(terms?'Effective 14 December 2026':'Effective 15 December 2026','orange')}</div><h1>${title}</h1><p>${sub}</p>${tabs}${!terms&&window.MoveAMotorAds?'<button type="button" class="btn slim" data-ad-preferences>Cookie settings</button>':''}</div>
+ return `<div class="paper26"><div class="docTop26">${back26()}<div class="spread"><span class="cap26">MoveAMotor legal</span>${flag26(terms?'Effective 14 December 2026':'Effective 23 December 2026','orange')}</div><h1>${title}</h1><p>${sub}</p>${tabs}${!terms&&window.MoveAMotorAds?'<button type="button" class="btn slim" data-ad-preferences>Cookie settings</button>':''}</div>
  <div class="docGrid26"><aside><h3>On this page</h3>${sections.map(([name],i)=>btn('z:read:'+i,`<span>${i+1}</span>${name}`,'index26')).join('')}</aside>
  <div class="article26"><div class="key26">${mark26(terms?'ok':'shield','green')}<div><h2>${terms?'Free for customers and transporters':'Your information'}</h2><p>${terms?'No subscriptions, commission or cancellation fines. You agree the price and pay each other directly. MoveAMotor never handles the money.':'We use your details to connect you with other members, manage your account and investigate reports. There is no payment account to set up.'}</p></div></div>
  <div class="spread summary26"><b>${terms?'Marketplace terms':'Privacy notice'}</b>${btn('z:expand','Expand all','link26')}</div>${sections.map(([name,...copy],i)=>`<details class="clause26" id="section26-${i}" ${i===(terms?1:0)?'open':''}><summary><span>${i+1}.</span>${name}${ic('down')}</summary><div>${copy.map(v=>'<p>'+v+'</p>').join('')}${terms&&i===6?anchors26():!terms&&i===8?'<a href="https://ico.org.uk/make-a-complaint/" target="_blank" rel="noopener noreferrer">Contact the ICO</a>':''}</div></details>`).join('')}
@@ -2819,6 +2850,7 @@ function hydrate(s){
  advertising?.hydrate(s)
  today=s.today
  me=s.me
+ quoteTextsAvailable=!!(s.quoteTextsAvailable||me?.quoteTexts)
  if(!me)return
  user=me.id
  details64[user]=me
@@ -3613,7 +3645,7 @@ function desktopListing(n,scrap=false){
 }
 // Customer desktop is a view of the same session and marketplace records.
 const cd=window.createCustomerDesktop?.({
- banner,offersFor,
+ banner,offersFor,quoteTextSwitch,
  el,esc,act,modal,toast,refresh,send,photoData,render,jump,remember,chooseFile,chatReturn,
  policy:policy26,faq:faq26,contactForm:()=>contact26(true),
  vehicleTypes,methods31,methodMarks31,vehicles31,runs31,why31,fits31,guide31,update31,methodNames31,methodText31,mark31,

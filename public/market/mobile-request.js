@@ -187,7 +187,7 @@ window.createMobileRequest = function ({
       return back+saved+tpl.innerHTML
     }
     const f=tpl.content.querySelector('form')
-    const legal=f.querySelector('.legal62')
+    const legal=f.querySelector('.legal62:not(.quoteTextHint)')
     if(legal)legal.innerHTML='By creating an account, you agree to our <a href="/terms" target="_blank" rel="noopener">Terms &amp; Conditions</a>. Read our <a href="/privacy" target="_blank" rel="noopener">Privacy Policy</a>.'
     f.querySelector('.submit62').innerHTML=(login?'Sign in':'Create account')+ic('arrow')
     return back+'<h1>'+(login?'Sign in':'Create a free account')+'</h1><p class="grLede">Get quotes and offers in your Messages.</p>'+

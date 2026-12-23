@@ -11,7 +11,7 @@ const root = path.resolve(__dirname, '..');
 const originalEnv = Object.fromEntries(['VERCEL', 'NODE_ENV'].map(key => [key, process.env[key]]));
 const originalNow = Date.now;
 const accepted = {count: 1, retryAfterSeconds: 900};
-const user = {id: 'customer', email: 'customer@example.invalid', passwordHash: 'password-hash', role: 'CUSTOMER', accountStatus: 'ACTIVE'};
+const user = {id: 'customer', email: 'customer@example.invalid', emailVerifiedAt: new Date(), passwordHash: 'password-hash', role: 'CUSTOMER', accountStatus: 'ACTIVE'};
 
 function harness(query = async () => [accepted], clock = Date) {
   const calls = [];
@@ -220,3 +220,16 @@ test('cleanup removes at most 100 old rows and retains active and recently expir
   const retained = await db.query(`SELECT count(*)::integer AS count FROM "MobileLoginRateLimit" WHERE "keyHash" IN (repeat('a', 64), repeat('b', 64))`);
   assert.equal(retained.rows[0].count, 2);
 });
+
+test('one new quote can reserve one SMS across workers without consuming a login attempt', integration, async () => {
+  await db.exec('TRUNCATE "MobileLoginRateLimit"')
+  const phone = '+447700900123'
+  const claims = await Promise.all(Array.from({length: 8}, () =>
+    sqlHarness().limiter().reserveQuoteText('example-quote', phone)))
+  assert.equal(claims.filter(Boolean).length, 1)
+  const {rows} = await db.query('SELECT * FROM "MobileLoginRateLimit"')
+  assert.equal(rows.length, 2)
+  assert.doesNotMatch(JSON.stringify(rows), /447700900123|example-quote/)
+  assert.equal((await sqlHarness().limiter().checkMobileAccountLimit('example-quote')).allowed, true)
+  assert.equal((await db.query('SELECT * FROM "MobileLoginRateLimit"')).rows.length, 3)
+})

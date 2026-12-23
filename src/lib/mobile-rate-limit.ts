@@ -16,7 +16,7 @@ function clientIp(request: Request): string {
   return 'unknown';
 }
 
-async function consume(scope: 'ip' | 'account', identity: string, limit: number) {
+async function consume(scope: 'ip' | 'account' | 'quote-text' | 'quote-mobile', identity: string, limit: number) {
   // Store pseudonymous, domain-separated keys, never email addresses or IPs.
   const keyHash = createHash('sha256').update(`moveamotor:mobile-login:${scope}:${identity}`).digest('hex');
   const rows = await prisma.$queryRaw<Counter[]>`
@@ -60,4 +60,13 @@ export function checkMobileIpLimit(request: Request) {
 export function checkMobileAccountLimit(email: string) {
   // Independent of source IP so rotating addresses cannot reset this limit.
   return consume('account', email.trim().toLowerCase(), 8);
+}
+
+export async function reserveQuoteText(quoteId: string, mobile: string) {
+  // Existing shared 15-minute buckets outlive the five-minute delivery window.
+  // The first atomic claim wins, including if two instances handle the same event.
+  if (!(await consume('quote-text', quoteId, 1)).allowed) return false
+  const result = await consume('quote-mobile', mobile, 20)
+  if (!result.allowed) console.warn('MoveAMotor quote text burst limit reached')
+  return result.allowed
 }

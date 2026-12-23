@@ -97,7 +97,7 @@ export async function publishCustomerListing(tx:Tx,u:User,d:unknown){
   return job.id
 }
 
-async function run(tx:Tx,account:User,d:any):Promise<{jobId?:string,reply?:{to:string,subject:string,heading:string,body:string}}>{
+async function run(tx:Tx,account:User,d:any):Promise<{jobId?:string,newQuoteId?:string,reply?:{to:string,subject:string,heading:string,body:string}}>{
  const uid=account.id
  const u=await tx.user.findUniqueOrThrow({where:{id:uid,accountStatus:'ACTIVE'}})
  const c=u.role==='CUSTOMER',t=u.role==='TRANSPORTER',a=d.action
@@ -110,6 +110,12 @@ async function run(tx:Tx,account:User,d:any):Promise<{jobId?:string,reply?:{to:s
  if(a==='settings'){
   const parsed=settings.parse(d.settings)
   await tx.marketInbox.upsert({where:{owner:uid},create:{owner:uid,settings:parsed},update:{settings:parsed}})
+  return {}
+ }
+ if(a==='quoteTexts'){
+  ensure(c)
+  const profile:Prisma.JsonObject=u.marketProfile&&typeof u.marketProfile==='object'&&!Array.isArray(u.marketProfile)?u.marketProfile:{}
+  await tx.user.update({where:{id:uid},data:{marketProfile:{...profile,quoteTexts:z.boolean().parse(d.enabled)}}})
   return {}
  }
  if(a==='customerPortrait'){
@@ -185,10 +191,14 @@ async function run(tx:Tx,account:User,d:any):Promise<{jobId?:string,reply?:{to:s
   ensure(pricePence>=(job.transportType==='SCRAP'?1:100)&&pricePence<=9999900,'Enter a price between £1 and £99,999.')
   const voiceId=d.audio?await attachment(tx,uid,'chat',d.audio,true):edit&&d.keepVoice?old.voiceId:null
   const data={pricePence,message:optional(500).parse(d.msg),marketRevision:new Date(),previousPence:edit?old.pricePence:null,voiceId}
+  let newQuoteId:string|undefined
   if(old)await tx.quote.update({where:{id:old.id},data:{...data,status:'PENDING',expiresAt:null,withdrawnAt:null,proposedCollectionDate:null,proposedCollectionFrom:null,proposedCollectionUntil:null,dateNegotiationStatus:'ORIGINAL'}})
-  else await tx.quote.create({data:{...data,jobId:target,transporterId:uid}})
+  else {
+   const created=await tx.quote.create({data:{...data,jobId:target,transporterId:uid},select:{id:true}})
+   if(job.transportType!=='SCRAP')newQuoteId=created.id
+  }
   await tx.transportJob.update({where:{id:target},data:{status:'QUOTED'}})
-  return {}
+  return {newQuoteId}
  }
  const q=await tx.quote.findUniqueOrThrow({where:{id:target},include:{job:true,thread:{take:1},booking:{select:{id:true}}}})
  const peer=c?q.transporterId:q.job.customerId

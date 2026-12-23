@@ -2440,3 +2440,17 @@ span.netValue,small.netValue{color:#08745c;font-weight:600}
   desktop-live-jobs .jobsWaiting{grid-template-columns:38% 1fr;column-gap:16px}
  }
 }
+
+/* Customer quote text preference, shared with the desktop account. */
+#site .quoteTextSwitch{display:flex;align-items:center;gap:12px;width:100%;text-align:left;color:#0a2145;cursor:pointer}
+#site .quoteTextSwitch .grow{flex:1;min-width:0}
+#site .quoteTextSwitch strong{font-size:15px;display:block}
+#site .quoteTextSwitch small{display:block;font-size:13px;color:#526887;line-height:1.4;margin-top:3px}
+#site .quoteTextValue{font-weight:700;font-size:14px}
+#site .quoteTextTrack{width:42px;height:24px;border-radius:24px;flex:none;background:#65758c;padding:3px;box-sizing:border-box}
+#site .quoteTextTrack::after{display:block;content:"";width:18px;height:18px;border-radius:50%;background:#fff}
+#site .quoteTextSwitch[aria-checked=true] .quoteTextTrack{background:#153b71}
+#site .quoteTextSwitch[aria-checked=true] .quoteTextTrack::after{transform:translateX(18px)}
+#site .quoteTextSwitch:focus-visible{outline:3px solid #e4771a;outline-offset:2px}
+#site .quoteTextSwitch:disabled{opacity:.65;cursor:progress}
+#site .quoteTextHint{margin:0;line-height:1.4}

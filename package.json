@@ -23,6 +23,7 @@
     "bcryptjs": "latest",
     "heic-to": "1.6.5",
     "jose": "latest",
+    "libphonenumber-js": "1.13.19",
     "next": "latest",
     "pdf-lib": "1.17.1",
     "react": "latest",

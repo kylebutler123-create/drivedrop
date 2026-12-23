@@ -1,4 +1,5 @@
 import {after} from 'next/server'
+import {notifyNewQuote} from '@/lib/quote-texts'
 import {z} from 'zod'
 import {currentUser} from '@/lib/auth'
 import {checkRateLimit,rateLimitResponse} from '@/lib/rate-limit'
@@ -88,6 +89,8 @@ export async function POST(request:Request){
   const limit=checkRateLimit(request,'market:'+d.action,d.action==='report'?6:d.action==='post'?15:100,60000,u.id)
   if(!limit.allowed)return rateLimitResponse(limit.retryAfterSeconds)
   const result=await mutate(u,d)
+  const newQuoteId=result.newQuoteId
+  if(newQuoteId)after(()=>notifyNewQuote(newQuoteId))
   if(d.action==='post'&&result.jobId)return json({ok:true,jobId:result.jobId})
   if(d.action==='report')after(()=>notifySupport('report'))
   if('reply' in result&&result.reply){

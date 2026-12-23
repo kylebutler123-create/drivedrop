@@ -1,0 +1,115 @@
+// Offline tests. All credentials, network responses, numbers and records are fixtures.
+const {test}=require('node:test')
+const assert=require('node:assert/strict')
+const fs=require('node:fs')
+const path=require('node:path')
+const swc=require('next/dist/build/swc')
+
+function fixture(){
+ const sent=[],errors=[],claims=new Map()
+ const env={VERCEL_ENV:'production',QUOTE_SMS_ENABLED:'true',PURESMS_API_KEY:'fixture-only'}
+ const customer={id:'test',role:'CUSTOMER',accountStatus:'ACTIVE',phone:'07701 123456',marketProfile:null}
+ const job={status:'QUOTED',customer,collectionDate:new Date(),transportType:'OPEN'}
+ const quote={status:'PENDING',job,createdAt:new Date(),transporterId:'carrier',transporter:{accountStatus:'ACTIVE'}}
+ const state={quote,job,customer,env,errors,sent,blocked:false,status:200}
+ const fetch=async (url,opts)=>{
+  sent.push({url,...opts,body:JSON.parse(opts.body)})
+  if(!state.status)throw Error('secret-provider-error')
+  return Response.json({id:'test-id'},{status:state.status})
+ }
+ const prisma={
+  quote:{findUnique:async()=>quote},
+  messageBlock:{findFirst:async()=>state.blocked?{blockerId:'test'}:null},
+  $queryRaw:async (strings,key)=>{
+   const count=(claims.get(key)||0)+1
+   claims.set(key,count)
+   return [{count,retryAfterSeconds:900}]
+  }
+ }
+ function load(file,mocks){
+  const filename=path.resolve(__dirname,'../src/lib',file+'.ts')
+  const {code}=swc.transformSync(fs.readFileSync(filename,'utf8'),{filename,jsc:{parser:{syntax:'typescript'},target:'es2022'},module:{type:'commonjs'}})
+  const exports={}
+  const log=(...args)=>errors.push(args.join(' '))
+  new Function('exports','require','fetch','process','console',code)(exports,id=>mocks[id]||require(id),fetch,{env},{error:log,warn:log})
+  return exports
+ }
+ const limits=load('mobile-rate-limit',{'@/lib/prisma':{prisma}})
+ const sms=load('quote-texts',{'./prisma':{prisma},'./mobile-rate-limit':limits,
+  './job-expiry':{collectionDateCutoff:()=>new Date(Date.now()-86400000)},'./seo':{SITE_URL:'https://moveamotor.co.uk'}})
+ return {...sms,state}
+}
+
+test('UK mobile formatting excludes landlines, personal numbers, islands and overseas numbers',()=>{
+ const {ukMobile}=fixture()
+ for(const phone of ['07701 123456','+44 (0)7701 123456','00447701123456','447701123456'])assert.equal(ukMobile(phone),'+447701123456')
+ for(const phone of [null,'','+1 202 555 0144','07012345678','07612345678','07911123456','02079460000','07701 123456 ext 3','07701','07700900001'])assert.equal(ukMobile(phone),null)
+})
+test('one private, single-part text even with concurrent callbacks',async()=>{
+ const {state,notifyNewQuote,quoteTextPreference}=fixture()
+ assert.deepEqual(quoteTextPreference(state.customer),{enabled:true,mobile:true})
+ assert.equal(quoteTextPreference({...state.customer,role:'TRANSPORTER'}),undefined)
+ await Promise.all([notifyNewQuote('same'),notifyNewQuote('same')])
+ assert.equal(state.sent.length,1)
+ const {url,body,headers,redirect}=state.sent[0]
+ assert.equal(url,'https://connect-api.divergent.cloud/sms/send')
+ assert.equal(headers['X-Api-Key'],'fixture-only')
+ assert.equal(redirect,'error')
+ assert.equal(body.sender,'MoveAMotor')
+ assert.equal(body.recipient,'+447701123456')
+ assert.equal(body.kind,'Transactional')
+ assert.equal(body.enableLinkShortening,false)
+ assert.equal(body.messageLink.include,false)
+ assert.match(body.content,/https:\/\/moveamotor\.co\.uk\/messages\b/)
+ assert.match(body.content,/^[a-zA-Z0-9 .:/-]{1,160}$/)
+ assert(!body.content.includes('07701'))
+ assert.deepEqual(state.errors,[])
+})
+test('no texts outside production, when disabled, or without an API key',async()=>{
+ for(const flags of [{VERCEL_ENV:'preview'},{VERCEL_ENV:'development'},{QUOTE_SMS_ENABLED:'false'},{PURESMS_API_KEY:' '}]){
+  const {notifyNewQuote,state,quoteTextPreference}=fixture()
+  Object.assign(state.env,flags)
+  assert.equal(quoteTextPreference(state.customer),undefined)
+  await notifyNewQuote('new')
+  assert.equal(state.sent.length,0)
+ }
+})
+test('respects current customer, quote, listing and block status',async()=>{
+ for(const change of [
+  s=>s.customer.marketProfile={quoteTexts:false},s=>s.customer.accountStatus='SUSPENDED',
+  s=>s.customer.phone='02079460000',s=>s.quote.status='WITHDRAWN',
+  s=>s.quote.expiresAt=new Date(0),s=>s.quote.createdAt=new Date(0),
+  s=>s.quote.transporter.accountStatus='SUSPENDED',s=>s.quote.transporter.workRestricted=true,
+  s=>s.job.marketHidden=true,s=>s.job.windowEnd=new Date(0),s=>s.job.status='CANCELLED',
+  s=>s.job.transportType='SCRAP',s=>s.blocked=true,
+ ]){
+  const {notifyNewQuote,state}=fixture()
+  change(state)
+  await notifyNewQuote('new')
+  assert.equal(state.sent.length,0,String(change))
+  assert.deepEqual(state.errors,[])
+ }
+})
+test('provider failures stay private and never trigger a second paid attempt',async()=>{
+ for(const status of [503,0]){
+  const {notifyNewQuote,state}=fixture()
+  state.status=status
+  await notifyNewQuote('same')
+  await notifyNewQuote('same')
+  assert.equal(state.sent.length,1)
+  assert.equal(state.errors.length,1)
+  assert.doesNotMatch(state.errors.join(' '),/fixture-only|secret-provider-error|7701123456/)
+ }
+})
+test('shared per-mobile burst protection spans accounts and different number formats',async()=>{
+ const {notifyNewQuote,state}=fixture()
+ for(let n=0;n<21;n++){
+  state.customer.id='customer'+n
+  state.customer.phone=n%2?'07701 123456':'+447701123456'
+  await notifyNewQuote('new'+n)
+ }
+ assert.equal(state.sent.length,20)
+ state.customer.phone='07701 654321'
+ await notifyNewQuote('another')
+ assert.equal(state.sent.length,21)
+})
