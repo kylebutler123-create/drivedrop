@@ -16,7 +16,7 @@ function clientIp(request: Request): string {
   return 'unknown';
 }
 
-async function consume(scope: 'ip' | 'account' | 'quote-text' | 'quote-mobile', identity: string, limit: number) {
+async function consume(scope: 'ip' | 'account' | 'sms-ip' | 'quote-text' | 'quote-mobile', identity: string, limit: number) {
   // Store pseudonymous, domain-separated keys, never email addresses or IPs.
   const keyHash = createHash('sha256').update(`moveamotor:mobile-login:${scope}:${identity}`).digest('hex');
   const rows = await prisma.$queryRaw<Counter[]>`
@@ -55,6 +55,11 @@ async function consume(scope: 'ip' | 'account' | 'quote-text' | 'quote-mobile', 
 
 export function checkMobileIpLimit(request: Request) {
   return consume('ip', clientIp(request), 30);
+}
+
+// Limit SMS pumping even if callers rotate addresses and numbers.
+export function checkSmsIpLimit(request: Request) {
+  return consume('sms-ip',clientIp(request),6)
 }
 
 export function checkMobileAccountLimit(email: string) {

@@ -112,7 +112,7 @@ function businessCard(){
  )
 }
 function overview(){
- return hero()+app.banner('business')+app.offersFor(true)+`<div class="pairs profilePair">${editor.personal()}${businessCard()}</div>`+gallery()
+ return hero()+app.contactChecks()+app.banner('business')+app.offersFor(true)+`<div class="pairs profilePair">${editor.personal()}${businessCard()}</div>`+gallery()
 }
 const pageTitle=(sub='',act='',title=titles[page])=>`<div class="spread pagetitle"><div><h1>${title}</h1>${sub?`<p>${sub}</p>`:''}</div>${act}</div>`
 const field=(key,label,value='',props='',cl='')=>`<label class="field ${cl}">${label}<input name="${key}" value="${e(value)}" ${props} autocomplete="off"></label>`,

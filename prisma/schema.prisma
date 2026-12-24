@@ -127,6 +127,8 @@ enum FinanceEventType {
 }
 
 model User {
+  verifiedMobile String? @unique
+  pendingEmail   String?
   emailVerifiedAt DateTime?
   emailVerificationSource String?
   marketProfile Json?
@@ -787,6 +789,16 @@ model BookingMessageReport {
   @@id([reporterId, messageId])
   @@index([reviewedAt, createdAt])
   @@index([messageId])
+}
+
+// One row per reserved single-part SMS. No message content, phone or code.
+model SmsDispatch {
+  id String @id @default(cuid())
+  purpose String
+  state String
+  recipientKey String?
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  @@index([createdAt])
 }
 
 model MarketCode {

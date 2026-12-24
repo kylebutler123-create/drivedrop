@@ -7,8 +7,8 @@ const swc=require('next/dist/build/swc')
 
 function fixture(){
  const sent=[],errors=[],claims=new Map()
- const env={VERCEL_ENV:'production',QUOTE_SMS_ENABLED:'true',PURESMS_API_KEY:'fixture-only'}
- const customer={id:'test',role:'CUSTOMER',accountStatus:'ACTIVE',phone:'07701 123456',marketProfile:null}
+ const env={VERCEL_ENV:'production',MOVEAMOTOR_SMS_ENABLED:'true',PURESMS_API_KEY:'fixture-only'}
+ const customer={id:'test',role:'CUSTOMER',accountStatus:'ACTIVE',phone:'07701 123456',verifiedMobile:'+447701123456',marketProfile:null}
  const job={status:'QUOTED',customer,collectionDate:new Date(),transportType:'OPEN'}
  const quote={status:'PENDING',job,createdAt:new Date(),transporterId:'carrier',transporter:{accountStatus:'ACTIVE'}}
  const state={quote,job,customer,env,errors,sent,blocked:false,status:200}
@@ -34,8 +34,13 @@ function fixture(){
   new Function('exports','require','fetch','process','console',code)(exports,id=>mocks[id]||require(id),fetch,{env},{error:log,warn:log})
   return exports
  }
+ const events=[]
+ const mobile=load('uk-mobile',{})
+ prisma.$transaction=fn=>fn(prisma)
+ prisma.smsDispatch={findMany:async()=>events,updateMany:async()=>{},create:async({data})=>{events.push(data);return {id:'event'}},update:async()=>{}}
+ const dispatch=load('sms',{'./prisma':{prisma},'./uk-mobile':mobile,'./email':{}})
  const limits=load('mobile-rate-limit',{'@/lib/prisma':{prisma}})
- const sms=load('quote-texts',{'./prisma':{prisma},'./mobile-rate-limit':limits,
+ const sms=load('quote-texts',{'./sms':dispatch,'./uk-mobile':mobile,'./prisma':{prisma},'./mobile-rate-limit':limits,
   './job-expiry':{collectionDateCutoff:()=>new Date(Date.now()-86400000)},'./seo':{SITE_URL:'https://moveamotor.co.uk'}})
  return {...sms,state}
 }
@@ -66,7 +71,7 @@ test('one private, single-part text even with concurrent callbacks',async()=>{
  assert.deepEqual(state.errors,[])
 })
 test('no texts outside production, when disabled, or without an API key',async()=>{
- for(const flags of [{VERCEL_ENV:'preview'},{VERCEL_ENV:'development'},{QUOTE_SMS_ENABLED:'false'},{PURESMS_API_KEY:' '}]){
+ for(const flags of [{VERCEL_ENV:'preview'},{VERCEL_ENV:'development'},{MOVEAMOTOR_SMS_ENABLED:'false'},{PURESMS_API_KEY:' '}]){
   const {notifyNewQuote,state,quoteTextPreference}=fixture()
   Object.assign(state.env,flags)
   assert.equal(quoteTextPreference(state.customer),undefined)
@@ -77,7 +82,7 @@ test('no texts outside production, when disabled, or without an API key',async()
 test('respects current customer, quote, listing and block status',async()=>{
  for(const change of [
   s=>s.customer.marketProfile={quoteTexts:false},s=>s.customer.accountStatus='SUSPENDED',
-  s=>s.customer.phone='02079460000',s=>s.quote.status='WITHDRAWN',
+  s=>s.customer.verifiedMobile=null,s=>s.customer.verifiedMobile='+447701123450',s=>s.customer.phone='02079460000',s=>s.quote.status='WITHDRAWN',
   s=>s.quote.expiresAt=new Date(0),s=>s.quote.createdAt=new Date(0),
   s=>s.quote.transporter.accountStatus='SUSPENDED',s=>s.quote.transporter.workRestricted=true,
   s=>s.job.marketHidden=true,s=>s.job.windowEnd=new Date(0),s=>s.job.status='CANCELLED',
@@ -110,6 +115,7 @@ test('shared per-mobile burst protection spans accounts and different number for
  }
  assert.equal(state.sent.length,20)
  state.customer.phone='07701 654321'
+ state.customer.verifiedMobile='+447701654321'
  await notifyNewQuote('another')
- assert.equal(state.sent.length,21)
+ assert.equal(state.sent.length,20,'daily quote allowance is shared across numbers')
 })

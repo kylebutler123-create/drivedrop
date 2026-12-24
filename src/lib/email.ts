@@ -35,6 +35,7 @@ export function resendMessage(input:SendEmailInput){
 
 export async function sendTransactionalEmail(input:SendEmailInput){
   const key=process.env.RESEND_API_KEY;
+  if(input.to.toLowerCase().endsWith("@pending.invalid"))return {sent:false,reason:"disabled"} as const;
   if(!key||!transactionalNotificationsEnabled())return {sent:false,reason:'disabled'} as const;
   const response=await fetch('https://api.resend.com/emails',{method:'POST',headers:{Authorization:`Bearer ${key}`,'Content-Type':'application/json'},body:JSON.stringify(resendMessage(input))});
   if(!response.ok)throw new Error(`TRANSACTIONAL_EMAIL_${response.status}`);
@@ -46,6 +47,7 @@ export async function sendTransactionalEmailSafely(input:SendEmailInput){try{ret
 export async function sendTransactionalEmailBatch(inputs:SendEmailInput[],idempotencyKey?:string){
   const key=process.env.RESEND_API_KEY;
   if(!key||!transactionalNotificationsEnabled())return {sent:false,count:0,reason:'disabled'} as const;
+  inputs=inputs.filter(input=>!input.to.toLowerCase().endsWith("@pending.invalid"));
   if(inputs.length===0)return {sent:true,count:0} as const;
   let count=0;
   for(let index=0;index<inputs.length;index+=RESEND_BATCH_SIZE){

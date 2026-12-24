@@ -6,7 +6,8 @@ const fs=require('node:fs'),path=require('node:path'),assert=require('node:asser
 const {randomUUID}=require('node:crypto')
 const {PrismaClient}=require('@prisma/client')
 const bcrypt=require('bcryptjs')
-const tmp=fs.mkdtempSync('/tmp/mam-tests-'),dir=tmp+'/pg',root=tmp+'/node_modules'
+const checkSms=process.argv.includes('--sms')
+const tmp=fs.mkdtempSync('/tmp/mam-tests-'),dir=tmp+'/pg',root=process.env.MAM_TEST_MODULES||tmp+'/node_modules'
 const env={HOME:tmp,PATH:process.env.PATH,LANG:'C',NODE_ENV:'production',NEXT_TELEMETRY_DISABLED:'1'}
 const base='http://localhost:3517',db='postgresql://postgres@127.0.0.1:5517/postgres'
 const run=(bin,args,opts={})=>execFileSync(bin,args,{stdio:'inherit',env,...opts})
@@ -32,7 +33,7 @@ async function database(){
  fs.mkdirSync(dir)
  if(process.getuid()===0){fs.chownSync(dir,65534,65534);opts.uid=65534;opts.gid=65534}
  run(init,['-D',dir+'/data','-A','trust','-U','postgres','--no-locale','-E','UTF8'],opts)
- pg=spawn(postgres,['-D',dir+'/data','-k',dir,'-p','5517','-h','127.0.0.1','-F'],opts)
+ pg=spawn(postgres,['-D',dir+'/data','-k','','-p','5517','-h','127.0.0.1','-F'],opts)
  prisma=new PrismaClient({datasources:{db:{url:db}}})
  await ready(()=>prisma.$queryRawUnsafe('SELECT 1'))
  run('node_modules/.bin/prisma',['db','push','--skip-generate'],{env:{...env,POSTGRES_PRISMA_URL:db}})
@@ -48,16 +49,22 @@ async function database(){
   await prisma.user.create({data:{email:company.split(' ')[0]+'@example.test',role:'TRANSPORTER',name:'Test courier',marketProfile:{business:company},passwordHash:pw,createdAt:new Date(created)}})
  }
  fs.writeFileSync(tmp+'/mail.cjs',`const fs=require('node:fs'),raw=global.fetch;global.fetch=async function(url,opts){
+   if(String(url.url||url)==='https://connect-api.divergent.cloud/sms/send'){
+    const body=await new Request(url,opts).json()
+    fs.appendFileSync(__dirname+'/texts',JSON.stringify(body)+'\\n')
+    return Response.json({id:'offline-only'})
+   }
    if(String(url.url||url).startsWith('https://api.resend.com/')){
     console.log('QA email delivery to local outbox')
     const body=await new Request(url,opts).json()
+    fs.appendFileSync(__dirname+'/emails',JSON.stringify(body)+'\\n')
     if(body.subject?.includes('verification code'))fs.writeFileSync(__dirname+'/mail',body.html)
     return Response.json({id:'local'})
    }
    if(String(url.url||url).startsWith('https://'))throw Error('External network disabled for tests')
    return raw(url,opts)
  }`)
- server=spawn(process.execPath,['--require',tmp+'/mail.cjs','node_modules/next/dist/bin/next','start','-H','localhost','-p','3517'],{env:{...env,POSTGRES_PRISMA_URL:db,VERCEL_ENV:'preview',TRANSACTIONAL_EMAILS_ENABLED:'true',RESEND_API_KEY:'fixture-only'},stdio:'inherit'})
+ server=spawn(process.execPath,['--require',tmp+'/mail.cjs','node_modules/next/dist/bin/next','start','-H','localhost','-p','3517'],{env:{...env,POSTGRES_PRISMA_URL:db,...(checkSms?{VERCEL_ENV:'production',MOVEAMOTOR_SMS_ENABLED:'true',PURESMS_API_KEY:'offline-only',NEXT_PUBLIC_APP_URL:'https://example.test',TRANSACTIONAL_EMAILS_SENDER_VERIFIED:'true'}:{VERCEL_ENV:'preview'}),TRANSACTIONAL_EMAILS_ENABLED:'true',RESEND_API_KEY:'fixture-only'},stdio:'inherit'})
  await ready(async()=> (await fetch(base+'/api/market')).ok)
  console.log('QA clean database ready')
 }
@@ -1347,8 +1354,12 @@ async function ui(roles){
  assert.equal(errors.length,0)
 }
 async function main(){
- run('npm',['install','--prefix',tmp,'--no-audit','--no-fund','--ignore-scripts','--fetch-retries=1','@embedded-postgres/linux-x64@17.10.0-beta.17','playwright-core@1.55.0','@sparticuz/chromium@140.0.0'])
+ if(!process.env.MAM_TEST_MODULES)run('npm',['install','--prefix',tmp,'--no-audit','--no-fund','--ignore-scripts','--fetch-retries=1','@embedded-postgres/linux-x64@17.10.0-beta.17','playwright-core@1.55.0','@sparticuz/chromium@140.0.0'])
  await database()
+ if(checkSms){
+  await prisma.$executeRawUnsafe('CREATE TABLE "EmailChangeToken" ("userId" TEXT)')
+  return require('./check-sms.cjs')({base,tmp,prisma,auth,testPassword,head,ready,root})
+ }
  const formLogout=await fetch(base+'/api/auth/logout',{method:'POST',redirect:'manual',headers:{origin:base}})
  assert.equal(formLogout.status,303)
  const roles=await testMarketplace()

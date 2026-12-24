@@ -31,7 +31,7 @@ export async function confirmEmailChangeToken(token:string){
     if(existing&&existing.id!==row.userId)return {ok:false as const,reason:'taken'};
     const user=await tx.user.findUnique({where:{id:row.userId},select:{email:true}});
     if(!user)return {ok:false as const,reason:'invalid'};
-    await tx.user.update({where:{id:row.userId},data:{email:row.newEmail}});
+    await tx.user.update({where:{id:row.userId},data:{email:row.newEmail,emailVerifiedAt:new Date(),pendingEmail:null,emailVerificationSource:'email-code'}});
     await tx.$executeRaw`update "EmailChangeToken" set "usedAt"=now() where "id"=${row.id}`;
     await tx.$executeRaw`delete from "EmailChangeToken" where "userId"=${row.userId} and "id"<>${row.id}`;
     return {ok:true as const,oldEmail:user.email,newEmail:row.newEmail,userId:row.userId};

@@ -19,7 +19,7 @@ export function digestWindow(now=new Date()){
  return {start:new Date(end.getTime()-DAY),end};
 }
 
-const eligibleWhere={role:'TRANSPORTER',accountStatus:'ACTIVE',workRestricted:false,dailyJobEmails:true,insuranceDeclaredAt:{not:null},insuranceDeclarationVersion:declarationVersion,OR:[{transporterVerification:null},{transporterVerification:{is:{status:{not:'SUSPENDED'}}}}]} satisfies Prisma.UserWhereInput;
+const eligibleWhere={role:'TRANSPORTER',accountStatus:'ACTIVE',workRestricted:false,dailyJobEmails:true,emailVerifiedAt:{not:null},insuranceDeclaredAt:{not:null},insuranceDeclarationVersion:declarationVersion,OR:[{transporterVerification:null},{transporterVerification:{is:{status:{not:'SUSPENDED'}}}}]} satisfies Prisma.UserWhereInput;
 const recipientSelect={id:true,email:true,name:true} satisfies Prisma.UserSelect;
 
 export async function sendDailyJobDigest(now=new Date(),budgetMs=240_000){

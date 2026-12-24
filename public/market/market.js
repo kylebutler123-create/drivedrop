@@ -535,16 +535,17 @@ function registration(){
  const sw='<div class="switch62" role="group" aria-label="Account type">'+['Customer','Transporter'].map((label,i)=>'<button type="button" aria-pressed="'+(isD===!!i)+'" data-a="a62:'+(i+(login?2:0))+'">'+label+'</button>').join('')+'</div>';
  const nameLabel=isD?'Name / business name':'Full name';
  const content='<div class="authTitle62">'+btn('z:start','← Back to MoveAMotor','back62')+'<div class="kicker62">'+(login?'Secure account access':'Create account')+'</div><h1>'+title+'</h1><p>'+intro+'</p></div>'+sw;
- const hints='<div class="hint62">'+ic('mail')+'<span>All fields are required. Verify your email next.</span></div>';
+ const hints='<div class="hint62">'+ic(quoteTextsAvailable?'shieldTick':'mail')+'<span>All fields are required. '+(quoteTextsAvailable?'Verify your mobile next. Confirm your backup email later.':'Verify your email next.')+'</span></div>';
  return '<div class="layout62 '+(login?'signin62':'signup62')+'"><section class="panel62">'+content+
  '<form id="'+(login?'loginForm62':'registerForm')+'" class="form62" autocomplete="off" novalidate>'+
  (login?'':hints+
  '<div class="f62"><label for="name62">'+nameLabel+'</label><input id="name62" type="text" name="display" autocomplete="off" placeholder="'+(isD?'Your name or business name':'Your full name')+'" required maxlength="56" value="'+esc(signup.name)+'" aria-describedby="warnName62"><small id="warnName62"></small></div>')+
- '<div class="f62"><label for="mail62">Email address</label><input id="mail62" type="email" name="email" autocomplete="email" autocapitalize="none" spellcheck="false" required maxlength="125" placeholder="you@example.com" value="'+esc(signup.email)+'" aria-describedby="warnMail62"><small id="warnMail62"></small></div>'+
- (login?'':'<div class="f62"><label for="tel62">Contact number</label><input name="phone" type="tel" inputmode="tel" id="tel62" autocomplete="tel" placeholder="Your contact number" maxlength="30" required value="'+esc(signup.phone||'')+'" aria-describedby="warnPhone62"><small id="warnPhone62"></small></div>')+
- (!login&&!isD&&quoteTextsAvailable?'<p class="legal62 quoteTextHint">We’ll text UK mobiles when new transport quotes arrive. Turn this off in Account.</p>':'')+
+ '<div class="f62"><label for="mail62">'+(login?'Email or verified mobile':'Email address')+'</label><input id="mail62" type="'+(login?'text':'email')+'" name="email" autocomplete="'+(login?'username':'email')+'"  autocapitalize="none" spellcheck="false" required maxlength="125" placeholder="'+(login?'Email or UK mobile':'you@example.com')+'" value="'+esc(signup.email)+'" aria-describedby="warnMail62"><small id="warnMail62"></small></div>'+
+ (login?'':'<div class="f62"><label for="tel62">'+(quoteTextsAvailable?'UK mobile number':'Contact number')+'</label><input name="phone" type="tel" inputmode="tel" id="tel62" autocomplete="tel" placeholder="Your contact number" maxlength="30" required value="'+esc(signup.phone||'')+'" aria-describedby="warnPhone62"><small id="warnPhone62"></small></div>')+
+ (!login&&!isD&&quoteTextsAvailable?'<p class="legal62 quoteTextHint">We’ll text verified UK mobiles when new transport quotes arrive. Turn this off in Account.</p>':'')+
  '<div class="f62"><div class="pr62"><label for="pwd62">Password</label>'+(login?btn('forgot62','Forgot password?','link62'):'')+'</div><div class="pw62"><input id="pwd62" name="password" type="password" required '+(login?'':'minlength="8" ')+'autocomplete="'+(login?'current-password':'new-password')+'" placeholder="'+(login?'Your password':'Minimum 8 characters')+'" aria-describedby="warnPass62"><button type="button" data-a="toggle62" aria-label="Show password">Show</button></div><small id="warnPass62"></small></div>'+
  (isD&&!login?'<div class="f62"><label class="decl62"><input name="agree" id="terms62" type="checkbox" required '+(signup.terms?'checked':'')+' aria-describedby="warnTerms62"><span>I confirm I hold and will maintain the licences and insurance needed for each job I accept, including cover for the customer’s vehicle while I drive or carry it.</span></label><small id="warnTerms62"></small></div>':'')+
+ (!login&&quoteTextsAvailable?'<label class="smsFallback"><input name="useEmail" type="checkbox" '+(signup.useEmail?'checked':'')+'> Use email verification instead</label>':'')+
  (login?'':'<p class="legal62">By creating an account, you agree to our '+text26('terms','Terms & Conditions')+'. Read our '+text26('privacy','Privacy Policy')+'.</p>')+
  '<button type="submit" class="submit62">'+(login?'Sign in securely':'Create '+r.toLowerCase()+' account')+'</button></form>'+
  '<div class="other62"><span>'+(login?'New to MoveAMotor?':'Already registered?')+'</span></div>'+
@@ -554,6 +555,7 @@ function registration(){
 function invalid62(input){
  const name=input.name,value=input.value.trim();
  if(name==='display'&&!value)return 'Enter your '+(signup.role==='driver'?'name or business name.':'full name.');
+ if(name==='email'&&mode==='login62'&&!value)return 'Enter your email or verified mobile.';
  if(name==='email'&&(!value||input.validity.typeMismatch))return 'Enter a valid email address.';
  if(name==='phone'){
   const digits=value.replace(/\D/g,'');
@@ -576,18 +578,21 @@ function action62(a,b){
  if(a==='toggle62'){const p=el('pwd62'),show=p.type==='password';p.type=show?'text':'password';b.textContent=show?'Hide':'Show';b.setAttribute('aria-label',b.textContent+' password');return}
  if(a==='sign62'||a==='join62')return showAccess(side62(),a==='sign62');
 
- if(a==='forgot62')return modal('Reset your password','<form id="recover62" class="stack" autocomplete="off"><label>Email address<input type="email" name="email" required placeholder="you@example.com" autocomplete="off" value="'+esc(el('mail62').value)+'"></label><small>Enter your registered email address.</small><button class="btn primary">Send reset link</button></form>');
+ if(a==='forgot62')return recoveryDialog()
+
 }
 document.addEventListener('input',ev=>{const i=ev.target;if(i.closest('.form62')&&i.matches('input[aria-invalid="true"]'))check62(i)});
 
 function checkEmail(){
+ const sms=signup.channel==='sms'
  return `<section class="authWrap verifyWrap">
  <div class="panel verifyPanel">
- <div class="authMark">${ic('mail')}<span>${ic('shieldTick')}</span></div>
+ <div class="authMark">${ic(sms?'shieldTick':'mail')}<span>${ic('shieldTick')}</span></div>
  <div class="kind">${joinSide()} sign-up</div>
- <h1>Verify your email</h1>
- <p>Enter the six-digit code sent to<br><b>${esc(signup.email)}</b></p>
- ${btn('fixEmail','Change email','text')}
+ <h1>Verify your ${sms?'mobile':'email'}</h1>
+ ${signup.fallback?'<p>Text verification is unavailable. We sent a code to your email so you can continue.</p>':''}
+ <p>Enter the six-digit code sent to<br><b>${esc(sms?signup.phone:signup.email)}</b></p>
+ ${btn('fixEmail',sms?'Change number or use email':'Change email','text')}
  <form id="codeForm">
  <label for="inputCode">Verification code</label>
  <div class="otpWrap">
@@ -595,7 +600,7 @@ function checkEmail(){
  <input id="inputCode" aria-label="Verification code" inputmode="numeric" type="text" autocomplete="one-time-code" maxlength="6" required pattern="[0-9]{6}" name="code">
  </div>
  <div class="otpStatus" id="codeWarn" aria-live="polite">${signup.sent>1?'A new code is ready. Use the latest one.':''}</div>
- <button class="btn primary full lg" id="checkCode">Verify email ${ic('arrow')}</button>
+ <button class="btn primary full lg" id="checkCode">Verify ${sms?'mobile':'email'} ${ic('arrow')}</button>
  </form>
  <div class="again">Didn’t receive it? ${btn('resend','Resend code','text')}</div>
  </div>
@@ -611,8 +616,8 @@ function paintCode(){
 
 function verified(){
  const t=signup.role==='driver';
- return `<div class="authWrap verifyWrap"><section class="panel verifyPanel"><div class="authMark isGood">${ic('checkPlain')}</div><div class="kind">${joinSide()} sign-up</div><h1>Email verified</h1>
- <p><b>${esc(signup.email)}</b></p><p>Your ${joinSide().toLowerCase()} account is ready. ${t?'You can now send quotes, make offers and message customers for free.':'You can now request quotes or sell a vehicle for scrap.'}</p>
+ return `<div class="authWrap verifyWrap"><section class="panel verifyPanel"><div class="authMark isGood">${ic('checkPlain')}</div><div class="kind">${joinSide()} sign-up</div><h1>${signup.channel==='sms'?'Mobile':'Email'} verified</h1>
+ <p><b>${esc(signup.channel==='sms'?signup.phone:signup.email)}</b></p>${signup.channel==='sms'?'<p>We’ve sent a backup code to your email. Confirm it in Account for another way to recover your password.</p>':''}<p>Your ${joinSide().toLowerCase()} account is ready. ${t?'You can now send quotes, make offers and message customers for free.':'You can now request quotes or sell a vehicle for scrap.'}</p>
  ${btn('finishJoin',t?'Browse jobs':'Get quote','btn primary lg mt full','arrow')}</section></div>`
 }
 
@@ -1388,10 +1393,64 @@ function mobilePhotoPicker(){
  draw()
 }
 
+let smsStats=null, resetProof=null, mobileProof=null
+function smsPanel(){
+ const s=smsStats
+ if(!s)return '<section class="block26 smsPanel"><h2>SMS usage</h2><p>Usage is unavailable. Refresh to try again.</p></section>'
+ const money=n=>'£'+Number(n).toFixed(2)
+ const month=new Date(s.month+'-01T00:00Z').toLocaleString('en-GB',{month:'long',year:'numeric',timeZone:'UTC'})
+ return `<section class="block26 smsPanel" aria-label="SMS usage">
+  <div class="smsTop"><h2>SMS usage</h2><span class="${s.enabled?'smsOnline':''}">${s.enabled?'Sending enabled':'Sending off'}</span></div>
+  <div class="smsTop"><p>${esc(month)} · Estimated spend incl. VAT</p><strong>${money(s.estimated)} <small>of ${money(s.maxCost)}</small></strong></div>
+  <progress aria-label="Monthly SMS parts used" value="${s.used}" max="${s.cap}"></progress>
+  <div class="smsTop"><b>${s.cap-s.used} of ${s.cap} left this month</b><small>${s.today} of ${s.daily} used today</small></div>
+  <div class="smsRows">${s.rows.map(r=>`<section><h3>${esc(r.label)}</h3>
+   <strong>${r.used} <small>/ ${r.month} this month</small></strong>
+   <progress aria-label="${esc(r.label)}" value="${r.used}" max="${r.month}"></progress>
+   <small>${r.today} / ${r.day} today · ${r.month-r.used} left this month</small></section>`).join('')}</div>
+  <p>${s.accepted} accepted · ${s.uncertain} unconfirmed · ${s.rejected} rejected. Attempts count towards limits. Estimated spend includes unconfirmed texts at 3.36p each. Limits reset at midnight UTC.</p>
+  ${s.used>=s.cap*.8?'<b class="smsWarn">80% of the monthly allowance reached. Check the remaining limits above.</b>':''}
+ </section>`
+}
+function contactChecks(){
+ if(!me||me.role==='ADMIN')return ''
+ const backup=me.backupPending?`<section><div><strong>Email not verified</strong><small>${esc(me.email)} · Confirm to use this for recovery.</small></div><div>${btn('backupPin','Enter code','btn primary')}${btn('correctMail','Correct email','btn light')}</div></section>`:''
+ const mobile=quoteTextsAvailable||me.phoneVerified?`<section><div><strong>${me.phoneVerified?'Mobile verified':'Verify your mobile'}</strong>
+ <small>${me.phoneVerified?esc(me.phone)+' · Use this number to sign in or reset your password.':customer()?'Verify your UK mobile for quote alerts and account recovery.':'Add a UK mobile for sign-in and account recovery.'}</small></div>
+ ${quoteTextsAvailable?btn('mobileSetup',me.phoneVerified?'Change mobile':'Verify mobile','btn light'):''}</section>`:''
+ return mobile||backup?'<div class="contactChecks">'+backup+mobile+'</div>':''
+}
+function recoveryDialog(emailOnly=false){
+ const value=el('mail62')?.value?.trim()||''
+ const phone=quoteTextsAvailable&&!emailOnly
+ const input=fieldInput('email',phone?'Verified mobile or email':'Verified email address',emailOnly&&!value.includes('@')?'':value,phone?'text':'email','required maxlength="125" autocomplete="username" autocapitalize="none"')
+ modal('Reset your password',liveForm('recover62',input+'<small>'+(phone?'Enter your verified UK mobile for a code, or your verified email for a reset link.':'We’ll send a reset link to your verified email.')+'</small>',phone?'Continue':'Send reset link')+
+ '<p class="smsHelp">Lost access to both? <a href="/contact" target="_blank" rel="noopener">Contact support</a> for help confirming ownership.</p>')
+}
+function backupDialog(){
+ modal('Confirm backup email',liveForm('backupPin','<p>Enter the code sent to '+esc(me.email)+'. It expires in 10 minutes.</p>'+pinInput(),'Confirm email')+
+ '<div class="smsActions">'+btn('backupAgain','Resend code','btn light')+btn('correctMail','Correct email','btn light')+'</div>')
+}
+function securityAction(a){
+ switch(a){
+  case 'mobileSetup':
+   modal(me.phoneVerified?'Change mobile':'Verify your mobile',liveForm('mobileSetup',fieldInput('phone','UK mobile number',me.phone||'','tel','required maxlength="30" autocomplete="tel"')+passInput()+'<small>We’ll send a single-use code. Your existing sign-in details stay active until you confirm.</small>','Send text code'))
+   return true
+  case 'correctMail':
+   modal('Correct backup email',liveForm('changeEmail',fieldInput('email','Email address',me.email,'email')+passInput(),'Send verification code'))
+   return true
+  case 'backupPin':backupDialog();return true
+  case 'backupAgain':act(async()=>{await send('sendBackup');backupDialog();toast('New code sent. Check your email.')});return true
+  case 'emailReset':recoveryDialog(true);return true
+  case 'mobileReset':recoveryDialog();return true
+ }
+ return false
+}
+
 function quoteTextSwitch(wide=false){
  const pref=me?.quoteTexts
  if(!pref)return ''
- const description=!pref.mobile?'Add a UK mobile in Personal details to receive texts.':
+ const description=!pref.mobile?'Verify a UK mobile to receive texts.':
   pref.enabled?'One text for each new transport quote.':'New quotes will still appear in Messages.'
  return `<button type="button" class="quoteTextSwitch ${wide?'card pad':'arow'}" data-a="toggleQuoteTexts"
    role="switch" aria-label="Quote text alerts" aria-checked="${pref.enabled}">
@@ -1412,7 +1471,7 @@ async function toggleQuoteTexts(button){
    render(true)
    el('main').querySelector('[data-a="toggleQuoteTexts"]')?.focus({preventScroll:true})
   }
-  toast(!enabled?'Quote texts turned off.':me?.quoteTexts?.mobile?'Quote texts turned on.':'Add a UK mobile in Personal details to receive texts.')
+  toast(!enabled?'Quote texts turned off.':me?.quoteTexts?.mobile?'Quote texts turned on.':'Verify a UK mobile to receive texts.')
  }finally{button.disabled=false}
 }
 function account(){
@@ -1421,11 +1480,11 @@ const c=customer();
 const group=(t,rows,extra='')=>`<section class="agroup"><h2>${t}</h2><div>${rows.map(([key,i,l,s])=>btn('profilepane:'+key,`<span class="aicon">${ic(i)}</span><span class="grow"><strong>${l}</strong><small>${s}</small></span>${ic('right')}`,'arow '+(key==='delete'?'danger':''))).join('')}${extra}</div></section>`;
 const personal=[['personal','user','Personal details','Name, email and phone']];
 if(!c)personal.push(['business','business','Business & photos','Your transporter profile'],['insurance','shield','Insurance declaration','Your declaration and responsibilities']);
-const security=[['security','lock','Login & security','Email and password']];
+const security=[['security','lock','Login & security','Sign-in details and password']];
 if(!c)security.unshift(['alerts','bell','Job email alerts','Your email preferences']);
 const support=[['help','help','Help & support','Quotes, scrap offers and safety'],['tickets','ticket','My support enquiries','View replies from support'],['terms','doc','Terms & Conditions','Marketplace rules'],['privacy','shield','Privacy Policy','How we use your information'],['signout','exit','Sign out','End this session on this device'],['delete','bin','Delete account','Review permanent account deletion']];
 return `<div class="${c?'mobile':'transacc'}"><div class="accountIntro"><h1>Your account</h1><p>${c?'Everything in one place.':'Send quotes, make offers and chat for free.'}</p></div><div class="idaccount">${accountPicture()}<div class="grow"><strong>${displayName()}</strong><span>${roleName()} account</span><small>${z.restricted[user]?'Restricted':'Active'}</small></div>${icon('profilepane:personal','pencil','Edit personal details','orangeDisc')}</div>
-${c?'':banner('business')+offersFor(true)}<div class="accountgroups">${group(c?'Your details':'Profile & business',personal)}${group('Preferences',security,quoteTextSwitch())}${group('Support & account',support)}</div></div>${c?desktopCustomer():trAccount()}`
+${c?'':banner('business')+offersFor(true)}<div class="accountgroups">${contactChecks()}${group(c?'Your details':'Profile & business',personal)}${group('Preferences',security,quoteTextSwitch())}${group('Support & account',support)}</div></div>${c?desktopCustomer():trAccount()}`
 }
 function desktopCustomer(){
 const status=`<span class="customerAccountStatus isActive">${z.restricted[user]?'Restricted':'Active'}</span>`;
@@ -1938,6 +1997,7 @@ if(el('mobileHeaderMenu')){
 }
 if(a.startsWith('enquire:')&&web26()&&z.page==='advertise')return advertising?.enquire(a.split(':')[1])
 if(a.startsWith('editPlacement:')&&admin26())return advertising?.edit(a.split(':')[1])
+if(securityAction(a))return
 if(a==='toggleQuoteTexts')return act(()=>toggleQuoteTexts(b))
 if(a.startsWith('cd:'))return cd?.click(a.slice(3));
 if(cd?.enabled())cd.beforeAction(a)
@@ -2157,7 +2217,7 @@ const q3Icon=shape23(p23('M6.66 2H15.16Q16.23 2 17.02 2.81L21.46 7.28Q22.05 7.87
 
 const policy26={
 terms:['Terms & Conditions','These terms cover the UK MoveAMotor marketplace for vehicle transport and scrap sales.',[
-['Using MoveAMotor','MoveAMotor helps customers find independent transporters and buyers for vehicles. We provide listings, quotes, offers and messaging. We do not carry, buy, take custody of or insure your vehicle. Any transport or sale agreement is between you and the other party.','You agree to these terms when you create an account. Use accurate details, verify your email and protect your login. Only act for a business or another person if you have permission. Contact support if you suspect someone else is using your account.'],
+['Using MoveAMotor','MoveAMotor helps customers find independent transporters and buyers for vehicles. We provide listings, quotes, offers and messaging. We do not carry, buy, take custody of or insure your vehicle. Any transport or sale agreement is between you and the other party.','You agree to these terms when you create an account. Use accurate details, verify your mobile or email and protect your login. Only act for a business or another person if you have permission. Contact support if you suspect someone else is using your account.'],
 ['Free access and direct payments','Customers and transporters use MoveAMotor for free. There are no subscription fees, listing fees, charges to quote or message, commissions or platform fines. We never deduct money from a price or offer.','Agree the full price, lawful payment method and timing with each other. The customer pays the transporter for transport. For a scrap sale the buyer pays the seller the agreed purchase price and collects the vehicle without a separate collection charge. Keep a written record and obtain a receipt from the party you pay.','MoveAMotor does not take, hold, release, refund or guarantee money for these arrangements. We provide no escrow, payment protection or payout service. Do not follow requests for a MoveAMotor deposit, release fee or payment code.'],
 ['Requests, quotes and replies','Use a collection date window. A request stays visible through its final date unless the customer removes it or we restrict it. An approximate map is a guide. Confirm the exact addresses and access before you travel.','A transporter can send or edit a quote or purchase offer. Until the customer replies, the transporter can delete it from Quotes. This withdraws it from the customer’s Messages and leaves the listing open. The customer sees it in Messages. A reply opens a conversation with that transporter and moves that quote from their Quotes tab to Messages. It does not automatically accept a price, reserve the vehicle or close other quotes. You may reply to more than one person.','Your words and actions can form a binding agreement. Confirm the parties, vehicle, price, dates, method, cancellation terms and handover in writing. Changes to a quote cannot unilaterally change an existing agreement.'],
 ['Customer responsibilities','Only request transport or sale if you have the right to do so. Give accurate vehicle, location and access details. Disclose faults, non-running condition, missing keys, unsafe loading conditions and other restrictions. Do not list stolen vehicles.','Check the other party’s identity, insurance, authority and suitability for the job. Share precise addresses privately when needed. Remove personal belongings and agree who may release or receive the vehicle.'],
@@ -2172,11 +2232,12 @@ terms:['Terms & Conditions','These terms cover the UK MoveAMotor marketplace for
 ]],
 privacy:['Privacy Policy','How MoveAMotor uses information when you request quotes, sell a vehicle for scrap or contact another member.',[
 ['Who handles your information','MoveAMotor operates the UK marketplace described here. For questions, privacy requests or complaints, contact support@moveamotor.co.uk. This notice covers the website and app. Independent transporters and buyers are responsible for how they separately handle information to fulfil your agreement.'],
-['Your account and listings','We use names, email addresses, login records, contact details, roles, photos and business profiles to run accounts and verify email addresses. We record when transporters confirm the licence and insurance declaration and which wording they accepted.','Vehicle descriptions, photos, collection areas, destinations, date windows, V5C availability, quotes and purchase offers help us match users and display requests. Do not upload a full logbook or an identity document to a listing.'],
+['Your account and listings','We use names, email addresses, login records, contact details, roles, photos and business profiles to run accounts and verify mobiles and email addresses. We record when transporters confirm the licence and insurance declaration and which wording they accepted.','Vehicle descriptions, photos, collection areas, destinations, date windows, V5C availability, quotes and purchase offers help us match users and display requests. Do not upload a full logbook or an identity document to a listing.'],
 ['Messages, location and visibility','Transporters can see live listings and route information. Customers can see the profile, business name, images, ratings and reviews of transporters. Individual quotes, replies, images and voice notes are shared with the relevant participants. When you reply to a quote or offer, that transporter can see your current photo in Messages. Support staff can see information you submit for help, including a reported message and associated details, when necessary.','If you choose Use my location, your device can provide a location for the nearby search. You can use a town or postcode instead and change device permissions. Route and map providers may receive location queries, map areas and technical data needed to display results. This service does not require continuous journey tracking.'],
 ['Prices and private payments','We display and store quoted prices and offers as part of your conversations. MoveAMotor does not collect card or bank credentials for checkout, settlement or payouts on this service. A direct payment is between you, the other party and any payment provider you choose. Never send passwords, card security codes or one-time login codes in a chat.'],
 ['Purposes and lawful bases','We use information needed to provide the account, matching, quote and messaging features you request under our contract with you. This includes service notices and alerts you choose. We use proportionate security logs, reports and support records for our legitimate interests in preventing misuse, answering complaints and protecting members, balanced against your rights.','We also process records to meet legal obligations. Where consent is the basis for an optional feature, you may withdraw it for future use. We do not use private messages or uploads for advertising under these terms.'],
-['Quote text alerts','When quote texts are available, we automatically send a service text to your UK mobile for each new transport quote. You can turn these off in Account. Your quotes remain in Messages. PureSMS receives your mobile number and a short notice with a link to sign in. We leave prices, vehicle details and routes out of the text.'],
+['Mobile and email verification','For UK mobile checks and password recovery, PureSMS receives the number and a short-lived code. We limit requests and keep SMS usage counts. Only confirmed contact details can be used to reset a password. You can verify or correct your backup email in Account.'],
+['Quote text alerts','When quote texts are available, we automatically send a service text to your verified UK mobile for each new transport quote. You can turn these off in Account. Your quotes remain in Messages. PureSMS receives your mobile number and a short notice with a link to sign in. We leave prices, vehicle details and routes out of the text.'],
 ['Providers and transfers','We use hosting, storage, authentication, email, SMS, mapping and security services to operate the marketplace. Access is limited to what is necessary. We may disclose information when required by law or necessary to protect legal rights. Where data is transferred outside the UK, applicable safeguards or an adequacy decision are required. Contact us for details of any safeguards.'],
 ['Retention and account deletion','We keep account data while needed to provide the account. A listing leaves search when it expires or is removed. Deleting a conversation removes it from your inbox, not necessarily the other participant’s copy. Reports, messages and security records may be retained as necessary to investigate abuse, resolve disputes, defend claims or comply with law.','Request deletion under Account or contact support if you cannot sign in. We remove or anonymise data we no longer need. Limited records from earlier bookings, verification checks or transactions may still be needed for legal, accounting and complaint obligations. Access is restricted.'],
 ['Website analytics','If you allow website analytics, we use a random browser identifier for up to 30 days to estimate unique browsers. We count page views by UK day and hour, device category, traffic source and views and clicks for sponsor and affiliate placements. We use this information to improve MoveAMotor and report aggregate advertising results.','Our analytics table keeps a digest of the random ID and a random page reference for 30 days. It does not store IP addresses, account IDs, contact details, full URLs, search terms or messages. A traffic source category lasts up to 30 minutes after activity in the tab. We count registrations from account records separately. Only summary figures are shown to administrators. You can withdraw permission in Cookie settings.'],
@@ -2368,6 +2429,7 @@ function dashboard26(){
  return summary26('Control Centre','Manage requests, accounts and marketplace safety.')+`<div class="stats26">${stats.map(([k,i,t,n,c,f])=>btn('z:filtered:'+k+':'+f,mark26(i,c)+`<span><strong>${n}</strong><small>${t}</small></span>`,'stat26')).join('')}</div>
  <div class="split26"><section class="block26">${head26('Needs attention')}${work.join('')||empty26('No open reports or support messages.')}</section>
  <section class="block26">${head26('Quick access')}${queue26('drivers','shield','Transporter accounts','Check declarations and quoting access','green')}${queue26('reviews','star26','Review moderation','Check feedback and profile reviews','orange')}</section></div>
+ ${smsPanel()}
  <section class="block26">${head26('Live requests','requests')}${jobList26(list.slice(0,5))}</section>`
 }
 const key26=s=>String(s).trim().toLowerCase();
@@ -2849,6 +2911,7 @@ const offersFor=trade=>advertising?.offers(trade)||''
 function hydrate(s){
  advertising?.hydrate(s)
  today=s.today
+ smsStats=s.smsUsage||null
  me=s.me
  quoteTextsAvailable=!!(s.quoteTextsAvailable||me?.quoteTexts)
  if(!me)return
@@ -3291,7 +3354,7 @@ async function issue(){
  const draft=pendingJoin
  const r=await send('register',pendingJoin)
  if(pendingJoin!==draft)return
- signup.challenge=r.challenge;signup.sent++
+ signup.channel=r.channel;signup.fallback=r.fallback;signup.challenge=r.challenge;signup.sent++
  jump('verify')
 }
 async function submitWithProgress(f,d){
@@ -3332,8 +3395,8 @@ async function submitLive(f,d){
     return enter(nextMode)
    }finally{if(button.isConnected)button.textContent=label}
   }
-  Object.assign(signup,{name:d.display.trim(),email:d.email.trim(),phone:d.phone.trim(),terms:!!d.agree})
-  pendingJoin={...d,role:signup.role==='driver'?'TRANSPORTER':'CUSTOMER',agree:!!d.agree}
+  Object.assign(signup,{name:d.display.trim(),email:d.email.trim(),phone:d.phone.trim(),useEmail:!!d.useEmail,terms:!!d.agree})
+  pendingJoin={...d,useEmail:!!d.useEmail,role:signup.role==='driver'?'TRANSPORTER':'CUSTOMER',agree:!!d.agree}
   return issue()
  }
  if(f.id==='codeForm'){
@@ -3349,8 +3412,33 @@ async function submitLive(f,d){
   signup.passed=true;await refresh();return jump('verified')
  }
  if(f.id==='recover62'){
-  await request('/api/auth/password-reset',{email:d.email})
-  return modal('Check your email','<p>If your email is registered, we’ll send you a link to reset your password.</p>')
+  const address=d.email.trim()
+  if(!address.includes('@')&&quoteTextsAvailable){
+   const {challenge}=await send('recoverMobile',{phone:address})
+   resetProof={phone:address,challenge}
+   return modal('Reset with a text code',liveForm('resetMobile','<p>If this number is verified, we’ll send a six-digit code. It expires in 10 minutes.</p>'+pinInput()+fieldInput('password','New password','','password','required minlength="8" maxlength="72" autocomplete="new-password"'),'Reset password')+
+    '<p class="smsHelp">No text? Wait one minute before trying again, or use your verified email.</p><div class="smsActions">'+btn('mobileReset','Try again','btn light')+btn('emailReset','Use email','btn light')+'</div>')
+  }
+  await request('/api/auth/password-reset',{email:address})
+  return modal('Check your email','<p>If your email is verified, we’ll send you a link to reset your password.</p>')
+ }
+ if(f.id==='resetMobile'){
+  await send('resetMobile',{...resetProof,code:d.code,password:d.password})
+  resetProof=null
+  return modal('Password updated','<p>Sign in with your new password.</p><a class="btn primary" href="/login">Sign in</a>')
+ }
+ if(f.id==='backupPin'){
+  await send('verifyBackup',{code:d.code})
+  closeModal();await refresh();render(true);return toast('Backup email verified.')
+ }
+ if(f.id==='mobileSetup'){
+  const {challenge}=await send('addMobile',d)
+  mobileProof={challenge}
+  return modal('Confirm your mobile',liveForm('mobilePin','<p>Enter the code sent to '+esc(d.phone)+'. It expires in 10 minutes.</p>'+pinInput(),'Verify mobile')+'<p class="smsHelp">Wait one minute before requesting another code.</p>'+btn('mobileSetup','Check number or resend','btn light'))
+ }
+ if(f.id==='mobilePin'){
+  await send('verifyMobile',{...mobileProof,code:d.code})
+  mobileProof=null;closeModal();await refresh();render(true);return toast('Mobile verified.')
  }
  if(f.id==='newPass'){
   await request('/api/auth/password-reset',{password:d.password,token:new URLSearchParams(location.search).get('token')},'PATCH')
@@ -3632,7 +3720,7 @@ document.addEventListener('visibilitychange',()=>{
 })
 // Desktop-only views share the signed-in marketplace's actions and data.
 const desktop=window.createTransporterDesktop?.({
- banner,offersFor,
+ banner,offersFor,contactChecks,
  el,esc,act,modal,toast,refresh,send,photoData,render,jump,
  policy:policy26,faq:faq26,jobs:()=>openJobs().filter(j=>!j.scrap),
  contactForm:()=>contact26(true),
@@ -3645,7 +3733,7 @@ function desktopListing(n,scrap=false){
 }
 // Customer desktop is a view of the same session and marketplace records.
 const cd=window.createCustomerDesktop?.({
- banner,offersFor,quoteTextSwitch,
+ banner,offersFor,contactChecks,quoteTextSwitch,
  el,esc,act,modal,toast,refresh,send,photoData,render,jump,remember,chooseFile,chatReturn,
  policy:policy26,faq:faq26,contactForm:()=>contact26(true),
  vehicleTypes,methods31,methodMarks31,vehicles31,runs31,why31,fits31,guide31,update31,methodNames31,methodText31,mark31,

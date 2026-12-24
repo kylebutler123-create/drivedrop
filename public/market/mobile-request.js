@@ -35,7 +35,7 @@ window.createMobileRequest = function ({
   // Tab-scoped only. No password or entered code goes into history or storage.
   function save(mode,signup){
     if(!key||signedIn())return
-    const auth=mode==='verify'?{email:signup.email,challenge:signup.challenge,sent:signup.sent}:null
+    const auth=mode==='verify'?{email:signup.email,channel:signup.channel,phone:signup.phone,fallback:signup.fallback,challenge:signup.challenge,sent:signup.sent}:null
     try {
       sessionStorage.setItem(storageKey,JSON.stringify({key,scrap,d,auth,until:Date.now()+1800000}))
     } catch {try{sessionStorage.removeItem(storageKey)}catch{}}
@@ -157,7 +157,7 @@ window.createMobileRequest = function ({
     if(signedIn())return listings+'<p class="grSaved">'+ic('ok')+'Signed in as '+esc(signedIn().name)+'</p>'+
       action('post',(scrap?'Get scrap offers':'Request quotes')+ic('arrow'),'grPrimary')
     return listings+'<div class="grInfo">'+ic('lock')+'<div><b>'+(scrap?'Ready to list your vehicle?':'Ready to request quotes?')+
-      '</b><p>Create an account and verify your email to publish your advert, or sign in.</p></div></div>'+
+      '</b><p>Create an account and enter your verification code to publish your advert, or sign in.</p></div></div>'+
       action('join','Create free account'+ic('arrow'),'grPrimary')+action('login62','Sign in','grPrimary grNavy')
   }
   function form(){
@@ -178,7 +178,7 @@ window.createMobileRequest = function ({
     const login=mode==='login62',verify=mode==='verify'
     const back=action('back',ic('right')+(verify?'Account details':'Back to review'),'grBack')
     const saved='<div class="grSaved">'+ic('ok')+'<div><b>'+name()+' · '+(scrap?'Scrap':'Transport')+'</b><small>'+
-      (login?'Your details are saved. Sign in to continue.':'Your advert will go live when you verify your email.')+'</small></div></div>'
+      (login?'Your details are saved. Sign in to continue.':'Your advert will go live after you enter your code.')+'</small></div></div>'
     // Keep the live field IDs, validation, resend, email change and password reset.
     const tpl=document.createElement('template')
     tpl.innerHTML=verify?checkEmail():registration()

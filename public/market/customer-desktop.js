@@ -135,6 +135,7 @@ function overview(){
  <div class="pairs profilePair">${editor.personal()}
  <section class="card tile">${head('shield','Login & security',btn('security','Manage','btn slim'))}
  ${rows([['Login email',verified()],['Email address',btn('email','Change email','link')],['Password',btn('password','Change password','link')],['Account status',app.state.restricted?tag('Restricted','','warm'):status('Active')]])}</section></div>
+ ${app.contactChecks()}
  ${app.quoteTextSwitch(true)}
  <section class="card pad stack">${head('grid','Your activity')}<div class="trio activity">
  ${[['requests','file','Live requests',live().length],['messages','chat','Unread messages',n],['tickets','help','Support enquiries',enquiries.length]].map(([a,i,t,n])=>btn(a,ic(i)+`<span class="grow"><b>${n}</b><small>${t}</small></span>`+ic('right'),'well row')).join('')}</div></section>`

@@ -1,3 +1,4 @@
+import {ukMobile} from './uk-mobile'
 import {savePlacement} from './market-advertising'
 import {createHash} from 'node:crypto'
 import {Prisma,type User} from '@prisma/client'
@@ -127,8 +128,9 @@ async function run(tx:Tx,account:User,d:any):Promise<{jobId?:string,newQuoteId?:
   await tx.user.update({where:{id:uid},data:{marketProfile:{...profile,portraitId}}})
   return {}
  }
+ if((a==='details'||a==='desktopProfile')&&u.verifiedMobile)ensure(ukMobile(typeof d.phone==='string'?d.phone:null)===u.verifiedMobile,'Use Change mobile in Account to verify your new number first.')
  if(a==='details'){
-  await tx.user.update({where:{id:uid},data:{name:text(56).parse(d.name),phone:contactNumber.parse(d.phone)}})
+  await tx.user.update({where:{id:uid,AND:{verifiedMobile:u.verifiedMobile}},data:{name:text(56).parse(d.name),phone:contactNumber.parse(d.phone)}})
   return {}
  }
  if(a==='alerts'||a==='declare'){
@@ -143,7 +145,7 @@ async function run(tx:Tx,account:User,d:any):Promise<{jobId?:string,newQuoteId?:
    companyNumber:optional(40),businessAddress:optional(280),yearsOperating:z.string().trim().regex(/^\d{0,3}$/),
    website:optional(200),town:optional(75),bio:optional(600)}).parse(d)
   const details=a==='desktopProfile'?{name:text(56).parse(d.name),phone:z.union([contactNumber,z.literal('')]).parse(d.phone)||null}:{}
-  await tx.user.update({where:{id:uid},data:{...details,marketProfile:{...p,...profile}}})
+  await tx.user.update({where:{id:uid,AND:{verifiedMobile:u.verifiedMobile}},data:{...details,marketProfile:{...p,...profile}}})
   return {}
  }
  if(a==='profile'||a==='removeProfilePhoto'){

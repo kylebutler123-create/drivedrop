@@ -1,3 +1,4 @@
+import {mobileVerification} from '@/lib/mobile-verification'
 import {after} from 'next/server'
 import {notifyNewQuote} from '@/lib/quote-texts'
 import {z} from 'zod'
@@ -43,9 +44,9 @@ export async function GET(request:Request){
    const id=params.get('contact')||''
    if(!/^[a-z0-9-]{8,70}$/i.test(id))return json({error:'Invalid account.'},400)
    const person=await prisma.user.findFirst({where:{id,role:{not:'ADMIN'},accountStatus:'ACTIVE'},
-    select:{name:true,email:true,phone:true,transporterVerification:{select:{phone:true}}}})
+    select:{name:true,email:true,emailVerifiedAt:true,phone:true,transporterVerification:{select:{phone:true}}}})
    if(!person)return json({error:'Account unavailable.'},404)
-   return json({name:person.name,email:person.email,phone:person.phone?.trim()||person.transporterVerification?.phone?.trim()||null})
+   return json({name:person.name,email:person.emailVerifiedAt?person.email:"Unverified",phone:person.phone?.trim()||person.transporterVerification?.phone?.trim()||null})
   }
   const file=params.get('file')
   if(file)return u?getFile(u,file,request.headers.get('range'),params.get('chatQuote')??params.get('voiceQuote')):json({error:'Sign in required.'},401)
@@ -77,6 +78,7 @@ export async function POST(request:Request){
    return json({ok:true})
   }
   const u=await currentUser()
+  if(['recoverMobile','resetMobile','addMobile','verifyMobile','sendBackup','verifyBackup'].includes(d.action))return json(await mobileVerification(request,d,u))
   if(['register','verify','changeEmail'].includes(d.action))return json(await verification(request,d,u,publishCustomerListing))
   if(d.action==='contact'){
    const limit=checkRateLimit(request,'contact-enquiry',5,900000)
@@ -101,6 +103,7 @@ export async function POST(request:Request){
  }catch(e:any){
   if(e instanceof Problem)return json({error:e.message},400)
   if(e instanceof z.ZodError)return json({error:'Please check '+(e.issues[0]?.path?.join(' ')||'the highlighted fields')+' and try again.'},400)
+  if(e?.code==='P2002'&&String(e.meta?.target).includes('verifiedMobile'))return json({error:'That mobile number is already registered.'},409)
   if(e?.code==='P2002')return json({error:'This address is already in use. Sign in or reset your password.'},409)
   console.error('Marketplace request could not be saved',e?.code||'invalid')
   return json({error:'We could not save this. Please refresh and try again.'},400)

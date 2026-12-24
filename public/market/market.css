@@ -2454,3 +2454,35 @@ span.netValue,small.netValue{color:#08745c;font-weight:600}
 #site .quoteTextSwitch:focus-visible{outline:3px solid #e4771a;outline-offset:2px}
 #site .quoteTextSwitch:disabled{opacity:.65;cursor:progress}
 #site .quoteTextHint{margin:0;line-height:1.4}
+
+/* Account contact checks and administrator SMS summary */
+#site .contactChecks{display:grid;gap:10px;margin:14px 0;min-width:0}
+#site .contactChecks section,.smsActions,.smsTop{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px}
+#site .contactChecks section{background:white;border:1px solid #dce4ed;border-radius:16px;padding:16px;color:#172941}
+#site .contactChecks section>div:first-child{min-width:0;flex:1 1 220px;overflow-wrap:anywhere}
+#site .contactChecks section>div+div,.smsActions{display:flex;flex-wrap:wrap;gap:8px}
+#site .contactChecks small,.smsHelp{display:block;color:#56677c;font-size:13px;line-height:1.45;margin:4px 0}
+#site .contactChecks button,.smsActions button{font-size:14px;min-height:42px;padding:10px 14px}
+#site .contactChecks strong{font-size:16px}
+#site .contactChecks .btn.primary{color:#fff;background:#16314e}
+.smsHelp,.smsActions{margin-top:14px}
+.smsHelp a{color:#154c85;text-decoration:underline}
+#site #registerForm .smsFallback{display:flex;align-items:center;gap:9px;color:#244261;font-size:14px;font-weight:600;margin:4px 0;cursor:pointer}
+#site #registerForm .smsFallback input{accent-color:#184c74;height:18px;width:18px;min-height:0;margin:0;flex:none}
+#site .smsPanel{display:grid;gap:13px;padding:clamp(15px,2vw,24px);margin:18px 0;color:#122b48}
+#site .smsPanel h2,#site .smsPanel h3,#site .smsPanel p{margin:0;line-height:1.4}
+#site .smsPanel h2{font-size:21px;font-weight:800}
+#site .smsPanel h3{font-size:14px}
+#site .smsPanel strong{font-size:21px;font-weight:800;letter-spacing:-.02em}
+#site .smsPanel p,#site .smsPanel small{color:#536680;font-size:13px;font-weight:500;letter-spacing:0}
+#site .smsPanel .smsTop>span{font-weight:700;background:#fff1d6;color:#824307;border-radius:40px;padding:6px 11px;font-size:12px}
+#site .smsPanel .smsTop>span.smsOnline{color:#136042;background:#daf5e8}
+#site .smsPanel b{font-size:14px}
+#site .smsRows{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+#site .smsRows section{display:grid;background:#f5f8fc;border:1px solid #e5ebf3;border-radius:13px;padding:14px;gap:8px}
+#site .smsPanel progress{appearance:none;border:0;width:100%;height:8px;display:block;background:#dce6f0;border-radius:8px;overflow:hidden;accent-color:#1967a1}
+#site .smsPanel progress::-webkit-progress-bar{background:#dce6f0}
+#site .smsPanel progress::-webkit-progress-value{background:#1967a1;border-radius:8px}
+#site .smsPanel progress::-moz-progress-bar{background:#1967a1}
+#site .smsPanel .smsWarn{color:#91420a}
+@media(max-width:840px){#site .smsRows{grid-template-columns:1fr}#site .smsTop{gap:6px}#site .contactChecks{margin:0 0 12px}}

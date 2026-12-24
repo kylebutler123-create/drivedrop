@@ -31,7 +31,7 @@ type Viewer = {role:string, email:string}|null
 export async function recordAudience(req:Request, actor:Viewer, data:unknown){
   if(process.env.VERCEL_ENV!=='production'||req.headers.get('origin')!=='https://moveamotor.co.uk'||
     (req.headers.get('sec-fetch-site')||'same-origin')!=='same-origin'||
-    (actor&&(actor.role==='ADMIN'||testUser.test(actor.email)))||
+    (actor&&(actor.role==='ADMIN'||(testUser.test(actor.email)&&!actor.email.endsWith('@pending.invalid'))))||
     /bot\b|spider|crawler|headless|lighthouse|preview|slurp|uptimerobot|pagespeed/i.test(req.headers.get('user-agent')||''))return
   const result=event.safeParse(data)
   if(!result.success)return
@@ -80,7 +80,7 @@ export async function audienceReport(days:number){
       from public."User"
       where "createdAt" >= (${from}::date::timestamp at time zone 'Europe/London')
         and "createdAt" < ((${today}::date+1)::timestamp at time zone 'Europe/London')
-        and "emailVerifiedAt" is not null and "accountStatus"='ACTIVE' and email !~* ${internal}`,
+        and "accountStatus"='ACTIVE' and (("emailVerifiedAt" is not null and email !~* ${internal}) or ("verifiedMobile" is not null and "pendingEmail" is not null))`,
     prisma.$queryRaw<{since:string}[]>`select to_char(started_at at time zone 'Europe/London','YYYY-MM-DD HH24:MI') as since from mam_metrics.reporting`
   ])
   const total=rows.find(x=>[x.period,x.page,x.device,x.source,x.slot].every(v=>v===null))!
