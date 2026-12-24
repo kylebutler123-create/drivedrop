@@ -7,7 +7,8 @@ const {randomUUID}=require('node:crypto')
 const {PrismaClient}=require('@prisma/client')
 const bcrypt=require('bcryptjs')
 const checkAnnouncements=process.argv.includes('--announcements')
-const checkSms=checkAnnouncements||process.argv.includes('--sms')
+const checkSummary=process.argv.includes('--summary')
+const checkSms=checkSummary||checkAnnouncements||process.argv.includes('--sms')
 const tmp=fs.mkdtempSync('/tmp/mam-tests-'),dir=tmp+'/pg',root=process.env.MAM_TEST_MODULES||tmp+'/node_modules'
 const env={HOME:tmp,PATH:process.env.PATH,LANG:'C',NODE_ENV:'production',NEXT_TELEMETRY_DISABLED:'1'}
 const base='http://localhost:3517',db='postgresql://postgres@127.0.0.1:5517/postgres'
@@ -67,7 +68,7 @@ async function database(){
    if(String(url.url||url).startsWith('https://'))throw Error('External network disabled for tests')
    return raw(url,opts)
  }`)
- server=spawn(process.execPath,['--require',tmp+'/mail.cjs','node_modules/next/dist/bin/next','start','-H','localhost','-p','3517'],{env:{...env,POSTGRES_PRISMA_URL:db,...(checkSms?{VERCEL_ENV:'production',MOVEAMOTOR_SMS_ENABLED:'true',PURESMS_API_KEY:'offline-only',NEXT_PUBLIC_APP_URL:'https://example.test',TRANSACTIONAL_EMAILS_SENDER_VERIFIED:'true'}:{VERCEL_ENV:'preview'}),TRANSACTIONAL_EMAILS_ENABLED:'true',RESEND_API_KEY:'fixture-only'},stdio:'inherit'})
+ server=spawn(process.execPath,['--require',tmp+'/mail.cjs','node_modules/next/dist/bin/next','start','-H','localhost','-p','3517'],{env:{...env,POSTGRES_PRISMA_URL:db,...(checkSms?{CRON_SECRET:'offline-only',VERCEL_ENV:'production',MOVEAMOTOR_SMS_ENABLED:'true',PURESMS_API_KEY:'offline-only',NEXT_PUBLIC_APP_URL:'https://example.test',TRANSACTIONAL_EMAILS_SENDER_VERIFIED:'true'}:{VERCEL_ENV:'preview'}),TRANSACTIONAL_EMAILS_ENABLED:'true',RESEND_API_KEY:'fixture-only'},stdio:'inherit'})
  await ready(async()=> (await fetch(base+'/api/market')).ok)
  console.log('QA clean database ready')
 }
@@ -1361,6 +1362,7 @@ async function main(){
  await database()
  if(checkSms){
   await prisma.$executeRawUnsafe('CREATE TABLE "EmailChangeToken" ("userId" TEXT)')
+  if(checkSummary)return require('./check-summary.cjs')({base,tmp,prisma,auth,head,root})
   if(checkAnnouncements)return require('./check-announcements.cjs')({base,tmp,prisma,auth,head,ready,root})
   return require('./check-sms.cjs')({base,tmp,prisma,auth,testPassword,head,ready,root})
  }

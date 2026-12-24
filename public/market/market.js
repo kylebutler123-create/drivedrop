@@ -1266,7 +1266,7 @@ function trAccount(){
  <div class="pairD belowD"><section><h2>${ic('lock')} Login & security</h2>
  ${pref('email','mail','Change email',esc(me.email))}${pref('password','keyTag','Change password','Update your sign-in password')}</section>
  <section><h2>${ic('bell')} Preferences & support</h2>
- ${pref('alerts','bell','Job email alerts',me.daily?'Daily summary':'Off')}${btn('supportD',ic('help')+'<span><strong>Help & support</strong><small>View enquiries and get help</small></span>'+ic('right'),'optionD')}</section></div>
+ ${pref('alerts','bell','Job email alerts',me.daily?'Job summaries':'Off')}${btn('supportD',ic('help')+'<span><strong>Help & support</strong><small>View enquiries and get help</small></span>'+ic('right'),'optionD')}</section></div>
  <div class="footD">${btn('profilepane:signout','Sign out','btn','exit')}<div>${btn('z:terms','Terms & Conditions','text')}${btn('z:privacy','Privacy Policy','text')}${btn('profilepane:delete','Delete account','text warnD')}</div></div>
  </div>`
 }
@@ -2263,7 +2263,7 @@ const faq26=[
 
 const z={area:'web',page:'start',q:'',filter:'All',phone:false,history:[],seen:false,restricted:{},hiddenReviews:new Set(),log:[],existing:new Set(),cases:[],tickets:[]};
 Object.assign(paths,{graph26:'M3 3v18h18M8 16v-4m5 4V6m5 10V9',group:'M15 21v-2a5 5 0 0 0-5-5H7a5 5 0 0 0-5 5v2M8.5 3a4 4 0 1 1 0 8 4 4 0 1 1 0-8M16 3a4 4 0 0 1 0 8M17 14q5 1 5 7',tiles:'M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z',star26:'m12 2 3.1 6.4 7 .9-5.1 5 1.3 7L12 18l-6.3 3.3 1.3-7-5.1-5 7-.9Z',globe:'M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0ZM2 12h20M12 2q-9 10 0 20 9-10 0-20',bars:'M3 6h18M3 12h18M3 18h18',undo26:'M4 10a8.5 8.5 0 1 1 1 6M4 4v6h6',ticket:'M3 4h18v16H3zM3 5l9 8 9-8'});
-const rows26=[['centre','home','Control Centre'],['users','group','User management'],['drivers','shield','Transporter accounts'],['requests','car','Customer requests'],['offers','newQuotes','Quotes & offers'],['reports','flag','Reported messages'],['reviews','star26','Review moderation'],['support','newMessages','Support inbox'],['announcements','mail','Announcements'],['activity','clock','Activity log'],['analytics','graph26','Website Analytics'],['advertising','globe','Advertising'],['myadmin','user','Admin account']];
+const rows26=[['centre','home','Control Centre'],['users','group','User management'],['drivers','shield','Transporter accounts'],['requests','car','Customer requests'],['offers','newQuotes','Quotes & offers'],['reports','flag','Reported messages'],['reviews','star26','Review moderation'],['support','newMessages','Support inbox'],['job-summary','newQuotes','Job summaries'],['announcements','mail','Announcements'],['activity','clock','Activity log'],['analytics','graph26','Website Analytics'],['advertising','globe','Advertising'],['myadmin','user','Admin account']];
 const pub26={start:'Home',how:'How it works',client:'For customers',trader:'For transporters',about:'About us',help:'Help centre',advertise:'Advertise with us',contact:'Contact us',terms:'Terms & Conditions',privacy:'Privacy Policy',erase:'Delete account'};
 const text26=(k,name)=>btn('z:'+k,name,'link26'), act26=(a,b,cl='')=>btn('z:'+a,b,'btn '+cl);
 let rev26=[];
@@ -2383,11 +2383,29 @@ function paint26(keep){
   adminNav26();
   el('main').innerHTML=`<div class="adminWrap26">${adminPage26()}</div>`;
   if(el('userSort26'))bindUserOrder26();
+  if(el('jobSummary'))openJobSummary(el('jobSummary'));
   if(el('announcements'))openAnnouncements(el('announcements'));
   if(el('siteStats'))openSiteStats(el('siteStats'));
  }
  else {publicNav26();el('main').innerHTML=publicPage26()+publicFooter26()}
  el('scroll').scrollTop=sy;paintMaps()
+}
+let summaryBundle
+async function openJobSummary(root){
+ try{
+  if(!summaryBundle)summaryBundle=new Promise((resolve,reject)=>{
+   const css=document.createElement('link')
+   css.rel='stylesheet';css.href='/market/job-summary.css?v=1224s2'
+   const js=document.createElement('script')
+   js.src='/market/job-summary.js?v=1224s2'
+   js.onload=resolve;js.onerror=reject
+   document.head.append(css,js)
+  })
+  await summaryBundle
+  if(root.isConnected&&me?.role==='ADMIN')window.openJobSummary(root,{request,esc,ic,modal,closeModal})
+ }catch{
+  summaryBundle=null;root.textContent='Unable to open job summaries. Please refresh the page.'
+ }
 }
 let announcementBundle
 async function openAnnouncements(root){
@@ -2447,7 +2465,7 @@ function dashboard26(){
  return summary26('Control Centre','Manage requests, accounts and marketplace safety.')+`<div class="stats26">${stats.map(([k,i,t,n,c,f])=>btn('z:filtered:'+k+':'+f,mark26(i,c)+`<span><strong>${n}</strong><small>${t}</small></span>`,'stat26')).join('')}</div>
  <div class="split26"><section class="block26">${head26('Needs attention')}${work.join('')||empty26('No open reports or support messages.')}</section>
  <section class="block26">${head26('Quick access')}${queue26('drivers','shield','Transporter accounts','Check declarations and quoting access','green')}${queue26('reviews','star26','Review moderation','Check feedback and profile reviews','orange')}</section></div>
- <div class="block26">${queue26('announcements','mail','Announcements','Send an email or text and check previous messages','blue')}</div>
+ <div class="block26">${queue26('job-summary','newQuotes','Job summaries','Choose transport jobs and scrap vehicles to email to transporters','orange')}${queue26('announcements','mail','Announcements','Send an email or text and check previous messages','blue')}</div>
  ${smsPanel()}
  <section class="block26">${head26('Live requests','requests')}${jobList26(list.slice(0,5))}</section>`
 }
@@ -2540,6 +2558,7 @@ function results26(){
 function adminPage26(){
  const p=z.page;
  if(p==='centre')return dashboard26();
+ if(p==='job-summary')return summary26('Job summaries','Choose the listings and when to email transporters. There is no automatic daily email.')+'<section id="jobSummary" aria-label="Job summaries"><p role="status">Loading available listings…</p></section>'
  if(p==='announcements')return summary26('Announcements','Send a one-off service update by email or text.')+'<section id="announcements" aria-label="Announcements"><p role="status">Loading recipients…</p></section>'
  if(p==='analytics')return '<section id="siteStats" aria-label="Website Analytics"><p role="status">Loading website analytics…</p></section>'
  if(p==='advertising')return advertising?.admin()||empty26('Refresh to load advertising settings.')
@@ -2953,7 +2972,7 @@ function hydrate(s){
  z.cases=s.tickets.filter(t=>t.kind==='report')
  z.tickets=s.tickets.filter(t=>t.kind==='support')
  z.log=s.audit
- prefs[user]=me.daily?'Daily summary':'Off'
+ prefs[user]=me.daily?'Job summaries':'Off'
  blocked=new Set(s.blocks.map(pair=>pair.join('_')))
  jobs=s.jobs;quotes=s.quotes
  const p=s.settings||{}
@@ -2991,9 +3010,13 @@ async function refresh(){
 }
 function enter(k){
  if(!me)return showAccess()
- if(me.role==='ADMIN')return go26(location.hash==='#announcements'?'announcements':location.hash==='#analytics'||k==='analytics'?'analytics':'centre')
+ if(me.role==='ADMIN')return go26(location.hash==='#job-summary'||k==='job-summary'?'job-summary':location.hash==='#announcements'?'announcements':location.hash==='#analytics'||k==='analytics'?'analytics':'centre')
  z.area='app';z.page='app';z.history=[]
  const screens=customer()?['home','mine','account','post','scrap','inbox']:['jobs','quotes','inbox','account','scrap']
+ if(!customer()&&k==='email-preferences'){
+  jump('account')
+  return desktop?.enabled()?desktop.click('alerts'):pane('alerts')
+ }
  jump(screens.includes(k)?k:screens[0])
  if(!customer()&&filter.near)findNear()
 }
@@ -3113,7 +3136,7 @@ function routeIn(){
   return modal('Choose a new password',`<form id="newPass" class="stack"><label>New password<input name="password" type="password" autocomplete="new-password" required minlength="8"></label><button class="btn primary">Save password</button></form>`)
  }
  if(publicRoutes[path]&&(path!=='/'||!me))return go26(publicRoutes[path])
- nextMode=path==='/admin'&&location.hash==='#analytics'?'analytics':path.includes('messages')?'inbox':path.includes('scrap')?'scrap':path.includes('account')?'account':path.includes('requests')?'mine':path.includes('get-quote')?'post':path.startsWith('/transporter/quotes')?'quotes':''
+ nextMode=path==='/admin'&&location.hash==='#job-summary'?'job-summary':path==='/account'&&location.hash==='#email-preferences'?'email-preferences':path==='/admin'&&location.hash==='#analytics'?'analytics':path.includes('messages')?'inbox':path.includes('scrap')?'scrap':path.includes('account')?'account':path.includes('requests')?'mine':path.includes('get-quote')?'post':path.startsWith('/transporter/quotes')?'quotes':''
  if(serviceIntent){
   nextMode=serviceIntent==='scrap'?'scrap':'post';
   if(serviceIntent==='non-running'){
@@ -3134,7 +3157,7 @@ function afterRender(){
    else if(!inSignup())serviceIntent='';
    if(url&&p+location.search!==url&&(p!==url||serviceIntent)){if(navigating)history.replaceState(null,'',url);else history.pushState(null,'',url)}
    if(admin26()){
-    const section=['analytics','announcements'].includes(z.page)?'#'+z.page:''
+    const section=['analytics','announcements','job-summary'].includes(z.page)?'#'+z.page:''
     if(location.hash!==section)history.replaceState(null,'','/admin'+section)
    }
    navigating=false
@@ -3362,7 +3385,7 @@ function pane(id){
   email:['Change email',liveForm('changeEmail',fieldInput('email','New email address','','email')+passInput(),'Send verification code')],
   password:['Change password',liveForm('password',fieldInput('currentPassword','Current password','','password')+fieldInput('newPassword','New password','','password','required minlength="8"')+fieldInput('confirmPassword','Confirm password','','password'))],
   business:['Business & photos',face(user)+btn('profilepane:photo','Change photo','btn','camera')+liveForm('profile',fieldInput('business','Business name',m.name)+fieldInput('town','Town or service area',m.town,'text','maxlength="75"')+`<label>About your business<textarea name="bio" maxlength="600">${esc(m.bio)}</textarea></label>`)],
-  alerts:['Job email alerts',liveForm('alerts','<b>New job emails</b>'+['Daily summary','Off'].map(t=>`<label class="option">${t}<input type="radio" name="daily" value="${t}" ${prefs[user]===t?'checked':''}></label>`).join(''))],
+  alerts:['Job email alerts',liveForm('alerts','<b>Transport jobs and scrap vehicles</b>'+['Job summaries','Off'].map(t=>`<label class="option">${t}<input type="radio" name="daily" value="${t}" ${prefs[user]===t?'checked':''}></label>`).join(''))],
   insurance:['Insurance declaration',me.declared?note('Declaration recorded','You’re responsible for the licences and insurance you need for each job.','shield'):liveForm('declare','<label class="flex"><input type="checkbox" name="agree" required>I confirm I hold and will maintain the licences and insurance needed for each job I accept, including cover for the customer’s vehicle while I drive or carry it.</label>','Confirm declaration')],
   signout:['Sign out',`<p>End your session on this device?</p>${btn('logout','Sign out','btn primary')}`],
   delete:['Delete account',liveForm('eraseAccount','<p>Save what you need first. Deleting your account permanently removes access and does not cancel private agreements. Remove open requests before continuing.</p>'+act26('erase','Read deletion guide')+passInput()+fieldInput('confirmation','Type DELETE to confirm','','text','required pattern="DELETE"'),'Permanently delete account')]
@@ -3484,7 +3507,7 @@ async function submitLive(f,d){
   location.replace('/delete-account/receipt#'+encodeURIComponent(receipt.receiptToken));return
  }
  if(['desktopProfile','desktopBusiness','profile','alerts','declare','details'].includes(f.id)){
-  await send(f.id,f.id==='alerts'?{daily:d.daily==='Daily summary'}:d)
+  await send(f.id,f.id==='alerts'?{daily:d.daily==='Job summaries'}:d)
   await refresh()
   const inline=f.hasAttribute('data-editing')
   if(inline)f.removeAttribute('data-editing')
@@ -3744,7 +3767,7 @@ document.addEventListener('visibilitychange',()=>{
 const desktop=window.createTransporterDesktop?.({
  banner,offersFor,contactChecks,
  el,esc,act,modal,toast,refresh,send,photoData,render,jump,
- policy:policy26,faq:faq26,jobs:()=>openJobs().filter(j=>!j.scrap),
+ policy:policy26,faq:faq26,jobs:()=>openJobs(),
  contactForm:()=>contact26(true),
  get active(){return me?.role==='TRANSPORTER'&&z.area==='app'&&!z.phone&&!inSignup()},
  get state(){return {mode,me,member:members[user],reviews:profileReviews26(user),

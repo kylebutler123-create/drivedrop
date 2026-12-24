@@ -1,0 +1,47 @@
+#jobSummary,.jsReviewBox{color:#132b50;line-height:1.42;overflow-wrap:anywhere}
+#jobSummary{display:grid;gap:20px}
+.jsLayout{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(325px,1fr);gap:20px;align-items:start}
+#jobSummary .jsCard,.jsReviewBox,.jsGroup,.jsTotal,.jsItem>span{display:grid;min-width:0;gap:14px}
+#jobSummary .jsCard{padding:clamp(16px,2vw,24px);margin:0}
+#jobSummary h2,#jobSummary h3{margin:0;letter-spacing:-.025em;font-size:20px}
+#jobSummary h3{font-size:16px}
+#jobSummary h3 span{font-size:14px;color:#62758e;margin-left:4px}
+#jobSummary p,#jobSummary small,.jsReviewBox p,.jsReviewBox small{margin:0;color:#536985;font-size:14px;font-weight:400;line-height:1.5}
+#jobSummary small,.jsReviewBox small{display:block;font-size:13px}
+#jobSummary [hidden],#jobSummary .jsResult:empty{display:none!important}
+#jobSummary .jsResult,.jsTotal,.jsTag{background:#eef5ff;color:#174278;padding:13px;border-radius:12px}
+#jobSummary .jsResult{font-weight:600}
+.jsTag{background:#e7f6ee;color:#0a6646;font-size:12px;font-weight:700;padding:5px 10px;border-radius:30px}
+.jsLine{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+#jobSummary .jsLink{background:none;color:#185296;font-size:14px;font-weight:700;padding:6px 0}
+.jsLink:disabled{opacity:.45}
+.jsGroup{border-top:1px solid #dee6ef;padding-top:12px;gap:9px}
+#jobSummary .jsItem{display:flex;flex-direction:row;gap:13px;align-items:flex-start;cursor:pointer;padding:14px;border:1px solid #dae3ed;border-radius:12px;font-size:14px;font-weight:500;line-height:1.38}
+.jsItem>span{gap:3px}
+.jsItem strong{font-size:16px}
+.jsItem:hover{background:#f8fafd}
+#jobSummary .jsItem:has(:checked){background:#f0f6ff;border-color:#4f77a9}
+#jobSummary input[type=checkbox],#jobSummary input[type=radio]{appearance:auto;accent-color:#154680;width:19px;height:19px;flex:none;margin:2px 0 0;padding:0}
+.jsTotal{gap:2px;font-size:14px}
+.jsTotal strong{font-size:22px;letter-spacing:-.025em}
+.jsSide{position:sticky;top:16px;min-width:0}
+.jsTiming{display:flex;flex-wrap:wrap;gap:10px 16px}
+#jobSummary .jsTiming label{display:flex;flex-direction:row;align-items:center;font-size:14px;font-weight:600;gap:7px;cursor:pointer}
+#jsWhen label{display:grid;gap:7px;font-size:14px}
+#jsTime{width:100%;min-width:0;box-sizing:border-box;color:#132b50;border:1px solid #c0d0df;padding:10px;border-radius:8px;font-size:16px;background:white;margin-bottom:7px}
+.jsLog{border-top:1px solid #dee6ef;padding-top:12px;font-size:14px}
+#jsReview svg{width:18px;height:18px}
+#jobSummary .btn,.jsReviewBox .btn{min-height:46px;width:100%;white-space:normal}
+.jsReviewBox{gap:12px}
+#jsEmail{background:#f4f7fb;border:1px solid #d8e2ed;border-radius:10px;width:100%;height:clamp(240px,45dvh,550px)}
+@media(max-width:1060px){
+ .jsLayout{grid-template-columns:1fr;gap:14px}
+ .jsSide{position:static}
+ #jobSummary{gap:14px}
+}
+@media(max-width:600px){
+ #jobSummary h2{font-size:18px}
+ #jobSummary .jsItem{gap:10px;padding:11px}
+ #jobSummary .jsItem strong{font-size:15px}
+ .jsLog{align-items:start;flex-direction:column}
+}

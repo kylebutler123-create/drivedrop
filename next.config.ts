@@ -7,7 +7,7 @@ const nextConfig:NextConfig={
     // former booking pages open the signed-in marketplace with the same session.
     return {beforeFiles:[
       {source:'/favicon.ico',destination:'/market/pin.png'},
-      {source:'/api/:old((?!(?:retired|market|admin/announcements|auth/login|auth/logout|auth/password-reset|account/password|account/close|account/deletion-status|cron/daily-job-summary|cron/expire-quote-requests|cron/account-erasure-storage|cron/booking-authorisations|stripe/webhook|webhooks/stripe)/?$).*)',destination:'/api/retired'},
+      {source:'/api/:old((?!(?:retired|market|admin/announcements|admin/job-summary|auth/login|auth/logout|auth/password-reset|account/password|account/close|account/deletion-status|cron/daily-job-summary|cron/expire-quote-requests|cron/account-erasure-storage|cron/booking-authorisations|stripe/webhook|webhooks/stripe)/?$).*)',destination:'/api/retired'},
       {source:'/',destination:'/market?entry=/'},
       {source:'/:entry((?!api/|_next/|market/|market$|delete-account/receipt$|.*[.](?:xml|txt|ico|webp|png|jpg|svg|woff2?|ttf|webmanifest)$).+)',destination:'/market?entry=/:entry'}
     ],afterFiles:[],fallback:[]}

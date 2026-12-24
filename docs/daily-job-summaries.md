@@ -1,55 +1,21 @@
-# Daily job summaries
+# Transporter job summaries
 
-Transporter Account → Email preferences offers Daily summary (default) and Off.
-The account API accepts only the authenticated active transporter's own boolean
-preference. Booking/account email triggers are unchanged. New request creation
-does not send any email.
+## Admin
 
-The worker selects at most five new requests still open under the shared request
-expiry policy, created in the previous completed 08:00 UTC-to-08:00 UTC window.
-It sends nothing when that selection is empty. This is a general jobs summary,
-not location/vehicle matching. The complete list remains available in the account.
-Recipients must still be active, approved, unrestricted and have valid insurance.
+Open **Admin → Job summaries**. Choose available transport jobs, scrap vehicles or both. The list starts empty of selections and covers all open or quoted listings still available in the UK collection window. Posting date and previous sends do not restrict what you can select.
 
-## Schedule and activation
+Use **Preview email** to review the subject, contents, current recipient count and timing. The final button sends now or schedules once at the chosen UK date and time. The greeting is personalised on delivery. To edit a pending summary, cancel it and adjust the remaining selections. Only one summary can be pending at once.
 
-`GET /api/cron/daily-job-summary` requires `Authorization: Bearer <CRON_SECRET>`.
-`vercel.json` schedules it at 08:00 UTC (08:00 GMT / 09:00 BST).
-Vercel Cron runs only on production deployments. Adding this entry to a preview
-does **not** activate a preview schedule. The existing email helper also disables
-all transactional email on production; that guard has intentionally not changed.
+The worker ignores new arrivals after scheduling and skips changed, hidden, withdrawn or expired listings. It sends nothing if there are no remaining listings or eligible recipients. The audience is determined again at send time. The sender must still be an active administrator. Transporters can turn summaries off under **Account → Job email alerts**. Existing alert choices and other account notifications remain unchanged.
 
-For preview, configure an authenticated external scheduler against the stable
-feature/ui-polish preview alias. It must have authorized Vercel protection access
-as well as the cron secret. Do not disable deployment protection. Start at 08:00
-UTC and retry on 503 / `state: more`, at least six minutes apart after a timeout.
-Stop on `complete` or `complete-or-running`; if the latter follows a timeout,
-retry once the six-minute lease has elapsed. `disabled` means check email config.
-Do not point this scheduler at production. Do not invoke a live send just to test.
+## Delivery and recovery
 
-## Reliability and resources
+Apply the additive `202612240003_transporter_summary` migration before deploying. The server-only `TransporterSummary` table stores listing IDs, content fingerprints, status, timestamps, admin ID and counts. It contains no email addresses or rendered emails. The old `JobDigestRun` windows are inactive.
 
-The worker pages 100 users at a time, with indexes for recipients/new requests.
-Each Resend API batch contains at most 100 separate emails. Calls are paced.
-A database lease prevents overlapping workers. Progress and the exact pending
-payload/key are persisted before sending. On ambiguous provider failure, retry
-the same window to reuse the Resend idempotency key (valid for 24 hours).
-Retries older than 23 hours are discarded. The worker runs for at most about
-four minutes per invocation; a scheduler must resume `state: more` for larger lists.
-No old daily windows are replayed automatically. Run data is retained 30 days.
+The existing `/api/cron/daily-job-summary` endpoint requires the cron bearer secret. In production it polls once a minute for explicitly scheduled work. It never creates a summary. There is no recurring send. The scheduler interprets times in Europe/London and rejects ambiguous or missing local times during clock changes.
 
-Before sending/retrying a pending batch, it rechecks opt-outs, account eligibility,
-email addresses, insurance and job availability. If any of these changed, that
-batch is conservatively skipped. This avoids a changed-payload retry causing
-duplicate emails after an ambiguous delivery outcome. `skippedCount` records this
-trade-off; affected transporters remain eligible for the next day's summary.
+The database serialises claims and cancellations. The sender rechecks preferences, active account status, declaration, restrictions, verification, email and listing availability before submitting separate messages in batches of up to 100. A provider acceptance does not guarantee inbox delivery. Check the provider log before repeating a partial or unconfirmed send. There is no automatic retry after an ambiguous provider result.
 
-Preview and production have separate run keys. The private run table has RLS and
-no browser Data API grants. Stored pending email payloads are cleared on completion.
+## Offline verification
 
-## Verification
-
-`node scripts/test-job-digest.cjs` uses mocked database/email services and sends no
-real email. Covers paging, eligibility, daily cutoffs, empty results, concurrency,
-retry keys/payloads, changed preferences/jobs, preference ownership and cron auth.
-Build with `npm run build` after applying the additive Prisma SQL migration.
+Run `node --test scripts/test-job-digest.cjs scripts/test-quote-texts.cjs` and `npm run build`, then `node scripts/check-marketplace.cjs --summary` in a disposable Linux test environment. The integration tests use synthetic listings, isolated PostgreSQL, a local mail outbox and browser checks at mobile and desktop widths.

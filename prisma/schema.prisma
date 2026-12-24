@@ -876,3 +876,22 @@ model AdminAnnouncement {
   @@index([sentAt])
   @@index([digest])
 }
+
+model TransporterSummary {
+  id          String    @id
+  actor       String
+  status      String
+  createdAt   DateTime  @default(now()) @db.Timestamptz(3)
+  scheduledAt DateTime? @db.Timestamptz(3)
+  startedAt   DateTime? @db.Timestamptz(3)
+  listingIds  String[]
+  versions    String[]
+  jobs        Int
+  scrap       Int
+  recipients  Int
+  accepted    Int       @default(0)
+  removed     Int       @default(0)
+
+  @@index([status, scheduledAt])
+  @@index([createdAt])
+}

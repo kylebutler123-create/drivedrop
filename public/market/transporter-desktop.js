@@ -175,7 +175,7 @@ function publicProfile(){
  <div class="row small break">${ic('pin')}${e(locationLabel())}</div><p class="break">${e(app.state.member.bio)}</p></div></section>
  <section class="card pad" id="allreviews"><h2>Customer reviews</h2>${reviewRows()}</section></div>`
 }
-function alerts(){const daily=app.state.me.daily;return pageTitle('Choose whether to receive a round-up of available transport jobs.')+`<section class="card pad stack"><div class="row">${sym('mail')}<h2 class="grow">Daily jobs summary</h2><button type="button" class="switch" data-a="td:daily" role="switch" aria-label="Daily jobs summary" aria-checked="${daily}"></button></div><p>One email with new vehicle transport requests, collection dates and routes. You can still browse jobs whenever you like.</p>${rows([['Delivery',daily?status('Daily summary'):tag('Off','','neutral')],['Email address',e(app.state.me.email)]])}<div class="row">${btn('sampleMail','Preview email','btn','eye')+btn('jobs','Browse jobs','btn navy')}</div></section>${note('Changing this setting only affects the daily jobs summary. Account and security emails stay on.','lock')}`}
+function alerts(){const daily=app.state.me.daily;return pageTitle('Choose whether to receive emails about available transport jobs and scrap vehicles.')+`<section class="card pad stack"><div class="row">${sym('mail')}<h2 class="grow">Job summaries</h2><button type="button" class="switch" data-a="td:daily" role="switch" aria-label="Job summaries" aria-checked="${daily}"></button></div><p>Each summary features selected listings with collection dates and locations. You can still browse jobs whenever you like.</p>${rows([['Delivery',daily?status('On'):tag('Off','','neutral')],['Email address',e(app.state.me.email)]])}<div class="row">${btn('sampleMail','Preview email','btn','eye')+btn('jobs','Browse jobs','btn navy')}</div></section>${note('Changing this setting only affects the job summary. Account and security emails stay on.','lock')}`}
 function security(){return pageTitle('Manage your sign-in details and account access.')+`<section class="card pad"><h2>Sign-in details</h2>${setting('mail','Email address',e(app.state.me.email)+' &nbsp; '+verified(),btn('email','Change email','btn'))+setting('lock','Password','••••••••••••',btn('password','Change password','btn'))}</section><section class="card pad"><h2>Account access</h2>${setting('exit','Sign out','End your session on this device.',btn('signout','Sign out','btn'))+setting('trash','Delete account','Review what happens if you permanently close your account.',btn('delete','Delete account','btn danger'))}</section>`}
 const qa=(title,body)=>`<details><summary>${e(title)}${ic('down')}</summary>${body.map(p=>`<p>${e(p)}</p>`).join('')}</details>`
 function support(){
@@ -265,13 +265,13 @@ function click(a){
  if(key==='daily')return act(async()=>{
   const daily=!app.state.me.daily
   await send('alerts',{daily});await refresh();render(true)
-  $('.tdRoot .switch')?.focus({preventScroll:true});toast('Daily jobs summary turned '+(daily?'on.':'off.'))
+  $('.tdRoot .switch')?.focus({preventScroll:true});toast('Job summaries turned '+(daily?'on.':'off.'))
  })
  if(key==='sampleMail'){
-  const items=app.jobs().slice(0,3)
-  return modal('Daily email preview',`<div class="tdRoot"><div class="stack"><div class="logo"></div>
-  <div class="well"><h2>New jobs for you</h2><p>Example using available jobs. Your email depends on new requests.</p></div>
-  ${items.map(j=>`<div class="row">${sym('van')}<div class="grow break"><h3>${e(j.car)}</h3><p>${e(j.from)} → ${e(j.to)}</p><small>Collection from ${date(j.date)}</small></div></div>`).join('')||'<p>No jobs available at the moment.</p>'}
+  const all=app.jobs(),items=[...all.filter(j=>!j.scrap).slice(0,2),...all.filter(j=>j.scrap).slice(0,2)]
+  return modal('Job summary preview',`<div class="tdRoot"><div class="stack"><div class="logo"></div>
+  <div class="well"><h2>Available listings</h2><p>Your email may include transport jobs, scrap vehicles or both.</p></div>
+  ${items.map(j=>`<div class="row">${sym('van')}<div class="grow break"><h3>${e(j.car)}</h3><p>${j.scrap?`Scrap · ${e(j.from)}`:`${e(j.from)} → ${e(j.to)}`}</p><small>Collection from ${date(j.date)}</small></div></div>`).join('')||'<p>No jobs available at the moment.</p>'}
   ${btn('jobs','Browse jobs','btn main')}</div></div>`)
  }
  if(key==='contact')return modal('Contact support',app.contactForm())
