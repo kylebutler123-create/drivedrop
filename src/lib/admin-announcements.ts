@@ -32,10 +32,11 @@ function emailFor(u:Contact){
   return address
 }
 
-// Fixed, server-only list of account + UK mobile pairs from before mobile
-// verification. Never treat these as proof of ownership or marketing consent.
-function earlierMobiles(){
-  const value=process.env.MOVEAMOTOR_TRANSPORTER_NOTICE_MOBILES
+// Only the original transporter accounts have this service-notice exception.
+// Resolve the current mobile from the account at review and again at send.
+// This is neither proof of ownership nor marketing consent.
+function earlierNoticeAccounts(){
+  const value=process.env.MOVEAMOTOR_TRANSPORTER_NOTICE_ACCOUNTS
   if(process.env.VERCEL_ENV!=='production'||!value)return new Set<string>()
   return new Set(value.split(',').filter(s=>/^[0-9a-f]{64}$/.test(s)))
 }
@@ -43,7 +44,7 @@ function earlierMobiles(){
 async function contacts(db:Database){
   const list=await db.user.findMany({where:{accountStatus:'ACTIVE',role:{in:['CUSTOMER','TRANSPORTER']}},
     select:columns,orderBy:{id:'asc'}})
-  const earlier=earlierMobiles()
+  const earlier=earlierNoticeAccounts()
   const usedBy=new Map<string,number>()
   const accounts=list.map(u=>{
     const mobile=ukMobile(u.phone)
@@ -58,7 +59,7 @@ async function contacts(db:Database){
     const permitted=wantsQuoteTexts(u.marketProfile)
     const noticeOnly=mobile&&permitted&&u.role==='TRANSPORTER'&&email&&!u.verifiedMobile&&
       usedBy.get(mobile)===1&&earlier.has(createHash('sha256')
-        .update('transporter-notice-v1:'+u.id+':'+mobile).digest('hex'))?mobile:null
+        .update('transporter-notice-account-v1:'+u.id).digest('hex'))?mobile:null
     const row={id:u.id,role:u.role==='CUSTOMER'?'customers':'transporters',
       email:email&&!emails.has(email)?email:null,
       sms:mobile&&permitted&&mobile===u.verifiedMobile&&!phones.has(mobile)?mobile:null,
@@ -133,8 +134,10 @@ async function resolveDraft(db:Database,actor:string,d:Draft){
     }
   }
   const unverified=targets.filter(t=>t.noticeOnly).length
-  if(notices)ensure(unverified>0,'No earlier numbers remain eligible. Refresh and select verified transporters.')
+  if(notices)ensure(unverified>0,'No unverified mobiles remain eligible. Refresh and select verified transporters.')
   ensure(targets.length,'No eligible recipients. Try a different audience or channel.')
+  // Include each destination so changing a number invalidates a previous
+  // preview even when the count and total cost stay exactly the same.
   const digest=createHash('sha256').update(JSON.stringify([d.audience,d.channel,subject,body,targets])).digest('hex')
   return {targets,digest,subject,body,quantity:targets.length,unverified}
 }

@@ -71,7 +71,7 @@ window.openMoveAnnouncements=function(root,{request,esc,ic,modal,closeModal,upda
   q('#annReach').innerHTML=`<h2>Recipients</h2>
     <div class="annLine"><strong class="annNumber">${n} <small>of ${group.total}</small></strong>
      <span class="annTag">${sms?'Text message':'Email'}</span></div>
-    ${notices?`<p><b>${n-group.unverified} verified · ${group.unverified} unverified</b><br>Includes earlier UK mobiles saved before verification began. Accounts with texts switched off are excluded.</p>`:
+    ${notices?`<p><b>${n-group.unverified} verified · ${group.unverified} unverified</b><br>Uses the current UK mobile on each eligible account. If a number changes after review, review the notice again. Accounts with texts switched off are excluded.</p>`:
       `<p>${sms?'Verified UK mobiles only. We exclude accounts with quote texts switched off.':'Verified email addresses only. Each recipient gets a separate email.'}</p>`}
     <div class="annLine annRule"><b>${sms?'Estimated cost incl. VAT':'SMS allowance used'}</b><strong>${sms?textPrice(n):'None'}</strong></div>
     ${issue?`<p class="annWarn">${esc(issue)}</p>`:''}

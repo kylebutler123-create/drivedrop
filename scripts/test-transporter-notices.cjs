@@ -13,9 +13,9 @@ function fixture(){
   })
   const users=Array.from({length:23},(_,i)=>contact(i))
   users[0].verifiedMobile=users[0].phone
-  const key=u=>createHash('sha256').update('transporter-notice-v1:'+u.id+':'+u.phone).digest('hex')
+  const key=u=>createHash('sha256').update('transporter-notice-account-v1:'+u.id).digest('hex')
   const env={VERCEL_ENV:'production',MOVEAMOTOR_SMS_ENABLED:'true',PURESMS_API_KEY:'offline',RESEND_API_KEY:'offline',
-    MOVEAMOTOR_TRANSPORTER_NOTICE_MOBILES:users.slice(1,15).map(key).join(',')}
+    MOVEAMOTOR_TRANSPORTER_NOTICE_ACCOUNTS:users.slice(1,15).map(key).join(',')}
   for(const u of users.slice(15))u.phone=null
   const customer=contact(100,'CUSTOMER'),admin=contact(101,'ADMIN')
   customer.verifiedMobile=customer.phone
@@ -86,12 +86,47 @@ test('only the new SMS group includes the earlier numbers, with one charge per m
   assert.equal(out.length,15)
 })
 
-test('exact pair, active account, distinct number, opt-outs and verification are rechecked',async()=>{
+test('a saved mobile change invalidates a review and sends only to the new number after fresh review',async()=>{
+  for(const index of [0,1]){
+    const {users,preview,confirm,out,dashboard,usage}=fixture()
+    const account=users[index],old=account.phone
+    const stale=await preview()
+    if(index===0){
+      account.phone=account.verifiedMobile='+447701006666'
+    }else{
+      account.phone='07701 006666'
+    }
+    await assert.rejects(confirm(stale),/expired/)
+    assert.equal(out.length,0)
+    assert.equal(usage.length,0)
+    const p=await preview()
+    assert.equal(p.quantity,15)
+    assert.equal(p.unverified,14)
+    assert.equal((await dashboard()).groups.transporters.sms,1)
+    assert.equal((await confirm(p)).accepted,15)
+    assert.equal(out.filter(s=>s.recipient==='+447701006666').length,1)
+    assert(!out.some(s=>s.recipient===old))
+  }
+})
+
+test('the exception stays with the original account, not the original number',async()=>{
+  const {users,preview,confirm,out}=fixture()
+  const old=users[1].phone
+  users[1].phone='+447701005555'
+  users[17].phone=old
+  const p=await preview()
+  assert.equal(p.quantity,15)
+  await confirm(p)
+  assert(!out.some(s=>s.recipient===old))
+  assert.equal(out.filter(s=>s.recipient===users[1].phone).length,1)
+})
+
+test('account status, UK number, duplicates, opt-outs and verification are rechecked',async()=>{
   for(const edit of [
-    u=>u[1].phone='+447701006666',u=>u[1].id='another',u=>u[1].role='CUSTOMER',
+    u=>u[1].phone='02079460123',u=>u[1].phone='+14155550199',u=>u[1].id='another',u=>u[1].role='CUSTOMER',
     u=>u[1].accountStatus='SUSPENDED',u=>u[1].marketProfile={quoteTexts:false},
     u=>u[1].emailVerifiedAt=null,u=>u[1].verifiedMobile='+447701006666',
-    u=>u[17].phone=u[1].phone,u=>u[1].phone=null
+    u=>u[17].phone=u[1].phone,u=>u[1].phone=u[0].verifiedMobile,u=>u[1].phone=null
   ]){
     const {users,preview,confirm,out}=fixture()
     const p=await preview()
@@ -113,8 +148,8 @@ test('no extra numbers without configuration and no non-production sends',async(
   assert.equal((await dashboard()).groups.transporterNotices.unverified,0)
   await assert.rejects(preview())
   env.VERCEL_ENV='production'
-  delete env.MOVEAMOTOR_TRANSPORTER_NOTICE_MOBILES
-  await assert.rejects(preview(),/No earlier/)
+  delete env.MOVEAMOTOR_TRANSPORTER_NOTICE_ACCOUNTS
+  await assert.rejects(preview(),/No unverified mobiles/)
   assert.equal((await preview({audience:'transporters'})).quantity,1)
 })
 test('both daily and monthly reserves prevent over-budget previews',async()=>{
