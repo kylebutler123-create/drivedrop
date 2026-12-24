@@ -856,3 +856,23 @@ model MarketAudit {
   reason String
   createdAt DateTime @default(now())
 }
+
+// Draft previews hold a one-time digest. Only confirmed messages enter history.
+// No recipient addresses, phone numbers, provider responses or PINs are stored.
+model AdminAnnouncement {
+  id        String   @id @default(uuid())
+  actor     String
+  digest    String
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  sentAt    DateTime? @db.Timestamptz(3)
+  channel   String
+  audience  String
+  subject   String?
+  body      String?
+  quantity  Int
+  accepted  Int      @default(0)
+  rejected  Int      @default(0)
+  complete  Boolean  @default(false)
+  @@index([sentAt])
+  @@index([digest])
+}

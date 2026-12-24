@@ -2478,7 +2478,7 @@ span.netValue,small.netValue{color:#08745c;font-weight:600}
 #site .smsPanel .smsTop>span{font-weight:700;background:#fff1d6;color:#824307;border-radius:40px;padding:6px 11px;font-size:12px}
 #site .smsPanel .smsTop>span.smsOnline{color:#136042;background:#daf5e8}
 #site .smsPanel b{font-size:14px}
-#site .smsRows{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+#site .smsRows{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
 #site .smsRows section{display:grid;background:#f5f8fc;border:1px solid #e5ebf3;border-radius:13px;padding:14px;gap:8px}
 #site .smsPanel progress{appearance:none;border:0;width:100%;height:8px;display:block;background:#dce6f0;border-radius:8px;overflow:hidden;accent-color:#1967a1}
 #site .smsPanel progress::-webkit-progress-bar{background:#dce6f0}

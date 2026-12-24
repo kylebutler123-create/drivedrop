@@ -11,7 +11,7 @@ async function main(){
   upsert:async({create})=>{row??={...create,pending:null,cursor:null,completed:false,leaseUntil:null,sentCount:0,skippedCount:0,createdAt:new Date()};return row;},
   updateMany:async({where,data})=>{if(where.completed===false&&(row.completed||(row.leaseUntil&&row.leaseUntil>=new Date())))return{count:0};if(where.leaseToken&&row.leaseToken!==where.leaseToken)return{count:0};update(data);return{count:1};},
   findUniqueOrThrow:async()=>structuredClone(row),update:async({data})=>update(data),deleteMany:async()=>({count:0}),
- },user:{findMany:async({where,take})=>users.filter(u=>u.dailyJobEmails&&u.accountStatus==='ACTIVE'&&!u.workRestricted&&u.role==='TRANSPORTER'&&(!where.id?.gt||u.id>where.id.gt)&&(!where.id?.in||where.id.in.includes(u.id))).slice(0,take||1000),update:async args=>{updateWrites.push(args);return args.data;}},transportJob:{
+ },user:{findMany:async({where,take})=>users.filter(u=>(!noInsurance||!where.insuranceDeclaredAt)&&u.dailyJobEmails&&u.accountStatus==='ACTIVE'&&!u.workRestricted&&u.role==='TRANSPORTER'&&(!where.id?.gt||u.id>where.id.gt)&&(!where.id?.in||where.id.in.includes(u.id))).slice(0,take||1000),update:async args=>{updateWrites.push(args);return args.data;}},transportJob:{
   findMany:async args=>{lastJobQuery=args;return empty?[]:[{id:'job1',vehicleMake:'Audi',vehicleModel:'A6',vehiclePhotoPath:'customer/vehicle.jpg',collection:'London',delivery:'Manchester',collectionDate:new Date('2026-10-22'),transportType:'OPEN'}];},count:async()=>empty?0:1,
  }};
  const email={transactionalNotificationsEnabled:()=>true,sendTransactionalEmailBatch:async(messages,key)=>{requests.push({messages,key});if(failure)throw Error('Provider timeout');return{sent:true,count:messages.length};}};
@@ -19,7 +19,7 @@ async function main(){
  const mail=load('src/lib/email.ts',{'./payment-runtime':runtime});
  const template=load('src/lib/daily-job-email.ts',{'./email':mail,'./transport-types':load('src/lib/transport-types.ts')});
  const photos={'dailyJobPhotoUrls':async paths=>new Map(paths.map(p=>[p,'https://storage.example.test/signed.jpg?token=test&version=1']))};
- const lib=load('src/lib/job-digest.ts',{'./prisma':{prisma},'./job-expiry':load('src/lib/job-expiry.ts'),'./insurance-expiry-notifications':{insuranceStatusForVerification:()=>({state:noInsurance?'EXPIRED':'VALID'})},'./email':email,'./daily-job-email':template,'./supabase-storage':photos});
+ const lib=load('src/lib/job-digest.ts',{'./prisma':{prisma},'./job-expiry':load('src/lib/job-expiry.ts'),'./transporter-declaration':load('src/lib/transporter-declaration.ts'),'./email':email,'./daily-job-email':template,'./supabase-storage':photos});
  process.env.NEXT_PUBLIC_APP_URL='https://preview.example.test';
  process.env.RESEND_API_KEY='mock-key';process.env.VERCEL_ENV='preview';
  const makeUser=id=>({id,name:'Test transporter',email:`${id}@example.test`,dailyJobEmails:true,accountStatus:'ACTIVE',workRestricted:false,role:'TRANSPORTER'});
@@ -34,7 +34,7 @@ async function main(){
  const two=mail.resendMessage(template.digestMessage({name:'<Sam>',email:'sam@example.test'},[inputJob,inputJob],instant,new Map()));
  assert.equal(two.subject,'2 new transport jobs open for quotes');
  assert.ok(two.html.includes('A&amp;B &lt;Estate&gt;') && two.html.includes('&lt;London&gt;') && two.html.includes('Morning, &lt;Sam&gt;.'));
- assert.ok(two.html.includes('Any transport type') && !two.html.includes('<img class="photo"'));
+ assert.ok(two.html.includes('Any transport') && !two.html.includes('<img class="photo"'));
  assert.ok(!two.html.includes('src="data:') && !two.html.includes('<Estate>'));
  await lib.sendDailyJobDigest();assert.equal(requests.length,1,'completed run must not resend');
  reset();users=Array.from({length:205},(_,i)=>makeUser('u'+String(i).padStart(4,'0')));await lib.sendDailyJobDigest();assert.deepEqual(requests.map(r=>r.messages.length),[100,100,5]);assert.equal(row.sentCount,205);

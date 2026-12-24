@@ -44,7 +44,7 @@ export async function sendTransactionalEmail(input:SendEmailInput){
 
 export async function sendTransactionalEmailSafely(input:SendEmailInput){try{return await sendTransactionalEmail(input)}catch{console.error('MoveAMotor transactional email failed');return {sent:false,reason:'error'} as const}}
 
-export async function sendTransactionalEmailBatch(inputs:SendEmailInput[],idempotencyKey?:string){
+export async function sendTransactionalEmailBatch(inputs:SendEmailInput[],idempotencyKey?:string,signal?:AbortSignal){
   const key=process.env.RESEND_API_KEY;
   if(!key||!transactionalNotificationsEnabled())return {sent:false,count:0,reason:'disabled'} as const;
   inputs=inputs.filter(input=>!input.to.toLowerCase().endsWith("@pending.invalid"));
@@ -54,7 +54,7 @@ export async function sendTransactionalEmailBatch(inputs:SendEmailInput[],idempo
     const chunk=inputs.slice(index,index+RESEND_BATCH_SIZE);
     const headers:Record<string,string>={Authorization:`Bearer ${key}`,'Content-Type':'application/json'};
     if(idempotencyKey)headers['Idempotency-Key']=`${idempotencyKey}-${Math.floor(index/RESEND_BATCH_SIZE)}`;
-    const response=await fetch('https://api.resend.com/emails/batch',{method:'POST',headers,body:JSON.stringify(chunk.map(resendMessage))});
+    const response=await fetch('https://api.resend.com/emails/batch',{method:'POST',signal,headers,body:JSON.stringify(chunk.map(resendMessage))});
     if(!response.ok)throw new Error(`TRANSACTIONAL_EMAIL_BATCH_${response.status}`);
     count+=chunk.length;
   }

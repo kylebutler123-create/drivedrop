@@ -6,7 +6,8 @@ const fs=require('node:fs'),path=require('node:path'),assert=require('node:asser
 const {randomUUID}=require('node:crypto')
 const {PrismaClient}=require('@prisma/client')
 const bcrypt=require('bcryptjs')
-const checkSms=process.argv.includes('--sms')
+const checkAnnouncements=process.argv.includes('--announcements')
+const checkSms=checkAnnouncements||process.argv.includes('--sms')
 const tmp=fs.mkdtempSync('/tmp/mam-tests-'),dir=tmp+'/pg',root=process.env.MAM_TEST_MODULES||tmp+'/node_modules'
 const env={HOME:tmp,PATH:process.env.PATH,LANG:'C',NODE_ENV:'production',NEXT_TELEMETRY_DISABLED:'1'}
 const base='http://localhost:3517',db='postgresql://postgres@127.0.0.1:5517/postgres'
@@ -52,6 +53,8 @@ async function database(){
    if(String(url.url||url)==='https://connect-api.divergent.cloud/sms/send'){
     const body=await new Request(url,opts).json()
     fs.appendFileSync(__dirname+'/texts',JSON.stringify(body)+'\\n')
+    if(body.content?.includes('QA decline'))return Response.json({error:'fixture'},{status:400})
+    if(body.content?.includes('QA timeout'))throw Error('Simulated timeout')
     return Response.json({id:'offline-only'})
    }
    if(String(url.url||url).startsWith('https://api.resend.com/')){
@@ -1358,6 +1361,7 @@ async function main(){
  await database()
  if(checkSms){
   await prisma.$executeRawUnsafe('CREATE TABLE "EmailChangeToken" ("userId" TEXT)')
+  if(checkAnnouncements)return require('./check-announcements.cjs')({base,tmp,prisma,auth,head,ready,root})
   return require('./check-sms.cjs')({base,tmp,prisma,auth,testPassword,head,ready,root})
  }
  const formLogout=await fetch(base+'/api/auth/logout',{method:'POST',redirect:'manual',headers:{origin:base}})

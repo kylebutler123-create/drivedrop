@@ -1404,7 +1404,7 @@ function smsPanel(){
   <div class="smsTop"><p>${esc(month)} · Estimated spend incl. VAT</p><strong>${money(s.estimated)} <small>of ${money(s.maxCost)}</small></strong></div>
   <progress aria-label="Monthly SMS parts used" value="${s.used}" max="${s.cap}"></progress>
   <div class="smsTop"><b>${s.cap-s.used} of ${s.cap} left this month</b><small>${s.today} of ${s.daily} used today</small></div>
-  <div class="smsRows">${s.rows.map(r=>`<section><h3>${esc(r.label)}</h3>
+  <div class="smsRows">${s.rows.map(r=>r.purpose==='announcements'?`<section><h3>Announcements</h3><strong>${r.used} <small>this month</small></strong><small>${r.today} today · ${Math.max(0,Math.min(r.day-s.today,r.month-s.used))} available now</small></section>`:`<section><h3>${esc(r.label)}</h3>
    <strong>${r.used} <small>/ ${r.month} this month</small></strong>
    <progress aria-label="${esc(r.label)}" value="${r.used}" max="${r.month}"></progress>
    <small>${r.today} / ${r.day} today · ${r.month-r.used} left this month</small></section>`).join('')}</div>
@@ -2263,7 +2263,7 @@ const faq26=[
 
 const z={area:'web',page:'start',q:'',filter:'All',phone:false,history:[],seen:false,restricted:{},hiddenReviews:new Set(),log:[],existing:new Set(),cases:[],tickets:[]};
 Object.assign(paths,{graph26:'M3 3v18h18M8 16v-4m5 4V6m5 10V9',group:'M15 21v-2a5 5 0 0 0-5-5H7a5 5 0 0 0-5 5v2M8.5 3a4 4 0 1 1 0 8 4 4 0 1 1 0-8M16 3a4 4 0 0 1 0 8M17 14q5 1 5 7',tiles:'M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z',star26:'m12 2 3.1 6.4 7 .9-5.1 5 1.3 7L12 18l-6.3 3.3 1.3-7-5.1-5 7-.9Z',globe:'M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0ZM2 12h20M12 2q-9 10 0 20 9-10 0-20',bars:'M3 6h18M3 12h18M3 18h18',undo26:'M4 10a8.5 8.5 0 1 1 1 6M4 4v6h6',ticket:'M3 4h18v16H3zM3 5l9 8 9-8'});
-const rows26=[['centre','home','Control Centre'],['users','group','User management'],['drivers','shield','Transporter accounts'],['requests','car','Customer requests'],['offers','newQuotes','Quotes & offers'],['reports','flag','Reported messages'],['reviews','star26','Review moderation'],['support','newMessages','Support inbox'],['activity','clock','Activity log'],['analytics','graph26','Website Analytics'],['advertising','globe','Advertising'],['myadmin','user','Admin account']];
+const rows26=[['centre','home','Control Centre'],['users','group','User management'],['drivers','shield','Transporter accounts'],['requests','car','Customer requests'],['offers','newQuotes','Quotes & offers'],['reports','flag','Reported messages'],['reviews','star26','Review moderation'],['support','newMessages','Support inbox'],['announcements','mail','Announcements'],['activity','clock','Activity log'],['analytics','graph26','Website Analytics'],['advertising','globe','Advertising'],['myadmin','user','Admin account']];
 const pub26={start:'Home',how:'How it works',client:'For customers',trader:'For transporters',about:'About us',help:'Help centre',advertise:'Advertise with us',contact:'Contact us',terms:'Terms & Conditions',privacy:'Privacy Policy',erase:'Delete account'};
 const text26=(k,name)=>btn('z:'+k,name,'link26'), act26=(a,b,cl='')=>btn('z:'+a,b,'btn '+cl);
 let rev26=[];
@@ -2383,10 +2383,28 @@ function paint26(keep){
   adminNav26();
   el('main').innerHTML=`<div class="adminWrap26">${adminPage26()}</div>`;
   if(el('userSort26'))bindUserOrder26();
+  if(el('announcements'))openAnnouncements(el('announcements'));
   if(el('siteStats'))openSiteStats(el('siteStats'));
  }
  else {publicNav26();el('main').innerHTML=publicPage26()+publicFooter26()}
  el('scroll').scrollTop=sy;paintMaps()
+}
+let announcementBundle
+async function openAnnouncements(root){
+ try{
+  if(!announcementBundle)announcementBundle=new Promise((resolve,reject)=>{
+   const css=document.createElement('link')
+   css.rel='stylesheet';css.href='/market/announcements.css?v=1224a1'
+   const js=document.createElement('script')
+   js.src='/market/announcements.js?v=1224a1'
+   js.onload=resolve;js.onerror=reject
+   document.head.append(css,js)
+  })
+  await announcementBundle
+  if(root.isConnected&&me?.role==='ADMIN')window.openMoveAnnouncements(root,{request,esc,ic,modal,closeModal,updateUsage:s=>{smsStats=s}})
+ }catch{
+  announcementBundle=null;root.textContent='Unable to open announcements. Please refresh the page.'
+ }
 }
 let statsBundle
 async function openSiteStats(root){
@@ -2429,6 +2447,7 @@ function dashboard26(){
  return summary26('Control Centre','Manage requests, accounts and marketplace safety.')+`<div class="stats26">${stats.map(([k,i,t,n,c,f])=>btn('z:filtered:'+k+':'+f,mark26(i,c)+`<span><strong>${n}</strong><small>${t}</small></span>`,'stat26')).join('')}</div>
  <div class="split26"><section class="block26">${head26('Needs attention')}${work.join('')||empty26('No open reports or support messages.')}</section>
  <section class="block26">${head26('Quick access')}${queue26('drivers','shield','Transporter accounts','Check declarations and quoting access','green')}${queue26('reviews','star26','Review moderation','Check feedback and profile reviews','orange')}</section></div>
+ <div class="block26">${queue26('announcements','mail','Announcements','Send an email or text and check previous messages','blue')}</div>
  ${smsPanel()}
  <section class="block26">${head26('Live requests','requests')}${jobList26(list.slice(0,5))}</section>`
 }
@@ -2521,6 +2540,7 @@ function results26(){
 function adminPage26(){
  const p=z.page;
  if(p==='centre')return dashboard26();
+ if(p==='announcements')return summary26('Announcements','Send a one-off service update by email or text.')+'<section id="announcements" aria-label="Announcements"><p role="status">Loading recipients…</p></section>'
  if(p==='analytics')return '<section id="siteStats" aria-label="Website Analytics"><p role="status">Loading website analytics…</p></section>'
  if(p==='advertising')return advertising?.admin()||empty26('Refresh to load advertising settings.')
  if(p==='more')return summary26('More','Administration and site information')+`<div class="block26">${rows26.slice(2).filter(r=>!['requests','support'].includes(r[0])).map(([k,i,l])=>queue26(k,i,l,'')).join('')}${queue26('terms','doc','Terms & privacy','')}${queue26('start','globe','View website','')}</div>`;
@@ -2971,7 +2991,7 @@ async function refresh(){
 }
 function enter(k){
  if(!me)return showAccess()
- if(me.role==='ADMIN')return go26(location.hash==='#analytics'||k==='analytics'?'analytics':'centre')
+ if(me.role==='ADMIN')return go26(location.hash==='#announcements'?'announcements':location.hash==='#analytics'||k==='analytics'?'analytics':'centre')
  z.area='app';z.page='app';z.history=[]
  const screens=customer()?['home','mine','account','post','scrap','inbox']:['jobs','quotes','inbox','account','scrap']
  jump(screens.includes(k)?k:screens[0])
@@ -3113,8 +3133,10 @@ function afterRender(){
    if(serviceIntent&&inSignup()&&!web26())url+='?request='+serviceIntent;
    else if(!inSignup())serviceIntent='';
    if(url&&p+location.search!==url&&(p!==url||serviceIntent)){if(navigating)history.replaceState(null,'',url);else history.pushState(null,'',url)}
-   if(admin26()&&z.page==='analytics'&&location.hash!=='#analytics')history.replaceState(null,'','/admin#analytics')
-   else if(admin26()&&z.page!=='analytics'&&location.hash==='#analytics')history.replaceState(null,'','/admin')
+   if(admin26()){
+    const section=['analytics','announcements'].includes(z.page)?'#'+z.page:''
+    if(location.hash!==section)history.replaceState(null,'','/admin'+section)
+   }
    navigating=false
    desktop?.rememberPage()
    cd?.rememberPage()

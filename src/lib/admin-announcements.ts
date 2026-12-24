@@ -1,0 +1,163 @@
+import {createHash} from 'node:crypto'
+import {z} from 'zod'
+import type {Prisma,User} from '@prisma/client'
+import {prisma} from './prisma'
+import {ensure} from './market-problem'
+import {ukMobile} from './uk-mobile'
+import {wantsQuoteTexts} from './quote-texts'
+import {transactionalNotificationsEnabled,sendTransactionalEmailBatch} from './email'
+import {singleAnnouncement, smsCost, smsPence, smsEnabled, smsUsage, spareTexts,
+  reserveAnnouncementTexts, deliverReservedSms, warnAdmins} from './sms'
+
+const fields={
+  channel:z.enum(['email','sms']),
+  audience:z.enum(['all','customers','transporters','self']),
+  subject:z.string().trim().max(120),
+  body:z.string().trim().min(1).max(4000)
+}
+const preview=z.object({action:z.literal('preview'),...fields}).strict()
+const confirm=z.object({action:z.literal('send'),...fields,previewId:z.string().uuid(),
+  serviceOnly:z.literal(true),quantity:z.number().int().positive(),mobileEnding:z.string().max(4).optional()}).strict()
+const input=z.discriminatedUnion('action',[preview,confirm])
+type Draft=z.infer<typeof preview>|z.infer<typeof confirm>
+type Database=Prisma.TransactionClient
+const columns={id:true,role:true,email:true,emailVerifiedAt:true,phone:true,verifiedMobile:true,marketProfile:true} as const
+type Contact=Prisma.UserGetPayload<{select:typeof columns}>
+const emailFormat=z.string().email()
+function emailFor(u:Contact){
+  const address=u.email.trim().toLowerCase()
+  if(!u.emailVerifiedAt||!emailFormat.safeParse(address).success ||
+    /(?:\.(?:test|invalid|example|localhost)|@(?:.*\.)?example\.(?:org|com|net))$/.test(address))return null
+  return address
+}
+
+async function contacts(db:Database){
+  const list=await db.user.findMany({where:{accountStatus:'ACTIVE',role:{in:['CUSTOMER','TRANSPORTER']}},
+    select:columns,orderBy:{id:'asc'}})
+  const emails=new Set<string>(),phones=new Set<string>()
+  return list.map(u=>{
+    const email=emailFor(u),mobile=ukMobile(u.phone)
+    const row={id:u.id,role:u.role==='CUSTOMER'?'customers':'transporters',
+      email:email&&!emails.has(email)?email:null,
+      sms:mobile&&mobile===u.verifiedMobile&&wantsQuoteTexts(u.marketProfile)&&!phones.has(mobile)?mobile:null}
+    if(row.email)emails.add(row.email)
+    if(row.sms)phones.add(row.sms)
+    return row
+  })
+}
+
+function selfDestination(admin:Contact,channel:Draft['channel']){
+  // A self-test never accepts a destination from the client. An admin's
+  // existing contact number is not attached to a marketplace login by a test.
+  if(!emailFor(admin))return null
+  return channel==='sms'?ukMobile(admin.phone):emailFor(admin)
+}
+
+function emailReady(){
+  return process.env.VERCEL_ENV==='production'&&transactionalNotificationsEnabled()&&!!process.env.RESEND_API_KEY
+}
+
+const historyFields={id:true,sentAt:true,channel:true,audience:true,subject:true,body:true,
+  quantity:true,accepted:true,rejected:true,complete:true} as const
+
+export async function announcementDashboard(admin:User,offset:number){
+  const [members,usage,records]=await Promise.all([contacts(prisma),smsUsage(),
+    prisma.adminAnnouncement.findMany({where:{sentAt:{not:null}},select:historyFields,
+      orderBy:[{sentAt:'desc'},{id:'desc'}],skip:offset,take:11})])
+  const breakdown=(group:typeof members)=>({total:group.length,email:group.filter(x=>x.email).length,sms:group.filter(x=>x.sms).length})
+  return {groups:{all:breakdown(members),customers:breakdown(members.filter(x=>x.role==='customers')),
+      transporters:breakdown(members.filter(x=>x.role==='transporters'))},
+    self:{email:!!selfDestination(admin,'email'),sms:selfDestination(admin,'sms')?.slice(-2)||null},
+    enabled:{email:emailReady(),sms:smsEnabled()},usage,smsPence,available:spareTexts(usage),more:records.length>10,
+    history:records.slice(0,10).map(r=>({...r,cost:r.channel==='sms'?smsCost(r.quantity):0,
+      pending:!r.complete&&Date.now()-Number(r.sentAt)<300_000}))}
+}
+
+async function resolveDraft(db:Database,actor:string,d:Draft){
+  const admin=await db.user.findFirst({where:{id:actor,role:'ADMIN',accountStatus:'ACTIVE'},select:columns})
+  ensure(admin,'Sign in as an administrator.')
+  const sms=d.channel==='sms'
+  ensure(sms?smsEnabled():emailReady(),'Sending is unavailable for this channel.')
+  const subject=sms?'':d.subject
+  const body=sms?'MoveAMotor - '+d.body:d.body
+  ensure(!/[\u0000-\u0009\u000b-\u001f\u007f]/.test(body),'Remove special control characters from the message.')
+  if(sms){
+    ensure(!d.subject&&singleAnnouncement(body),'Use plain text and keep the message within one SMS, including the MoveAMotor prefix.')
+  }else ensure(subject&&!/[\r\n\u0000-\u001f\u007f]/.test(subject),'Enter an email subject on one line.')
+  const targets:{id:string,to:string}[]=[]
+  if(d.audience==='self'){
+    const to=selfDestination(admin,d.channel)
+    ensure(to,'No suitable contact is saved for this admin account.')
+    if(sms&&d.action==='send')ensure(d.mobileEnding===to.slice(-4),'Check the last four digits of your saved number.')
+    targets.push({id:admin.id,to})
+  }else{
+    for(const row of await contacts(db)){
+      const to=row[d.channel]
+      if(to&&(d.audience==='all'||row.role===d.audience))targets.push({id:row.id,to})
+    }
+  }
+  ensure(targets.length,'No eligible recipients. Try a different audience or channel.')
+  const digest=createHash('sha256').update(JSON.stringify([d.audience,d.channel,subject,body,targets])).digest('hex')
+  return {targets,digest,subject,body,quantity:targets.length}
+}
+
+export async function announcementAction(admin:User,raw:unknown){
+  const d=input.parse(raw)
+  const sms=d.channel==='sms'
+  const maxAge=10*60*1000
+  const budgetError='This group no longer fits the available text allowance. Choose email or a smaller audience.'
+  if(d.action==='preview'){
+    const {digest,quantity,subject,body}=await resolveDraft(prisma,admin.id,d)
+    if(sms)ensure(quantity<=spareTexts(await smsUsage()),budgetError)
+    await prisma.adminAnnouncement.deleteMany({where:{sentAt:null,createdAt:{lt:new Date(Date.now()-maxAge)}}})
+    const {id}=await prisma.adminAnnouncement.create({data:{actor:admin.id,digest,quantity,channel:d.channel,audience:d.audience}})
+    return {previewId:id,quantity,subject,body,cost:sms?smsCost(quantity):0,channel:d.channel,audience:d.audience}
+  }
+  const stale='This preview has expired, changed or already been used. Check history and preview again.'
+  const run=await prisma.$transaction(async tx=>{
+    await tx.$queryRaw`SELECT 1::int AS locked FROM pg_advisory_xact_lock(381715343)`
+    const now=new Date()
+    const draft=await resolveDraft(tx,admin.id,d)
+    ensure(draft.quantity===d.quantity,stale)
+    const claimed=await tx.adminAnnouncement.updateMany({
+      where:{id:d.previewId,actor:admin.id,sentAt:null,createdAt:{gt:new Date(+now-maxAge)},digest:draft.digest},
+      data:{sentAt:now,body:draft.body,subject:draft.subject||null}})
+    ensure(claimed.count===1,stale)
+    const duplicate=await tx.adminAnnouncement.findFirst({where:{id:{not:d.previewId},digest:draft.digest,
+      sentAt:{gt:new Date(+now-5*60_000)}},select:{id:true}})
+    ensure(!duplicate,'This message was just submitted. Check history before sending it again.')
+    const reserved=sms?await reserveAnnouncementTexts(tx,draft.quantity):null
+    ensure(!sms||reserved,budgetError)
+    return {...draft,reserved}
+  },{isolationLevel:'ReadCommitted',timeout:15000})
+
+  // The claim is committed first. Never replay an ambiguous provider result.
+  // Each email has its own envelope. The history retains aggregate results only.
+  let accepted=0,rejected=0
+  const save=(complete:boolean)=>prisma.adminAnnouncement.update({where:{id:d.previewId},data:{accepted,rejected,complete}})
+  if(run.reserved){
+    const {ids,warn}=run.reserved
+    for(let i=0;i<ids.length;i+=4){
+      const states=await Promise.all(run.targets.slice(i,i+4).map(({to},j)=>
+        deliverReservedSms(ids[i+j],to,run.body,'announcements').catch(()=>'unknown')))
+      accepted+=states.filter(s=>s==='accepted').length
+      rejected+=states.filter(s=>s==='rejected').length
+      await save(false)
+    }
+    if(warn)await warnAdmins().catch(()=>console.error('SMS usage warning unavailable'))
+  }else{
+    for(let i=0;i<run.quantity;i+=100){
+      const batch=run.targets.slice(i,i+100).map(({to})=>({to,subject:run.subject,heading:run.subject,body:run.body}))
+      try{
+        const result=await sendTransactionalEmailBatch(batch,'announcement-'+d.previewId+'-'+i,AbortSignal.timeout(15000))
+        if(result.sent)accepted+=result.count
+        else rejected+=batch.length
+      }catch(e){
+        if(e instanceof Error&&/^TRANSACTIONAL_EMAIL_BATCH_4\d\d$/.test(e.message))rejected+=batch.length
+      }
+      await save(false)
+    }
+  }
+  await save(true)
+  return {accepted,rejected,unconfirmed:run.quantity-accepted-rejected}
+}
