@@ -45,3 +45,12 @@
  #jobSummary .jsItem strong{font-size:15px}
  .jsLog{align-items:start;flex-direction:column}
 }
+
+#jobSummary .jsChannels{display:inline-grid;justify-self:start;grid-template-columns:1fr 1fr;gap:4px;border-radius:14px;padding:4px;background:#e4ecf5;max-width:100%}
+#jobSummary .jsChannels button{min-height:44px;padding:8px clamp(9px,2vw,22px);color:#223e63;border-radius:11px;font-weight:700;font-size:14px;display:flex;align-items:center;justify-content:center;gap:7px}
+#jobSummary .jsChannels svg{width:18px;height:18px}
+#jobSummary .jsChannels [aria-pressed=true]{background:#0b244a;color:white}
+.jsReviewBox .jsTextBubble{color:#0c254a;background:#edf4fc;padding:16px 18px;border-radius:16px 16px 16px 4px;line-height:1.5;word-break:break-word;white-space:pre-wrap}
+.jsReviewBox label.jsCheck{display:flex;align-items:flex-start;gap:10px;font-weight:500;font-size:14px;line-height:1.45}
+.jsReviewBox .jsCheck input{appearance:auto;width:19px;height:19px;flex:none;accent-color:#0b244a;margin-top:2px}
+.jsReviewBox .btn:disabled{opacity:.55;cursor:not-allowed}

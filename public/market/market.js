@@ -542,6 +542,7 @@ function registration(){
  '<div class="f62"><label for="name62">'+nameLabel+'</label><input id="name62" type="text" name="display" autocomplete="off" placeholder="'+(isD?'Your name or business name':'Your full name')+'" required maxlength="56" value="'+esc(signup.name)+'" aria-describedby="warnName62"><small id="warnName62"></small></div>')+
  '<div class="f62"><label for="mail62">'+(login?'Email or verified mobile':'Email address')+'</label><input id="mail62" type="'+(login?'text':'email')+'" name="email" autocomplete="'+(login?'username':'email')+'"  autocapitalize="none" spellcheck="false" required maxlength="125" placeholder="'+(login?'Email or UK mobile':'you@example.com')+'" value="'+esc(signup.email)+'" aria-describedby="warnMail62"><small id="warnMail62"></small></div>'+
  (login?'':'<div class="f62"><label for="tel62">'+(quoteTextsAvailable?'UK mobile number':'Contact number')+'</label><input name="phone" type="tel" inputmode="tel" id="tel62" autocomplete="tel" placeholder="Your contact number" maxlength="30" required value="'+esc(signup.phone||'')+'" aria-describedby="warnPhone62"><small id="warnPhone62"></small></div>')+
+ (!login&&isD?`<div class="regMsg">${ic('chat')}<span>We’ll text you about new jobs, scrap vehicles and service updates. Turn these off in Account. <button type="button" data-a="joinTexts" aria-pressed="${signup.serviceTexts===false}">${signup.serviceTexts===false?'Texts off · Turn on':'Turn off now'}</button></span></div>`:'')+
  (!login&&!isD&&quoteTextsAvailable?'<p class="legal62 quoteTextHint">We’ll text your verified UK mobile about new transport quotes and scrap offers. Turn this off in Account.</p>':'')+
  '<div class="f62"><div class="pr62"><label for="pwd62">Password</label>'+(login?btn('forgot62','Forgot password?','link62'):'')+'</div><div class="pw62"><input id="pwd62" name="password" type="password" required '+(login?'':'minlength="8" ')+'autocomplete="'+(login?'current-password':'new-password')+'" placeholder="'+(login?'Your password':'Minimum 8 characters')+'" aria-describedby="warnPass62"><button type="button" data-a="toggle62" aria-label="Show password">Show</button></div><small id="warnPass62"></small></div>'+
  (isD&&!login?'<div class="f62"><label class="decl62"><input name="agree" id="terms62" type="checkbox" required '+(signup.terms?'checked':'')+' aria-describedby="warnTerms62"><span>I confirm I hold and will maintain the licences and insurance needed for each job I accept, including cover for the customer’s vehicle while I drive or carry it.</span></label><small id="warnTerms62"></small></div>':'')+
@@ -1120,11 +1121,29 @@ function syncOrigin(t){
  if(el('clearNear'))el('clearNear').hidden=!t.value&&!filter.near;
 }
 
+let pendingAlert='',activeAlert=null
+function alertListings(){
+ const {ids,error}=activeAlert
+ const visible=ids?openJobs().filter(j=>ids.includes(j.id)&&!j.barred):[]
+ const status=error?'We couldn’t load this alert. Open the link again to retry.':ids?'These listings are no longer available.':'Loading listings…'
+ return `<div class="stack"><section class="alertResult"><h1>Your job alert</h1>
+ <p>Only listings that are still available are shown.</p>
+ <div>${btn('jobs','All available jobs','btn navy')}${me.messages?.serviceTexts?btn('changeAlert:serviceTexts','Stop service texts','btn'):'<span>Service texts are off.</span>'}</div></section>
+ ${visible.map(j=>j.scrap?scrapCard(j):job(j)).join('')||`<p role="status">${status}</p>`}</div>`
+}
+async function loadJobAlert(id){
+ const state=activeAlert={id,ids:null}
+ jump('jobs',0,false,true)
+ try{state.ids=(await request(apiPath+'?alert='+encodeURIComponent(id))).ids}
+ catch{state.error=true}
+ if(activeAlert===state&&mode==='jobs'&&me?.role==='TRANSPORTER')render(true,true)
+}
 function listings(){
+if(activeAlert)return alertListings()
 let results=openJobs().filter(j=>!j.scrap&&dist(j)<=parseInt(filter.within)&&(filter.type.startsWith('All')||j.type===filter.type)&&(matchesMethod31(j,filter.method)));
 results.sort((a,b)=>filter.sort==='Nearest collection'?dist(a)-dist(b):filter.sort==='Newest request'?b.created-a.created:a.date.localeCompare(b.date));
 let miss=filter.near&&!originTown(filter.near)&&!jobs.some(j=>norm(j.from).includes(norm(filter.near)));
-const heading=desktop?.enabled()?desktopListing(results.length):`<div class="mobile introJobs"><p>Ready for your next move?</p><h1>Available jobs</h1></div><div class="title desktop"><h1>Available jobs</h1></div>${nearby(results.length)}`;
+const heading=desktop?.enabled()?desktopListing(results.length):`<div class="mobile introJobs"><div><p>Ready for your next move?</p><h1>Available jobs</h1></div>${offersButton()}</div><div class="title desktop"><h1>Available jobs</h1>${offersButton()}</div>${nearby(results.length)}`;
 return `${heading}
 <div class="stack">${results.map((j,index)=>job(j).replace('<div class="jobinfo">','<div class="jobinfo">'+(filter.near?pill(Math.round(dist(j))+' mi from '+esc(filter.near),'','pin'):''))+(index===0?banner('jobs'):'')).join('')||
 (openJobs().some(j=>!j.scrap)?empty('No jobs match your search',miss?'Check the location or try a nearby postcode.':'Try a wider radius or clear your filters.','clear','Clear filters'):empty('No live jobs','New requests will appear here.'))}</div>`
@@ -1266,7 +1285,7 @@ function trAccount(){
  <div class="pairD belowD"><section><h2>${ic('lock')} Login & security</h2>
  ${pref('email','mail','Change email',esc(me.email))}${pref('password','keyTag','Change password','Update your sign-in password')}</section>
  <section><h2>${ic('bell')} Preferences & support</h2>
- ${pref('alerts','bell','Job email alerts',me.daily?'Job summaries':'Off')}${btn('supportD',ic('help')+'<span><strong>Help & support</strong><small>View enquiries and get help</small></span>'+ic('right'),'optionD')}</section></div>
+ ${pref('alerts','bell','Messages &amp; alerts','Service messages and marketing')}${btn('supportD',ic('help')+'<span><strong>Help & support</strong><small>View enquiries and get help</small></span>'+ic('right'),'optionD')}</section></div>
  <div class="footD">${btn('profilepane:signout','Sign out','btn','exit')}<div>${btn('z:terms','Terms & Conditions','text')}${btn('z:privacy','Privacy Policy','text')}${btn('profilepane:delete','Delete account','text warnD')}</div></div>
  </div>`
 }
@@ -1474,6 +1493,47 @@ async function toggleQuoteTexts(button){
   toast(!enabled?'Quote and scrap texts turned off.':me?.quoteTexts?.mobile?'Quote and scrap texts turned on.':'Verify a UK mobile to receive texts.')
  }finally{button.disabled=false}
 }
+const tagIcon='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M3 3h9l9 9-9 9-9-9Z"/><circle cx="8" cy="8" r="1.5"/></svg>'
+function offersButton(){
+ if(!me?.messages||me.messages.offersSeen)return ''
+ return `<button type="button" class="callAlerts" data-a="getMarketing" aria-label="Get offers and promotions from MoveAMotor by email and text">${tagIcon}<span class="alertText">Get offers &amp; promotions<small>By email &amp; text</small></span></button>`
+}
+function messageControls(wide=false){
+ if(!me?.messages)return ''
+ const p=me.messages
+ const toggle=(key,title,icon,label)=>`<button type="button" role="switch" class="switchLine" data-a="changeAlert:${key}" aria-label="${title} by ${label}" aria-checked="${key==='daily'?!!me.daily:p[key]}"><span class="ch">${ic(icon)}${label}</span><span class="slide" aria-hidden="true"></span></button>`
+ const service=me.phoneVerified?'Job alerts, new scrap vehicles and updates on your quotes and bookings.':'Job alerts, new scrap vehicles and general service updates.'
+ return `<div class="prefWrap">
+ <section class="prefCard"><div class="kind"><div class="tile">${ic('bell')}</div><h2>Service messages</h2></div><p>${service}</p>
+ ${toggle('serviceTexts','Service messages','chat','Text message')}
+ ${toggle('daily','Job summaries','mail','Email summaries')}
+ ${wide?btn('td:sampleMail','Preview job email','sampleJobEmail'):''}
+ </section>
+ <section class="prefCard"><div class="kind"><div class="tile offers">${tagIcon}</div><h2>Marketing</h2></div><p>Offers and promotions from MoveAMotor.</p>
+ ${toggle('offerEmail','Marketing','mail','Email')+toggle('offerSms','Marketing','chat','Text message')}</section>
+ <div class="secure">${ic('lock')}<div><b>Account security</b>You’ll still receive any verification or password reset codes you request.</div></div>
+ </div>`
+}
+async function changeAlert(setting,b){
+ if(!me?.messages)return
+ const enabled=setting==='offers'||(b.getAttribute('role')==='switch'&&b.getAttribute('aria-checked')!=='true')
+ const inDialog=el('dialog').contains(b)
+ b.disabled=true
+ try{
+  if(setting==='daily')await send('alerts',{daily:enabled})
+  else await send('transporterAlerts',{setting,enabled})
+  await refresh()
+  if(!b.isConnected)return
+  if(inDialog){
+   b.setAttribute('aria-checked',String(setting==='daily'?me.daily:me.messages[setting]))
+  }else{
+   render(true,true)
+   el('main').querySelector(`[data-a="changeAlert:${setting}"]`)?.focus({preventScroll:true})
+  }
+  const name={offers:'Offers by email and text',offerEmail:'Marketing emails',offerSms:'Marketing texts',daily:'Job emails',serviceTexts:'Service texts'}[setting]
+  toast(name+' turned '+(enabled?'on.':'off.'))
+ }finally{b.disabled=false}
+}
 function account(){
 if(desktop?.enabled())return desktop.account();
 const c=customer();
@@ -1481,7 +1541,7 @@ const group=(t,rows,extra='')=>`<section class="agroup"><h2>${t}</h2><div>${rows
 const personal=[['personal','user','Personal details','Name, email and phone']];
 if(!c)personal.push(['business','business','Business & photos','Your transporter profile'],['insurance','shield','Insurance declaration','Your declaration and responsibilities']);
 const security=[['security','lock','Login & security','Sign-in details and password']];
-if(!c)security.unshift(['alerts','bell','Job email alerts','Your email preferences']);
+if(!c)security.unshift(['alerts','bell','Messages &amp; alerts','Service messages and marketing']);
 const support=[['help','help','Help & support','Quotes, scrap offers and safety'],['tickets','ticket','My support enquiries','View replies from support'],['terms','doc','Terms & Conditions','Marketplace rules'],['privacy','shield','Privacy Policy','How we use your information'],['signout','exit','Sign out','End this session on this device'],['delete','bin','Delete account','Review permanent account deletion']];
 return `<div class="${c?'mobile':'transacc'}"><div class="accountIntro"><h1>Your account</h1><p>${c?'Everything in one place.':'Send quotes, make offers and chat for free.'}</p></div><div class="idaccount">${accountPicture()}<div class="grow"><strong>${displayName()}</strong><span>${roleName()} account</span><small>${z.restricted[user]?'Restricted':'Active'}</small></div>${icon('profilepane:personal','pencil','Edit personal details','orangeDisc')}</div>
 ${c?'':banner('business')+offersFor(true)}<div class="accountgroups">${contactChecks()}${group(c?'Your details':'Profile & business',personal)}${group('Preferences',security,quoteTextSwitch())}${group('Support & account',support)}</div></div>${c?desktopCustomer():trAccount()}`
@@ -1912,7 +1972,11 @@ ${editing?note('Current quote · '+money(q.price),'The customer will see your up
  if(!wide)mountBidNote(q)
 }
 
-function jump(k,which=0,open=false){
+function jump(k,which=0,open=false,openingAlert=false){
+if(!openingAlert&&activeAlert){
+ activeAlert=null
+ if(location.pathname==='/transporter')history.replaceState(null,'','/transporter')
+}
 if(k!=='mine')publishedRequest=''
 if(k==='quotes')quoteKind='all'
 if(cd?.enabled())cd.navigate(k);
@@ -1998,6 +2062,14 @@ if(el('mobileHeaderMenu')){
 if(a.startsWith('enquire:')&&web26()&&z.page==='advertise')return advertising?.enquire(a.split(':')[1])
 if(a.startsWith('editPlacement:')&&admin26())return advertising?.edit(a.split(':')[1])
 if(securityAction(a))return
+if(a==='joinTexts'){
+ signup.serviceTexts=signup.serviceTexts===false
+ b.setAttribute('aria-pressed',String(!signup.serviceTexts))
+ b.textContent=signup.serviceTexts?'Turn off now':'Texts off · Turn on'
+ return
+}
+if(a==='getMarketing')return act(()=>changeAlert('offers',b))
+if(a.startsWith('changeAlert:'))return act(()=>changeAlert(a.split(':')[1],b))
 if(a==='toggleQuoteTexts')return act(()=>toggleQuoteTexts(b))
 if(a.startsWith('cd:'))return cd?.click(a.slice(3));
 if(cd?.enabled())cd.beforeAction(a)
@@ -2238,6 +2310,7 @@ privacy:['Privacy Policy','How MoveAMotor uses information when you request quot
 ['Purposes and lawful bases','We use information needed to provide the account, matching, quote and messaging features you request under our contract with you. This includes service notices and alerts you choose. We use proportionate security logs, reports and support records for our legitimate interests in preventing misuse, answering complaints and protecting members, balanced against your rights.','We also process records to meet legal obligations. Where consent is the basis for an optional feature, you may withdraw it for future use. We do not use private messages or uploads for advertising under these terms.'],
 ['Mobile and email verification','For UK mobile checks and password recovery, PureSMS receives the number and a short-lived code. We limit requests and keep SMS usage counts. Only confirmed contact details can be used to reset a password. You can verify or correct your backup email in Account.'],
 ['Quote and scrap alerts','When text alerts are available, we automatically send a service text to your verified UK mobile for each new transport quote or scrap offer. You can turn these off in Account. Your quotes and offers remain in Messages. PureSMS receives your mobile number and a short notice with a link to sign in. We leave prices, vehicle details and routes out of the text.'],
+['Transporter messages','Service texts are on by default for new and existing transporters. They cover job alerts, new scrap vehicles and service updates. Earlier accounts may receive general notices on the saved UK mobile even if it was added before mobile checks. PureSMS receives the number and the notice. The link opens listings after sign-in.','Offers and promotions are optional. Get offers & promotions switches on both email and text. We record your choices and when you make them. Manage each channel in Account under Messages & alerts. Turning service texts off does not stop verification or password reset codes you request.'],
 ['Providers and transfers','We use hosting, storage, authentication, email, SMS, mapping and security services to operate the marketplace. Access is limited to what is necessary. We may disclose information when required by law or necessary to protect legal rights. Where data is transferred outside the UK, applicable safeguards or an adequacy decision are required. Contact us for details of any safeguards.'],
 ['Retention and account deletion','We keep account data while needed to provide the account. A listing leaves search when it expires or is removed. Deleting a conversation removes it from your inbox, not necessarily the other participant’s copy. Reports, messages and security records may be retained as necessary to investigate abuse, resolve disputes, defend claims or comply with law.','Request deletion under Account or contact support if you cannot sign in. We remove or anonymise data we no longer need. Limited records from earlier bookings, verification checks or transactions may still be needed for legal, accounting and complaint obligations. Access is restricted.'],
 ['Website analytics','If you allow website analytics, we use a random browser identifier for up to 30 days to estimate unique browsers. We count page views by UK day and hour, device category, traffic source and views and clicks for sponsor and affiliate placements. We use this information to improve MoveAMotor and report aggregate advertising results.','Our analytics table keeps a digest of the random ID and a random page reference for 30 days. It does not store IP addresses, account IDs, contact details, full URLs, search terms or messages. A traffic source category lasts up to 30 minutes after activity in the tab. We count registrations from account records separately. Only summary figures are shown to administrators. You can withdraw permission in Cookie settings.'],
@@ -2395,9 +2468,9 @@ async function openJobSummary(root){
  try{
   if(!summaryBundle)summaryBundle=new Promise((resolve,reject)=>{
    const css=document.createElement('link')
-   css.rel='stylesheet';css.href='/market/job-summary.css?v=1224s2'
+   css.rel='stylesheet';css.href='/market/job-summary.css?v=1224alerts1'
    const js=document.createElement('script')
-   js.src='/market/job-summary.js?v=1224s2'
+   js.src='/market/job-summary.js?v=1224alerts1'
    js.onload=resolve;js.onerror=reject
    document.head.append(css,js)
   })
@@ -2414,7 +2487,7 @@ async function openAnnouncements(root){
    const css=document.createElement('link')
    css.rel='stylesheet';css.href='/market/announcements.css?v=1224a1'
    const js=document.createElement('script')
-   js.src='/market/announcements.js?v=1224notices2'
+   js.src='/market/announcements.js?v=1224alerts1'
    js.onload=resolve;js.onerror=reject
    document.head.append(css,js)
   })
@@ -2465,7 +2538,7 @@ function dashboard26(){
  return summary26('Control Centre','Manage requests, accounts and marketplace safety.')+`<div class="stats26">${stats.map(([k,i,t,n,c,f])=>btn('z:filtered:'+k+':'+f,mark26(i,c)+`<span><strong>${n}</strong><small>${t}</small></span>`,'stat26')).join('')}</div>
  <div class="split26"><section class="block26">${head26('Needs attention')}${work.join('')||empty26('No open reports or support messages.')}</section>
  <section class="block26">${head26('Quick access')}${queue26('drivers','shield','Transporter accounts','Check declarations and quoting access','green')}${queue26('reviews','star26','Review moderation','Check feedback and profile reviews','orange')}</section></div>
- <div class="block26">${queue26('job-summary','newQuotes','Job summaries','Choose transport jobs and scrap vehicles to email to transporters','orange')}${queue26('announcements','mail','Announcements','Send an email or text and check previous messages','blue')}</div>
+ <div class="block26">${queue26('job-summary','newQuotes','Job summaries','Email or text transporters about selected jobs and scrap vehicles','orange')}${queue26('announcements','mail','Announcements','Send an email or text and check previous messages','blue')}</div>
  ${smsPanel()}
  <section class="block26">${head26('Live requests','requests')}${jobList26(list.slice(0,5))}</section>`
 }
@@ -2558,7 +2631,7 @@ function results26(){
 function adminPage26(){
  const p=z.page;
  if(p==='centre')return dashboard26();
- if(p==='job-summary')return summary26('Job summaries','Choose the listings and when to email transporters. There is no automatic daily email.')+'<section id="jobSummary" aria-label="Job summaries"><p role="status">Loading available listings…</p></section>'
+ if(p==='job-summary')return summary26('Job summaries','Choose transport jobs, scrap vehicles or both. Send a one-off text or email, or schedule an email.')+'<section id="jobSummary" aria-label="Job summaries"><p role="status">Loading available listings…</p></section>'
  if(p==='announcements')return summary26('Announcements','Send a one-off service update by email or text.')+'<section id="announcements" aria-label="Announcements"><p role="status">Loading recipients…</p></section>'
  if(p==='analytics')return '<section id="siteStats" aria-label="Website Analytics"><p role="status">Loading website analytics…</p></section>'
  if(p==='advertising')return advertising?.admin()||empty26('Refresh to load advertising settings.')
@@ -3012,6 +3085,11 @@ function enter(k){
  if(!me)return showAccess()
  if(me.role==='ADMIN')return go26(location.hash==='#job-summary'||k==='job-summary'?'job-summary':location.hash==='#announcements'?'announcements':location.hash==='#analytics'||k==='analytics'?'analytics':'centre')
  z.area='app';z.page='app';z.history=[]
+ if(!customer()&&pendingAlert){
+  const key=pendingAlert
+  pendingAlert=''
+  return loadJobAlert(key)
+ }
  const screens=customer()?['home','mine','account','post','scrap','inbox']:['jobs','quotes','inbox','account','scrap']
  if(!customer()&&k==='email-preferences'){
   jump('account')
@@ -3109,6 +3187,7 @@ function route29(tab,kind){
  showAccess(tab==='work'?'driver':'customer',false)
 }
 function outside(){
+ activeAlert=null;pendingAlert=''
  mode='';user='';me=null;today=new Date().toISOString().slice(0,10)
  jobs=[];quotes=[];folder='all';query='';filter=orig();draft=null;typed={};photo='';voice=false;thread=false;jobFilter=0
 }
@@ -3127,6 +3206,7 @@ function routeIn(){
  cd?.restore(history.state)
  const path=location.pathname.replace(/\/+$/,'')||'/'
  const params=new URLSearchParams(location.search)
+ pendingAlert=path==='/transporter'&&/^[a-f0-9-]{36}$/i.test(params.get('a')||'')?params.get('a'):''
  const intent=params.get('request');
  serviceIntent=['/register','/login','/get-quotes','/scrap'].includes(path)&&['quote','non-running','scrap'].includes(intent)?intent:'';
  const role=(params.get('role')||'').toLowerCase()==='transporter'||path.startsWith('/transporter')?'driver':'customer'
@@ -3152,6 +3232,7 @@ function afterRender(){
  const p=location.pathname
  if(p!=='/reset-password'&&p!=='/forgot-password'&&typeof history!=='undefined'){
    let url=web26()?Object.keys(publicRoutes).find(path=>publicRoutes[path]===z.page):admin26()?'/admin':inSignup()?(mode==='login62'?'/login':'/register'):({mine:'/customer/requests',home:'/customer',post:'/get-quotes',inbox:'/messages',profile:'/messages',account:'/account',jobs:'/transporter',quotes:'/transporter/quotes',scrap:'/scrap'})[mode]
+   if(mode==='jobs'&&activeAlert&&url==='/transporter')url+='?a='+activeAlert.id
    if(guest?.active){guest.address(mode,signup);url=''}
    if(serviceIntent&&inSignup()&&!web26())url+='?request='+serviceIntent;
    else if(!inSignup())serviceIntent='';
@@ -3385,7 +3466,7 @@ function pane(id){
   email:['Change email',liveForm('changeEmail',fieldInput('email','New email address','','email')+passInput(),'Send verification code')],
   password:['Change password',liveForm('password',fieldInput('currentPassword','Current password','','password')+fieldInput('newPassword','New password','','password','required minlength="8"')+fieldInput('confirmPassword','Confirm password','','password'))],
   business:['Business & photos',face(user)+btn('profilepane:photo','Change photo','btn','camera')+liveForm('profile',fieldInput('business','Business name',m.name)+fieldInput('town','Town or service area',m.town,'text','maxlength="75"')+`<label>About your business<textarea name="bio" maxlength="600">${esc(m.bio)}</textarea></label>`)],
-  alerts:['Job email alerts',liveForm('alerts','<b>Transport jobs and scrap vehicles</b>'+['Job summaries','Off'].map(t=>`<label class="option">${t}<input type="radio" name="daily" value="${t}" ${prefs[user]===t?'checked':''}></label>`).join(''))],
+  alerts:['Messages &amp; alerts','<p>Changes are saved automatically.</p>'+messageControls()],
   insurance:['Insurance declaration',me.declared?note('Declaration recorded','You’re responsible for the licences and insurance you need for each job.','shield'):liveForm('declare','<label class="flex"><input type="checkbox" name="agree" required>I confirm I hold and will maintain the licences and insurance needed for each job I accept, including cover for the customer’s vehicle while I drive or carry it.</label>','Confirm declaration')],
   signout:['Sign out',`<p>End your session on this device?</p>${btn('logout','Sign out','btn primary')}`],
   delete:['Delete account',liveForm('eraseAccount','<p>Save what you need first. Deleting your account permanently removes access and does not cancel private agreements. Remove open requests before continuing.</p>'+act26('erase','Read deletion guide')+passInput()+fieldInput('confirmation','Type DELETE to confirm','','text','required pattern="DELETE"'),'Permanently delete account')]
@@ -3441,7 +3522,7 @@ async function submitLive(f,d){
    }finally{if(button.isConnected)button.textContent=label}
   }
   Object.assign(signup,{name:d.display.trim(),email:d.email.trim(),phone:d.phone.trim(),useEmail:!!d.useEmail,terms:!!d.agree})
-  pendingJoin={...d,useEmail:!!d.useEmail,role:signup.role==='driver'?'TRANSPORTER':'CUSTOMER',agree:!!d.agree}
+  pendingJoin={...d,serviceTexts:signup.serviceTexts!==false,useEmail:!!d.useEmail,role:signup.role==='driver'?'TRANSPORTER':'CUSTOMER',agree:!!d.agree}
   return issue()
  }
  if(f.id==='codeForm'){
@@ -3765,6 +3846,7 @@ document.addEventListener('visibilitychange',()=>{
 })
 // Desktop-only views share the signed-in marketplace's actions and data.
 const desktop=window.createTransporterDesktop?.({
+ messageControls,offersButton,
  banner,offersFor,contactChecks,
  el,esc,act,modal,toast,refresh,send,photoData,render,jump,
  policy:policy26,faq:faq26,jobs:()=>openJobs(),
@@ -3821,13 +3903,13 @@ boot()
 setInterval(async()=>{
  if(document.hidden||busy||!me||recordSession||chatVoice?.active()||!el('overlay').hidden||!['inbox','jobs','quotes','mine','scrap'].includes(mode)||!el('scroll')||z.area!=='app'||mode==='scrap'&&customer())return
  if(document.activeElement?.matches('input,textarea,select'))return
- const before=JSON.stringify([jobs,quotes,...blocked]),n=refreshSeq,priorDay=today
+ const before=JSON.stringify([jobs,quotes,me.messages,...blocked]),n=refreshSeq,priorDay=today
  try{
   const s=await request(apiPath)
   if(busy||chatVoice?.active()||refreshSeq!==n||!el('overlay').hidden||document.activeElement?.matches('input,textarea,select'))return
   if(s.me?.id!==me?.id)return location.replace('/login')
   hydrate(s)
-  if(before!==JSON.stringify([jobs,quotes,...blocked])||(mode==='inbox'&&priorDay!==today))render(true)
+  if(before!==JSON.stringify([jobs,quotes,me.messages,...blocked])||(mode==='inbox'&&priorDay!==today))render(true)
  }catch{}
 },15000)
 

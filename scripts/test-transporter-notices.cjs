@@ -9,7 +9,7 @@ const {transformSync}=require('next/dist/build/swc')
 function fixture(){
   const contact=(i,role='TRANSPORTER')=>({
     id:'account-'+i,role,accountStatus:'ACTIVE',email:'user'+i+'@example.co.uk',
-    phone:'+447701'+String(i).padStart(6,'0'),verifiedMobile:null,emailVerifiedAt:new Date(),marketProfile:null
+    insuranceDeclaredAt:new Date(),insuranceDeclarationVersion:'2026-12-10',phone:'+447701'+String(i).padStart(6,'0'),verifiedMobile:null,emailVerifiedAt:new Date(),marketProfile:null
   })
   const users=Array.from({length:23},(_,i)=>contact(i))
   users[0].verifiedMobile=users[0].phone
@@ -21,7 +21,9 @@ function fixture(){
   customer.verifiedMobile=customer.phone
   users.push(customer)
   const out=[],usage=[],previews=[]
+  const listings=[{id:'car',transportType:'ANY',vehicleMake:'Ford'},{id:'scrap',transportType:'SCRAP',vehicleMake:'Nissan'}]
   const db={
+    transportJob:{findMany:async({where})=>listings.filter(j=>where.id.in.includes(j.id))},
     user:{findFirst:async()=>admin,findMany:async()=>users.filter(u=>u.accountStatus==='ACTIVE')},
     smsDispatch:{findMany:async()=>usage,createMany:async({data})=>usage.push(...data),
       update:async({where,data})=>Object.assign(usage.find(u=>u.id===where.id),data)},
@@ -35,9 +37,10 @@ function fixture(){
     $transaction:fn=>fn(db),$queryRaw:async()=>[]
   }
   const mocks={'./prisma':{prisma:db},'./email':{transactionalNotificationsEnabled:()=>true},
-    './job-expiry':{},'./mobile-rate-limit':{},'./seo':{SITE_URL:'https://moveamotor.co.uk'}}
+    './job-expiry':{collectionDateCutoff:()=>new Date()},'./supabase-storage':{},
+    './daily-job-email':{jobInfo:j=>({vehicle:j.vehicleMake,scrap:j.transportType==='SCRAP'})},'./mobile-rate-limit':{},'./seo':{SITE_URL:'https://moveamotor.co.uk'}}
   const offline=async(_url,options)=>{out.push(JSON.parse(options.body));return Response.json({id:'ok'})}
-  for(const mod of ['uk-mobile','market-problem','sms','quote-texts','admin-announcements']){
+  for(const mod of ['uk-mobile','market-problem','sms','quote-texts','transporter-alerts','transporter-declaration','admin-announcements','job-digest','job-texts']){
     const {code}=transformSync(readFileSync(join(__dirname,'../src/lib',mod+'.ts'),'utf8'),{
       jsc:{parser:{syntax:'typescript'},target:'es2022'},module:{type:'commonjs'}})
     const api={}
@@ -49,7 +52,11 @@ function fixture(){
   const preview=(d={})=>announcementAction(admin,{...draft,action:'preview',...d})
   const confirm=(p,d={})=>announcementAction(admin,{...draft,action:'send',quantity:p.quantity,
     previewId:p.previewId,serviceOnly:true,generalNotice:true,...d})
-  return {users,env,usage,out,preview,confirm,dashboard:()=>announcementDashboard(admin,0)}
+  const text=d=>mocks['./job-texts'].jobTextAction(admin.id,d)
+  const review=(ids=['car','scrap'])=>text({action:'previewText',ids})
+  const sendReview=(p,changes={})=>text({action:'sendText',id:p.id,quantity:p.quantity,ids:['car','scrap'],confirmed:true,...changes})
+  return {users,env,usage,out,preview,confirm,listings,review,sendReview,previews,
+    preferences:mocks['./transporter-alerts'],textDashboard:mocks['./job-texts'].textDashboard,dashboard:()=>announcementDashboard(admin,0)}
 }
 
 test('only the new SMS group includes the earlier numbers, with one charge per mobile',async()=>{
@@ -158,5 +165,86 @@ test('both daily and monthly reserves prevent over-budget previews',async()=>{
     for(let i=0;i<n;i++)usage.push({purpose:'quotes',state:'accepted',createdAt:new Date(Date.now()-age)})
     await assert.rejects(preview(),/allowance/)
     assert.equal(out.length,0)
+  }
+})
+
+test('service defaults keep offers separate, opt-outs persist and offers stay tied to each destination',()=>{
+  const {users,preferences:{messagePreferences,changedPreferences}}=fixture()
+  const member=users[1]
+  member.marketProfile={business:'Original'}
+  const set=(setting,enabled)=>member.marketProfile=changedPreferences(member,{setting,enabled})
+  const state=()=>messagePreferences(member)
+  assert.deepEqual(state(),{serviceTexts:true,offerEmail:false,offerSms:false,offersSeen:false,hasMobile:true})
+  set('serviceTexts',false)
+  set('offers',true)
+  assert.equal(member.marketProfile.business,'Original')
+  assert.deepEqual(state(),{serviceTexts:false,offerEmail:true,offerSms:true,offersSeen:true,hasMobile:true})
+  member.phone='+447701005001'
+  assert.equal(state().offerSms,false)
+  assert.equal(state().offerEmail,true)
+  set('offerEmail',false)
+  assert.equal(state().offersSeen,true)
+  assert.throws(()=>set('offers',true))
+  assert.throws(()=>set('serviceTexts','false'))
+  assert.throws(()=>changedPreferences(users.at(-1),{setting:'offers',enabled:true}))
+})
+
+test('selected transport and scrap alerts use one SMS and can only be confirmed once',async()=>{
+  const {out,usage,review,sendReview,previews,textDashboard}=fixture()
+  const stats=await textDashboard()
+  assert.equal(stats.recipients,15)
+  assert.equal(stats.unverified,14)
+  assert.equal(stats.maxCost,10.08)
+  const p=await review()
+  assert.equal(p.cost,0.5)
+  assert.equal(p.quantity,15)
+  assert.match(p.body,/1 transport job and 1 scrap vehicle/)
+  assert(p.body.endsWith(p.id)&&p.body.length<=160)
+  assert.doesNotMatch(JSON.stringify(p),/447701|@example/)
+  assert.doesNotMatch((await review(['scrap'])).body,/transport job/)
+  assert.doesNotMatch((await review(['car'])).body,/scrap vehicle/)
+  assert.equal(usage.length,0)
+  assert.equal(out.length,0)
+  await assert.rejects(sendReview(p,{confirmed:false}))
+  await assert.rejects(sendReview(p,{ids:['scrap']}))
+  await assert.rejects(sendReview(p,{body:'freeform'}))
+  assert.equal(out.length,0)
+  assert.equal((await sendReview(p)).accepted,15)
+  assert.deepEqual(JSON.parse(previews[0].subject),['car','scrap'])
+  await assert.rejects(sendReview(p))
+  assert.equal(out.length,15)
+  assert.equal(usage.length,15)
+})
+
+test('recheck opted-out, suspended and changed accounts and selected listings before send',async()=>{
+  for(const change of [
+    x=>x.users[0].marketProfile={serviceTexts:false},
+    x=>x.users[1].marketProfile={serviceTexts:false},
+    x=>x.users[1].phone='+447701005500',
+    x=>x.users[1].transporterVerification={status:'SUSPENDED'},
+    x=>x.users[1].workRestricted=true,
+    x=>x.listings.pop(),
+    x=>x.listings[1].vehicleMake='Changed'
+  ]){
+    const x=fixture(),p=await x.review()
+    change(x)
+    await assert.rejects(x.sendReview(p),/changed/)
+    assert.equal(x.out.length,0)
+    assert.equal(x.usage.length,0)
+  }
+  const x=fixture()
+  x.users[1].marketProfile={serviceTexts:false,offerSms:true}
+  assert.equal((await x.dashboard()).groups.transporterNotices.sms,14)
+  assert.equal((await x.review()).quantity,14)
+})
+
+test('changes to daily or monthly headroom after review block all job alerts',async()=>{
+  for(const [count,age] of [[26,0],[236,86400000]]){
+    const x=fixture(),p=await x.review()
+    for(let i=0;i<count;i++)x.usage.push({purpose:'quotes',state:'accepted',createdAt:new Date(Date.now()-age)})
+    await assert.rejects(x.review(),/allowance/)
+    await assert.rejects(x.sendReview(p),/allowance/)
+    assert.equal(x.out.length,0)
+    assert.equal(x.usage.length,count)
   }
 })

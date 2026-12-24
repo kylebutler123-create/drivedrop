@@ -33,6 +33,15 @@ export async function GET(request:Request){
    }
   }
   const u=await currentUser()
+  if(params.has('alert')){
+   if(u?.role!=='TRANSPORTER'||u.accountStatus!=='ACTIVE')return json({error:'Transporter access required.'},403)
+   const limit=checkRateLimit(request,'job-alert',40,60000,u.id)
+   if(!limit.allowed)return rateLimitResponse(limit.retryAfterSeconds)
+   const id=z.string().uuid().safeParse(params.get('alert'))
+   if(!id.success)return json({ids:[]})
+   const alert=await prisma.adminAnnouncement.findFirst({where:{id:id.data,channel:'sms',audience:'jobAlerts',sentAt:{not:null}},select:{subject:true}})
+   return json({ids:alert?.subject?JSON.parse(alert.subject):[]})
+  }
   if(params.has('audience')){
    if(u?.role!=='ADMIN')return json({error:'Administrator access required.'},403)
    const days=Number(params.get('audience'))

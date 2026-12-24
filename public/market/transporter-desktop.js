@@ -46,7 +46,7 @@ rows=r=>`<dl class="fields">${r.map(([l,t])=>`<div><dt>${l}</dt><dd>${t}</dd></d
 note=(t,i='note')=>`<div class="note">${ic(i)}<div>${t}</div></div>`,
 stars=n=>`<span class="stars" aria-label="${n} out of 5">${[1,2,3,4,5].map(x=>ic('star',x<=n?'star':'dim')).join('')}</span>`,
 initials=s=>e(s.split(' ').slice(0,2).map(x=>x[0]).join(''))
-const side=[['overview','grid','Overview'],['personal','user','Personal details'],['business','business','Business profile'],['photos','image','Profile photos'],['insurance','shield','Insurance declaration'],['reviews','star','Customer reviews'],[],['alerts','bell','Job email alerts'],['security','lock','Login & security'],['support','help','Help & support'],[],['signout','exit','Sign out']]
+const side=[['overview','grid','Overview'],['personal','user','Personal details'],['business','business','Business profile'],['photos','image','Profile photos'],['insurance','shield','Insurance declaration'],['reviews','star','Customer reviews'],[],['alerts','bell','Messages &amp; alerts'],['security','lock','Login & security'],['support','help','Help & support'],[],['signout','exit','Sign out']]
 const topNav={jobs:'Available jobs',quotes:'My quotes',scrap:'Scrap vehicles',messages:'Messages',overview:'Account'}
 const titles={...topNav,...Object.fromEntries(side.filter(x=>x.length).map(([k,i,t])=>[k,t])),public:'Public profile',tickets:'My enquiries',terms:'Terms & Conditions',privacy:'Privacy Policy'}
 let page='overview',reviewFilter=0,supportTab='faq',draftImage=null
@@ -175,7 +175,7 @@ function publicProfile(){
  <div class="row small break">${ic('pin')}${e(locationLabel())}</div><p class="break">${e(app.state.member.bio)}</p></div></section>
  <section class="card pad" id="allreviews"><h2>Customer reviews</h2>${reviewRows()}</section></div>`
 }
-function alerts(){const daily=app.state.me.daily;return pageTitle('Choose whether to receive emails about available transport jobs and scrap vehicles.')+`<section class="card pad stack"><div class="row">${sym('mail')}<h2 class="grow">Job summaries</h2><button type="button" class="switch" data-a="td:daily" role="switch" aria-label="Job summaries" aria-checked="${daily}"></button></div><p>Each summary features selected listings with collection dates and locations. You can still browse jobs whenever you like.</p>${rows([['Delivery',daily?status('On'):tag('Off','','neutral')],['Email address',e(app.state.me.email)]])}<div class="row">${btn('sampleMail','Preview email','btn','eye')+btn('jobs','Browse jobs','btn navy')}</div></section>${note('Changing this setting only affects the job summary. Account and security emails stay on.','lock')}`}
+function alerts(){return pageTitle('Changes are saved automatically.')+app.messageControls(true)}
 function security(){return pageTitle('Manage your sign-in details and account access.')+`<section class="card pad"><h2>Sign-in details</h2>${setting('mail','Email address',e(app.state.me.email)+' &nbsp; '+verified(),btn('email','Change email','btn'))+setting('lock','Password','••••••••••••',btn('password','Change password','btn'))}</section><section class="card pad"><h2>Account access</h2>${setting('exit','Sign out','End your session on this device.',btn('signout','Sign out','btn'))+setting('trash','Delete account','Review what happens if you permanently close your account.',btn('delete','Delete account','btn danger'))}</section>`}
 const qa=(title,body)=>`<details><summary>${e(title)}${ic('down')}</summary>${body.map(p=>`<p>${e(p)}</p>`).join('')}</details>`
 function support(){
@@ -239,7 +239,7 @@ function listingHeading(n,scrap,filters){
  const selects=filters.types
   .replaceAll('<label>','<label class="field">').replaceAll('<select ','<span class="select"><select ').replaceAll('</select>','</select>'+ic('down')+'</span>')
  const count=n+' '+(scrap?'vehicle':'job')+(n===1?'':'s')+(f.near?' near '+e(f.near)+' · '+e(f.within)+(usingGPS?' · Current location':''):' available')
- return `<div class="tdRoot"><div class="stack sectionHead">${pageTitle(intro,btn('alerts','Job email alerts','btn','bell'),title)}
+ return `<div class="tdRoot"><div class="stack sectionHead">${pageTitle(intro,scrap?'':app.offersButton(),title)}
  <form id="nearby" class="card pad filter ${scrap?'scrap':''}">
  ${field('near','Collection near',f.near,'id="origin" placeholder="Town or postcode" list="places" maxlength="60"')}
  <datalist id="places">${towns.map(([s,p])=>'<option value="'+e(s)+'">'+e(p)+'</option>').join('')}</datalist>

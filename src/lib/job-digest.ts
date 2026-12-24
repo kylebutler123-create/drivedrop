@@ -14,8 +14,8 @@ const eligibleWhere={role:'TRANSPORTER',accountStatus:'ACTIVE',workRestricted:fa
 const emailFormat=z.string().email()
 const enabled=()=>process.env.VERCEL_ENV==='production'&&transactionalNotificationsEnabled()&&!!process.env.RESEND_API_KEY
 const hash=(v:unknown)=>createHash('sha256').update(JSON.stringify(v)).digest('hex')
-const version=(j:Listing)=>hash([j.id,jobInfo(j),j.collectionDate,j.windowEnd,j.vehiclePhotoPath])
-const groupCounts=(jobs:Listing[])=>{
+export const version=(j:Listing)=>hash([j.id,jobInfo(j),j.collectionDate,j.windowEnd,j.vehiclePhotoPath])
+export const groupCounts=(jobs:Listing[])=>{
   const scrap=jobs.filter(job=>jobInfo(job).scrap).length
   return {jobs:jobs.length-scrap,scrap}
 }
@@ -33,7 +33,7 @@ async function audience(db:Db,ids?:string[]){
   })
 }
 
-async function inventory(db:Db,ids?:string[],at=new Date()){
+export async function inventory(db:Db,ids?:string[],at=new Date()){
   const cutoff=collectionDateCutoff(at)
   return db.transportJob.findMany({where:{
     ...(ids?{id:{in:ids}}:{}),marketHidden:false,withdrawnAt:null,status:{in:['OPEN','QUOTED']},
