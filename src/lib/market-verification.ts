@@ -15,7 +15,7 @@ import {smsEnabled,sendSms} from './sms'
 import {ukMobile} from './uk-mobile'
 export const contactNumber=z.string().trim().regex(/^\+?[\d ()-]{7,30}$/).refine(s=>/^\d{7,15}$/.test(s.replace(/\D/g,'')))
 const address=z.string().trim().max(125).email().toLowerCase()
-const credentials=z.object({email:address,password:z.string().min(8).max(72).refine(v=>Buffer.byteLength(v)<=72),display:z.string().trim().min(2).max(56),phone:contactNumber,role:z.enum(['CUSTOMER','TRANSPORTER']),agree:z.boolean()})
+const credentials=z.object({email:address,password:z.string().min(8).max(72).refine(v=>Buffer.byteLength(v)<=72),display:z.string().trim().min(2).max(56),phone:contactNumber,role:z.enum(['CUSTOMER','TRANSPORTER']),agree:z.boolean(),serviceTexts:z.boolean().optional()})
 const hash=(v:string)=>createHash('sha256').update(v).digest('hex')
 const key=(challenge:string,code:string)=>hash('moveamotor:verify:'+challenge+':'+code)
 const invalid='That code is invalid or has expired. Request another code.'
@@ -44,7 +44,7 @@ export async function verification(request: Request,d:any,u:User|null,publish:Pu
     ensure(mobile,'Enter a valid UK mobile number or choose email verification.')
     ensure(!await prisma.user.findUnique({where:{verifiedMobile:mobile},select:{id:true}}),'This mobile is already registered. Sign in or reset your password.')
    }
-   data={name:c.display,phone:c.phone,role:c.role,passwordHash:await bcrypt.hash(c.password,12)}
+   data={name:c.display,phone:c.phone,role:c.role,...(c.role==='TRANSPORTER'?{serviceTexts:c.serviceTexts!==false}:{}),passwordHash:await bcrypt.hash(c.password,12)}
   }
   ensure(!await prisma.user.findUnique({where:{email},select:{id:true}}),accountError)
   const challenge=randomBytes(32).toString('hex')
@@ -89,7 +89,7 @@ export async function verification(request: Request,d:any,u:User|null,publish:Pu
     pendingEmail:email,emailVerifiedAt:null,emailVerificationSource:null
    }:verified
    if(data.smsPhone)ensure(ukMobile(data.phone)===data.smsPhone,invalid)
-   user=await tx.user.create({data:{...identity,role:data.role,name:data.name,passwordHash:data.passwordHash,phone:data.phone,...(data.role==='TRANSPORTER'?{insuranceDeclaredAt:new Date(),insuranceDeclarationVersion:declarationVersion}:{})}})
+   user=await tx.user.create({data:{...identity,role:data.role,name:data.name,passwordHash:data.passwordHash,phone:data.phone,...(data.role==='TRANSPORTER'?{marketProfile:{serviceTexts:data.serviceTexts!==false},insuranceDeclaredAt:new Date(),insuranceDeclarationVersion:declarationVersion}:{})}})
   }
   // Consume the single-use code and create the first listing atomically.
   // A rejected listing leaves the code usable and creates no partial account.

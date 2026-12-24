@@ -1,3 +1,4 @@
+import {changedPreferences} from './transporter-alerts'
 import {ukMobile} from './uk-mobile'
 import {savePlacement} from './market-advertising'
 import {createHash} from 'node:crypto'
@@ -111,6 +112,11 @@ async function run(tx:Tx,account:User,d:any):Promise<{jobId?:string,newQuoteId?:
  if(a==='settings'){
   const parsed=settings.parse(d.settings)
   await tx.marketInbox.upsert({where:{owner:uid},create:{owner:uid,settings:parsed},update:{settings:parsed}})
+  return {}
+ }
+ if(a==='transporterAlerts'){
+  const marketProfile=changedPreferences(u,d)
+  await tx.user.update({where:{id:uid},data:{marketProfile}})
   return {}
  }
  if(a==='quoteTexts'){

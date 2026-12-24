@@ -4,6 +4,8 @@ import type {Prisma,User} from '@prisma/client'
 import {prisma} from './prisma'
 import {ensure} from './market-problem'
 import {ukMobile} from './uk-mobile'
+import {serviceTexts} from './transporter-alerts'
+import {hasDeclaration} from './transporter-declaration'
 import {wantsQuoteTexts} from './quote-texts'
 import {transactionalNotificationsEnabled,sendTransactionalEmailBatch} from './email'
 import {singleAnnouncement, smsCost, smsPence, smsEnabled, smsUsage, spareTexts,
@@ -22,7 +24,8 @@ const confirm=z.object({action:z.literal('send'),...fields,previewId:z.string().
 const input=z.discriminatedUnion('action',[preview,confirm])
 type Draft=z.infer<typeof preview>|z.infer<typeof confirm>
 type Database=Prisma.TransactionClient
-const columns={id:true,role:true,email:true,emailVerifiedAt:true,phone:true,verifiedMobile:true,marketProfile:true} as const
+const columns={id:true,role:true,email:true,emailVerifiedAt:true,phone:true,verifiedMobile:true,marketProfile:true,workRestricted:true,
+  insuranceDeclaredAt:true,insuranceDeclarationVersion:true,transporterVerification:{select:{status:true}}} as const
 type Contact=Prisma.UserGetPayload<{select:typeof columns}>
 const emailFormat=z.string().email()
 function emailFor(u:Contact){
@@ -56,11 +59,11 @@ async function contacts(db:Database){
   const emails=new Set<string>(),phones=new Set<string>()
   return accounts.map(({u,mobile})=>{
     const email=emailFor(u)
-    const permitted=wantsQuoteTexts(u.marketProfile)
+    const permitted=u.role==='TRANSPORTER'?serviceTexts(u.marketProfile):wantsQuoteTexts(u.marketProfile)
     const noticeOnly=mobile&&permitted&&u.role==='TRANSPORTER'&&email&&!u.verifiedMobile&&
       usedBy.get(mobile)===1&&earlier.has(createHash('sha256')
         .update('transporter-notice-account-v1:'+u.id).digest('hex'))?mobile:null
-    const row={id:u.id,role:u.role==='CUSTOMER'?'customers':'transporters',
+    const row={id:u.id,eligible:!u.workRestricted&&hasDeclaration(u)&&u.transporterVerification?.status!=='SUSPENDED',role:u.role==='CUSTOMER'?'customers':'transporters',
       email:email&&!emails.has(email)?email:null,
       sms:mobile&&permitted&&mobile===u.verifiedMobile&&!phones.has(mobile)?mobile:null,
       noticeOnly}
@@ -68,6 +71,15 @@ async function contacts(db:Database){
     if(row.sms)phones.add(row.sms)
     return row
   })
+}
+
+export async function jobTextRecipients(db:Database){
+  const targets:{id:string,to:string,noticeOnly:boolean}[]=[]
+  for(const row of await contacts(db)){
+    const to=row.sms||row.noticeOnly
+    if(row.role==='transporters'&&row.eligible&&to)targets.push({id:row.id,to,noticeOnly:!!row.noticeOnly})
+  }
+  return targets
 }
 
 function selfDestination(admin:Contact,channel:Draft['channel']){
@@ -95,7 +107,7 @@ export async function announcementDashboard(admin:User,offset:number){
       transporters,transporterNotices:{total:transporters.total,sms:transporters.sms+unverified,unverified}},
     self:{email:!!selfDestination(admin,'email'),sms:selfDestination(admin,'sms')?.slice(-2)||null},
     enabled:{email:emailReady(),sms:smsEnabled()},usage,smsPence,available:spareTexts(usage),more:records.length>10,
-    history:records.slice(0,10).map(r=>({...r,cost:r.channel==='sms'?smsCost(r.quantity):0,
+    history:records.slice(0,10).map(r=>({...r,subject:r.audience==='jobAlerts'?null:r.subject,cost:r.channel==='sms'?smsCost(r.quantity):0,
       pending:!r.complete&&Date.now()-Number(r.sentAt)<300_000}))}
 }
 
@@ -172,10 +184,17 @@ export async function announcementAction(admin:User,raw:unknown){
     return {...draft,reserved}
   },{isolationLevel:'ReadCommitted',timeout:15000})
 
+  return deliverAnnouncement(d.previewId,run)
+}
+
+export async function deliverAnnouncement(previewId:string,run:{
+  quantity:number,targets:{to:string}[],body:string,subject:string,
+  reserved:Awaited<ReturnType<typeof reserveAnnouncementTexts>>
+}){
   // The claim is committed first. Never replay an ambiguous provider result.
   // Each email has its own envelope. The history retains aggregate results only.
   let accepted=0,rejected=0
-  const save=(complete:boolean)=>prisma.adminAnnouncement.update({where:{id:d.previewId},data:{accepted,rejected,complete}})
+  const save=(complete:boolean)=>prisma.adminAnnouncement.update({where:{id:previewId},data:{accepted,rejected,complete}})
   if(run.reserved){
     const {ids,warn}=run.reserved
     for(let i=0;i<ids.length;i+=4){
@@ -190,7 +209,7 @@ export async function announcementAction(admin:User,raw:unknown){
     for(let i=0;i<run.quantity;i+=100){
       const batch=run.targets.slice(i,i+100).map(({to})=>({to,subject:run.subject,heading:run.subject,body:run.body}))
       try{
-        const result=await sendTransactionalEmailBatch(batch,'announcement-'+d.previewId+'-'+i,AbortSignal.timeout(15000))
+        const result=await sendTransactionalEmailBatch(batch,'announcement-'+previewId+'-'+i,AbortSignal.timeout(15000))
         if(result.sent)accepted+=result.count
         else rejected+=batch.length
       }catch(e){

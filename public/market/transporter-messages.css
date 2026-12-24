@@ -1,0 +1,87 @@
+/* Transporter messaging. Both the app and the narrow web layout use the same controls. */
+@container site (max-width:760px){
+#site .introJobs{position:relative;display:flex!important;align-items:center;justify-content:space-between;gap:5px}
+#site .introJobs p{font-size:13px;font-weight:500}
+#site .introJobs h1{font-size:clamp(20px,6.6cqi,27px)!important;margin-bottom:0!important;letter-spacing:-.8px;line-height:1.23}
+}
+#site #main .callAlerts{background:#0b2248;color:white;border-radius:11px;font-weight:700;border:none;white-space:nowrap;display:inline-flex;align-items:center;justify-content:center;padding:0 13px;gap:6px;min-height:43px;font-size:14px;cursor:pointer;line-height:1.2;flex:none;box-shadow:0 2px 4px #1832500b}
+#site #main .callAlerts:hover{background:#183b70}
+#site #main .callAlerts svg{width:18px;height:18px;stroke-width:1.8}
+#site .prefWrap{display:grid;gap:14px;line-height:1.4;color:#0a2247}
+#site .prefWrap .prefCard{background:#fff;border:1px solid #d9e3ef;border-radius:16px;box-shadow:0 4px 16px #10264c03;padding:17px 17px 3px;display:block}
+#site .prefWrap .kind{display:flex;align-items:center;gap:10px}
+#site .prefWrap .kind .tile{width:34px;height:34px;flex:none;display:grid;place-items:center;border-radius:10px;color:#174f9a;background:#eaf2ff}
+#site .prefWrap .kind .tile svg{display:block;width:20px;height:20px}
+#site .prefWrap .kind .tile.offers{color:#ce5306;background:#fff0e4}
+#site .prefWrap .kind h2{font-size:17px;font-weight:700;letter-spacing:-.15px;margin:0}
+#site .prefWrap .prefCard p{font-size:14px;color:#526886;line-height:1.43;margin:8px 0 12px}
+#site .prefWrap .switchLine{border-top:1px solid #e6edf6;display:flex;align-items:center;padding:0;gap:12px;min-height:52px;justify-content:space-between;width:100%;cursor:pointer;font-size:15px;font-weight:600;color:#112c4e;background:none;line-height:1.28;text-align:left;border-left:0;border-bottom:0;border-right:0;border-radius:0}
+#site .prefWrap .switchLine .ch{display:flex;gap:10px;align-items:center}
+#site .prefWrap .ch svg{width:19px;height:19px;color:#536b88;display:block}
+#site .prefWrap .slide{background:#a3b4c8;display:block;border-radius:99px;position:relative;padding:0;width:48px;height:28px;transition:background .16s}
+#site .prefWrap .slide:before{content:'';position:absolute;background:white;left:3px;top:3px;width:22px;height:22px;border-radius:50%;box-shadow:0 1px 3px #0d32532e;transition:transform .16s}
+#site .prefWrap [aria-checked=true] .slide{background:#0a855e}
+#site .prefWrap [aria-checked=true] .slide:before{transform:translateX(20px)}
+#site .prefWrap .secure{display:flex;align-items:flex-start;gap:10px;background:#e8f1fc;color:#20466e;font-size:13px;border-radius:13px;padding:13px 14px;line-height:1.48}
+#site .prefWrap .secure svg{width:19px;height:19px;margin-top:1px;flex:none}
+#site .prefWrap .secure b{display:block;font-size:14px;margin-bottom:3px;color:#10305d}
+#site.td .prefWrap .prefCard{padding:22px 25px 4px}
+#site.td .prefWrap .prefCard p{font-size:15px;margin:9px 0 15px}
+#site.td .prefWrap .kind h2{font-size:19px;font-weight:750}
+#site.td .prefWrap .kind .tile{width:38px;height:38px}
+#site.td .prefWrap .secure{padding:17px 21px;font-size:14px}
+#site.td .prefWrap .switchLine{min-height:55px}
+#site.td .prefWrap{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:stretch;gap:20px}
+#site.td .prefWrap .secure{grid-column:1/-1}
+#site #main .callAlerts{
+ display:inline-flex; align-items:center; justify-content:center; min-height:49px;
+ border-radius:12px; padding:6px 13px; gap:9px; font:700 14px/1.16 DD,Arial,sans-serif;
+}
+#site #main .callAlerts .alertText{display:flex;flex-direction:column;gap:2px;align-items:flex-start;line-height:1.2;color:white;font-weight:700}
+#site #main .callAlerts .alertText small{color:#e0ebff;font-size:12px;line-height:1.15;font-weight:400}
+#site.td #main .callAlerts{padding:8px 18px;min-height:54px;font:700 15px/1.25 Jak,DD,Arial,sans-serif;gap:10px}
+#site #main .callAlerts[hidden]{display:none!important}
+#site.td #main .callAlerts .alertText{font-size:15px}
+#site.td #main .callAlerts .alertText small{font-size:12px}
+.regMsg{display:flex;gap:7px;align-items:flex-start;margin-top:6px;font-size:13px;line-height:1.36;color:#31557d}
+.regMsg svg{margin-top:1px;width:16px;height:16px;color:#2469a4;flex:none}
+@container site (max-width:396px){
+ #site #main .introJobs h1{font-size:23px!important}
+}
+@container site (max-width:370px){
+ #site #main .introJobs h1{font-size:22px!important}
+ #site #main .introJobs p{font-size:12px}
+}
+@container site (max-width:342px){
+ #site #main .introJobs h1{font-size:20px!important}
+ #site #main .introJobs p{font-size:11px}
+}
+#site #main .callAlerts .alertText{font-size:13.5px;letter-spacing:-.12px}
+#site #main .callAlerts .alertText small{font-size:12px}
+@container site (max-width:418px){
+ #site #main .callAlerts{padding:7px 10px;gap:5px}
+ #site #main .callAlerts .alertText{font-size:13px}
+ #site #main .callAlerts svg{display:none}
+ #site #main .callAlerts .alertText{align-items:center}
+}
+@container site (max-width:355px){
+ #site #main .callAlerts{padding-inline:7px}
+ #site #main .callAlerts .alertText{font-size:12px}
+ #site #main .callAlerts .alertText small{font-size:11px}
+}
+#site .regMsg button,#site .prefWrap .sampleJobEmail{color:#175592;font:inherit;font-weight:700;text-decoration:underline;text-underline-offset:2px}
+#site .prefWrap .sampleJobEmail{font-size:14px;padding:8px 0 14px}
+#site .prefWrap .kind{margin:0;letter-spacing:normal;text-transform:none}
+#site .prefWrap .kind .tile{padding:0}
+#site .prefWrap .switchLine{font-size:15px;min-height:49px}
+#site.td #main .prefWrap button.switchLine{display:flex;justify-content:space-between;gap:10px;width:100%;border-top:1px solid #e5edf5;font-size:15px;font-weight:600;text-align:left;color:#102a50;min-height:55px}
+#site.td #main .prefWrap button.switchLine:hover{color:#195ba2}
+#site.td #main .prefWrap .sampleJobEmail{display:block;font-size:14px;color:#175592}
+#site.td .prefWrap .prefCard{align-self:start}
+#site .prefWrap .kind h2{color:#10284a;text-transform:none}
+#site .prefWrap .switchLine:disabled{opacity:.7}
+#site .alertResult{display:grid;gap:10px;margin-bottom:12px}
+#site .alertResult>div{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+#site .alertResult .btn.navy{background:#0b224a;color:#fff}
+#site .alertResult h1,#site .alertResult p{margin:0}
+@media(prefers-reduced-motion:reduce){#site .prefWrap .slide,#site .prefWrap .slide:before{transition:none}}

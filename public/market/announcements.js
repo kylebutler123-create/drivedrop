@@ -2,7 +2,7 @@
 // Admin only. Selecting a channel or reviewing a draft never contacts a provider.
 window.openMoveAnnouncements=function(root,{request,esc,ic,modal,closeModal,updateUsage}){
  const api='/api/admin/announcements'
- const labels={all:'All customers and transporters',customers:'Customers only',transporters:'Transporters only',transporterNotices:'Transporters · general service notices',self:'Test to myself'}
+ const labels={jobAlerts:'Transporter job alerts',all:'All customers and transporters',customers:'Customers only',transporters:'Transporters only',transporterNotices:'Transporters · general service notices',self:'Test to myself'}
  const money=value=>'£'+Number(value).toFixed(2)
  const textPrice=n=>n*data.smsPence<100?(n*data.smsPence).toFixed(2)+'p':money(n*data.smsPence/100)
  const time=new Intl.DateTimeFormat('en-GB',{day:'numeric',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit',timeZone:'Europe/London'})
@@ -75,7 +75,7 @@ window.openMoveAnnouncements=function(root,{request,esc,ic,modal,closeModal,upda
       `<p>${sms?'Verified UK mobiles only. We exclude accounts with quote texts switched off.':'Verified email addresses only. Each recipient gets a separate email.'}</p>`}
     <div class="annLine annRule"><b>${sms?'Estimated cost incl. VAT':'SMS allowance used'}</b><strong>${sms?textPrice(n):'None'}</strong></div>
     ${issue?`<p class="annWarn">${esc(issue)}</p>`:''}
-    <p class="${notices?'annWarn':'annInfo'}">${notices?'General service notices only. Leave out personal details, security codes, job alerts, offers and promotions.':'Use for essential service updates only. Exclude promotions, offers and advertising.'}</p>`
+    <p class="${notices?'annWarn':'annInfo'}">${notices?'General notices only. Leave out private details, security codes and promotions. Use Job summaries for job and scrap alerts.':'Use for essential service updates only. Exclude promotions, offers and advertising.'}</p>`
   const u=data.usage
   q('#annBalance').innerHTML=`<div class="annLine"><h2>SMS budget</h2><b>${money(u.estimated)} of ${money(u.maxCost)}</b></div>
    <progress aria-label="Monthly SMS usage" value="${u.used}" max="${u.cap}"></progress>
