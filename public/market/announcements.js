@@ -2,7 +2,7 @@
 // Admin only. Selecting a channel or reviewing a draft never contacts a provider.
 window.openMoveAnnouncements=function(root,{request,esc,ic,modal,closeModal,updateUsage}){
  const api='/api/admin/announcements'
- const labels={all:'All customers and transporters',customers:'Customers only',transporters:'Transporters only',self:'Test to myself'}
+ const labels={all:'All customers and transporters',customers:'Customers only',transporters:'Transporters only',transporterNotices:'Transporters · general service notices',self:'Test to myself'}
  const money=value=>'£'+Number(value).toFixed(2)
  const textPrice=n=>n*data.smsPence<100?(n*data.smsPence).toFixed(2)+'p':money(n*data.smsPence/100)
  const time=new Intl.DateTimeFormat('en-GB',{day:'numeric',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit',timeZone:'Europe/London'})
@@ -49,6 +49,16 @@ window.openMoveAnnouncements=function(root,{request,esc,ic,modal,closeModal,upda
   counter.classList.toggle('annWarn',!!(long||bad))
   counter.textContent=sms?(length+' / 147 · “MoveAMotor - ” is added automatically.'+(long?' Shorten the message to fit one text.':'')+(bad?' Use plain letters and punctuation. Remove emojis and special characters.':'')):length+' / 4,000 characters'
   if(!data)return
+  const existing=to.querySelector('option[value="transporterNotices"]')
+  const verified=to.querySelector('option[value="transporters"]')
+  verified.textContent=sms?'Transporters · verified mobiles only':labels.transporters
+  if(sms&&data.groups.transporterNotices?.unverified){
+   if(!existing)to.add(new Option(labels.transporterNotices,'transporterNotices'))
+  }else if(existing){
+   if(to.value==='transporterNotices')to.value='transporters'
+   existing.remove()
+  }
+  const notices=to.value==='transporterNotices'
   const group=data.groups[to.value],n=group[channel]
   q('#annCompact').textContent=n+' recipient'+(n===1?'':'s')+(sms?' · '+textPrice(n)+' incl. VAT':' · Email')
   const enabled=data.enabled[channel]
@@ -61,10 +71,11 @@ window.openMoveAnnouncements=function(root,{request,esc,ic,modal,closeModal,upda
   q('#annReach').innerHTML=`<h2>Recipients</h2>
     <div class="annLine"><strong class="annNumber">${n} <small>of ${group.total}</small></strong>
      <span class="annTag">${sms?'Text message':'Email'}</span></div>
-    <p>${sms?'Verified UK mobiles only. We exclude accounts with quote texts switched off.':'Verified email addresses only. Each recipient gets a separate email.'}</p>
+    ${notices?`<p><b>${n-group.unverified} verified · ${group.unverified} unverified</b><br>Includes earlier UK mobiles saved before verification began. Accounts with texts switched off are excluded.</p>`:
+      `<p>${sms?'Verified UK mobiles only. We exclude accounts with quote texts switched off.':'Verified email addresses only. Each recipient gets a separate email.'}</p>`}
     <div class="annLine annRule"><b>${sms?'Estimated cost incl. VAT':'SMS allowance used'}</b><strong>${sms?textPrice(n):'None'}</strong></div>
     ${issue?`<p class="annWarn">${esc(issue)}</p>`:''}
-    <p class="annInfo">Use for essential service updates only. Exclude promotions, offers and advertising.</p>`
+    <p class="${notices?'annWarn':'annInfo'}">${notices?'General service notices only. Leave out personal details, security codes, job alerts, offers and promotions.':'Use for essential service updates only. Exclude promotions, offers and advertising.'}</p>`
   const u=data.usage
   q('#annBalance').innerHTML=`<div class="annLine"><h2>SMS budget</h2><b>${money(u.estimated)} of ${money(u.maxCost)}</b></div>
    <progress aria-label="Monthly SMS usage" value="${u.used}" max="${u.cap}"></progress>
@@ -116,13 +127,15 @@ window.openMoveAnnouncements=function(root,{request,esc,ic,modal,closeModal,upda
   status.textContent=''
   if(!root.isConnected||JSON.stringify(draft(self))!==JSON.stringify(d))return
   const target=self?(sms?'Admin mobile ending in '+data.self.sms:'Your admin email'):labels[p.audience]
+  const notices=p.audience==='transporterNotices'
   const action=self?(sms?'Send test text':'Send test email'):'Send to '+p.quantity+' '+(p.quantity===1?'recipient':'recipients')
   modal(self?'Review your test':'Review announcement',`<section class="annConfirm">
    <div class="annLine"><b>${esc(target)}</b><span class="annTag">${sms?'Text':'Email'}</span></div>
    <p>${p.quantity} recipient${p.quantity===1?'':'s'} · ${sms?'One text each · '+textPrice(p.quantity)+' incl. VAT':'No SMS credits used'}</p>
+   ${notices?`<p><strong>${p.unverified} of these mobile numbers are unverified.</strong> Only send information suitable for anyone to read.</p>`:''}
    <div class="annMessage ${sms?'annSms':'annMail'}">${sms?'':`<div>MoveAMotor</div><b>${esc(p.subject)}</b>`}${esc(p.body)}${sms?'':'<small>This is an automated MoveAMotor account notification.</small>'}</div>
    ${self&&sms?'<label>Last four digits of your saved admin mobile<input type="text" inputmode="numeric" maxlength="4" autocomplete="off" id="annDigits"></label>':''}
-   <label class="annCheck"><input id="annConsent" type="checkbox">${self?'Send this test only to my saved admin contact.':'I confirm this is a service update for this group with no marketing content.'}</label>
+   <label class="annCheck"><input id="annConsent" type="checkbox">${self?'Send this test only to my saved admin contact.':notices?'I confirm this is a general service notice with no personal details, security codes, job alerts or marketing.':'I confirm this is a service update for this group with no marketing content.'}</label>
    <div class="annBtns"><button class="btn" type="button" id="annEdit">Back to edit</button><button type="button" class="btn primary" id="annConfirm" disabled>${action}</button></div>
    <p role="status" id="annFeedback"></p>
   </section>`)
@@ -136,7 +149,7 @@ window.openMoveAnnouncements=function(root,{request,esc,ic,modal,closeModal,upda
    feedback.textContent=status.textContent='Submitting once. Check sending history for the result.'
    dialog.querySelector('#annEdit').disabled=true
    try{
-    const result=await request(api,{...d,action:'send',previewId:p.previewId,serviceOnly:true,quantity:p.quantity,mobileEnding:digits?.value})
+    const result=await request(api,{...d,action:'send',previewId:p.previewId,serviceOnly:true,generalNotice:notices||undefined,quantity:p.quantity,mobileEnding:digits?.value})
     status.textContent=(self?'Test':'Announcement')+' · '+result.accepted+' accepted · '+result.rejected+' rejected · '+result.unconfirmed+' unconfirmed.'
     if(!self&&result.accepted===p.quantity&&JSON.stringify(draft(false))===JSON.stringify(d)){body.value='';if(!sms)subject.value=''}
    }catch(e){

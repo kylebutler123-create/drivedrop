@@ -2414,7 +2414,7 @@ async function openAnnouncements(root){
    const css=document.createElement('link')
    css.rel='stylesheet';css.href='/market/announcements.css?v=1224a1'
    const js=document.createElement('script')
-   js.src='/market/announcements.js?v=1224a1'
+   js.src='/market/announcements.js?v=1224notices1'
    js.onload=resolve;js.onerror=reject
    document.head.append(css,js)
   })
