@@ -62,7 +62,7 @@ export async function GET(request:Request){
  <style>html.opening #stage{visibility:hidden}html.opening body{background:#f5f7fb}</style><script>document.documentElement.classList.add("opening")</script>
  <link rel="stylesheet" href="/market/mobile-request.css?v=1218email1">
  <script defer src="/market/mobile-request.js?v=1224sms1"></script>
- <script defer blocking="render" src="/market/market.js?v=1224s2" onerror="document.documentElement.classList.remove('opening');document.addEventListener('DOMContentLoaded',function(){if(!document.querySelector('.publicIntro'))document.getElementById('main').textContent='Unable to open MoveAMotor. Please refresh the page.'})"></script>
+ <script defer blocking="render" src="/market/market.js?v=1224scrap1" onerror="document.documentElement.classList.remove('opening');document.addEventListener('DOMContentLoaded',function(){if(!document.querySelector('.publicIntro'))document.getElementById('main').textContent='Unable to open MoveAMotor. Please refresh the page.'})"></script>
  </head><body>
 <div id="stage"><div id="site"><aside id="aside26"></aside><header id="heading"></header><div id="scroll"><main id="main">${page?publicIntro(page):'<noscript>'+panel+'</noscript>'}</main></div><nav id="foot" aria-label="Mobile navigation"></nav><div id="overlay" hidden><div id="dialog" role="dialog" aria-modal="true" aria-labelledby="dtitle"></div></div><div id="toast" role="status" hidden></div></div></div>
 <script type="application/json" id="publicInfo">${publicInfo}</script>

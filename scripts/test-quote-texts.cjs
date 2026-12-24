@@ -42,7 +42,7 @@ function fixture(){
  const limits=load('mobile-rate-limit',{'@/lib/prisma':{prisma}})
  const sms=load('quote-texts',{'./sms':dispatch,'./uk-mobile':mobile,'./prisma':{prisma},'./mobile-rate-limit':limits,
   './job-expiry':{collectionDateCutoff:()=>new Date(Date.now()-86400000)},'./seo':{SITE_URL:'https://moveamotor.co.uk'}})
- return {...sms,state}
+ return {...sms,state,events,usage:dispatch.smsUsage}
 }
 
 test('UK mobile formatting excludes landlines, personal numbers, islands and overseas numbers',()=>{
@@ -65,10 +65,35 @@ test('one private, single-part text even with concurrent callbacks',async()=>{
  assert.equal(body.kind,'Transactional')
  assert.equal(body.enableLinkShortening,false)
  assert.equal(body.messageLink.include,false)
+ assert.equal(body.content,'MoveAMotor - You have a new transport quote. View it at https://moveamotor.co.uk/messages or turn off quote texts in Account.')
  assert.match(body.content,/https:\/\/moveamotor\.co\.uk\/messages\b/)
  assert.match(body.content,/^[a-zA-Z0-9 .:/-]{1,160}$/)
  assert(!body.content.includes('07701'))
  assert.deepEqual(state.errors,[])
+})
+test('a new scrap offer sends one private alert and uses the shared quote allowance',async()=>{
+ const {state,notifyNewQuote,events,usage}=fixture()
+ state.job.transportType='SCRAP'
+ await Promise.all([notifyNewQuote('offer1'),notifyNewQuote('offer1')])
+ assert.equal(state.sent.length,1)
+ const {body}=state.sent[0]
+ assert.equal(body.recipient,state.customer.verifiedMobile)
+ assert.equal(body.kind,'Transactional')
+ assert.equal(body.content,'MoveAMotor - You have a new offer for your scrap vehicle. View it at https://moveamotor.co.uk/messages or turn off alerts in Account.')
+ assert.match(body.content,/^[a-zA-Z0-9 .:/-]{1,160}$/)
+ assert.equal(events[0].purpose,'quotes')
+ assert.equal((await usage()).maxCost,10.08)
+ assert.deepEqual(state.errors,[])
+})
+test('an exhausted monthly quote allowance covers scrap offers and transport quotes',async()=>{
+ const {state,notifyNewQuote,events}=fixture()
+ for(let i=0;i<100;i++)events.push({purpose:'quotes',state:'accepted',createdAt:new Date()})
+ for(const kind of ['SCRAP','OPEN']){
+  state.job.transportType=kind
+  await notifyNewQuote(kind)
+ }
+ assert.equal(state.sent.length,0)
+ assert.equal(events.length,100)
 })
 test('no texts outside production, when disabled, or without an API key',async()=>{
  for(const flags of [{VERCEL_ENV:'preview'},{VERCEL_ENV:'development'},{MOVEAMOTOR_SMS_ENABLED:'false'},{PURESMS_API_KEY:' '}]){
@@ -80,15 +105,16 @@ test('no texts outside production, when disabled, or without an API key',async()
  }
 })
 test('respects current customer, quote, listing and block status',async()=>{
- for(const change of [
+ for(const kind of ['OPEN','SCRAP'])for(const change of [
   s=>s.customer.marketProfile={quoteTexts:false},s=>s.customer.accountStatus='SUSPENDED',
   s=>s.customer.verifiedMobile=null,s=>s.customer.verifiedMobile='+447701123450',s=>s.customer.phone='02079460000',s=>s.quote.status='WITHDRAWN',
   s=>s.quote.expiresAt=new Date(0),s=>s.quote.createdAt=new Date(0),
   s=>s.quote.transporter.accountStatus='SUSPENDED',s=>s.quote.transporter.workRestricted=true,
   s=>s.job.marketHidden=true,s=>s.job.windowEnd=new Date(0),s=>s.job.status='CANCELLED',
-  s=>s.job.transportType='SCRAP',s=>s.blocked=true,
+  s=>s.blocked=true,
  ]){
   const {notifyNewQuote,state}=fixture()
+  state.job.transportType=kind
   change(state)
   await notifyNewQuote('new')
   assert.equal(state.sent.length,0,String(change))
@@ -109,6 +135,7 @@ test('provider failures stay private and never trigger a second paid attempt',as
 test('shared per-mobile burst protection spans accounts and different number formats',async()=>{
  const {notifyNewQuote,state}=fixture()
  for(let n=0;n<21;n++){
+  state.job.transportType=n%2?'SCRAP':'OPEN'
   state.customer.id='customer'+n
   state.customer.phone=n%2?'07701 123456':'+447701123456'
   await notifyNewQuote('new'+n)

@@ -7,7 +7,7 @@ import {ukMobile} from './uk-mobile'
 export const smsLimits = {
   registration:{label:'Registration & mobile checks',day:20,month:150},
   recovery:{label:'Password recovery',day:5,month:50},
-  quotes:{label:'Quote alerts',day:20,month:100},
+  quotes:{label:'Quote & scrap alerts',day:20,month:100},
 } as const
 type Purpose=keyof typeof smsLimits
 const purposes=Object.keys(smsLimits) as Purpose[]

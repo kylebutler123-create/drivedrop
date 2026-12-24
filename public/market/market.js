@@ -542,7 +542,7 @@ function registration(){
  '<div class="f62"><label for="name62">'+nameLabel+'</label><input id="name62" type="text" name="display" autocomplete="off" placeholder="'+(isD?'Your name or business name':'Your full name')+'" required maxlength="56" value="'+esc(signup.name)+'" aria-describedby="warnName62"><small id="warnName62"></small></div>')+
  '<div class="f62"><label for="mail62">'+(login?'Email or verified mobile':'Email address')+'</label><input id="mail62" type="'+(login?'text':'email')+'" name="email" autocomplete="'+(login?'username':'email')+'"  autocapitalize="none" spellcheck="false" required maxlength="125" placeholder="'+(login?'Email or UK mobile':'you@example.com')+'" value="'+esc(signup.email)+'" aria-describedby="warnMail62"><small id="warnMail62"></small></div>'+
  (login?'':'<div class="f62"><label for="tel62">'+(quoteTextsAvailable?'UK mobile number':'Contact number')+'</label><input name="phone" type="tel" inputmode="tel" id="tel62" autocomplete="tel" placeholder="Your contact number" maxlength="30" required value="'+esc(signup.phone||'')+'" aria-describedby="warnPhone62"><small id="warnPhone62"></small></div>')+
- (!login&&!isD&&quoteTextsAvailable?'<p class="legal62 quoteTextHint">We’ll text verified UK mobiles when new transport quotes arrive. Turn this off in Account.</p>':'')+
+ (!login&&!isD&&quoteTextsAvailable?'<p class="legal62 quoteTextHint">We’ll text your verified UK mobile about new transport quotes and scrap offers. Turn this off in Account.</p>':'')+
  '<div class="f62"><div class="pr62"><label for="pwd62">Password</label>'+(login?btn('forgot62','Forgot password?','link62'):'')+'</div><div class="pw62"><input id="pwd62" name="password" type="password" required '+(login?'':'minlength="8" ')+'autocomplete="'+(login?'current-password':'new-password')+'" placeholder="'+(login?'Your password':'Minimum 8 characters')+'" aria-describedby="warnPass62"><button type="button" data-a="toggle62" aria-label="Show password">Show</button></div><small id="warnPass62"></small></div>'+
  (isD&&!login?'<div class="f62"><label class="decl62"><input name="agree" id="terms62" type="checkbox" required '+(signup.terms?'checked':'')+' aria-describedby="warnTerms62"><span>I confirm I hold and will maintain the licences and insurance needed for each job I accept, including cover for the customer’s vehicle while I drive or carry it.</span></label><small id="warnTerms62"></small></div>':'')+
  (!login&&quoteTextsAvailable?'<label class="smsFallback"><input name="useEmail" type="checkbox" '+(signup.useEmail?'checked':'')+'> Use email verification instead</label>':'')+
@@ -1416,7 +1416,7 @@ function contactChecks(){
  if(!me||me.role==='ADMIN')return ''
  const backup=me.backupPending?`<section><div><strong>Email not verified</strong><small>${esc(me.email)} · Confirm to use this for recovery.</small></div><div>${btn('backupPin','Enter code','btn primary')}${btn('correctMail','Correct email','btn light')}</div></section>`:''
  const mobile=quoteTextsAvailable||me.phoneVerified?`<section><div><strong>${me.phoneVerified?'Mobile verified':'Verify your mobile'}</strong>
- <small>${me.phoneVerified?esc(me.phone)+' · Use this number to sign in or reset your password.':customer()?'Verify your UK mobile for quote alerts and account recovery.':'Add a UK mobile for sign-in and account recovery.'}</small></div>
+ <small>${me.phoneVerified?esc(me.phone)+' · Use this number to sign in or reset your password.':customer()?'Verify your UK mobile for quote and scrap alerts and account recovery.':'Add a UK mobile for sign-in and account recovery.'}</small></div>
  ${quoteTextsAvailable?btn('mobileSetup',me.phoneVerified?'Change mobile':'Verify mobile','btn light'):''}</section>`:''
  return mobile||backup?'<div class="contactChecks">'+backup+mobile+'</div>':''
 }
@@ -1451,11 +1451,11 @@ function quoteTextSwitch(wide=false){
  const pref=me?.quoteTexts
  if(!pref)return ''
  const description=!pref.mobile?'Verify a UK mobile to receive texts.':
-  pref.enabled?'One text for each new transport quote.':'New quotes will still appear in Messages.'
+  pref.enabled?'Get a text for each new transport quote or scrap offer.':'Quotes and offers still appear in Messages.'
  return `<button type="button" class="quoteTextSwitch ${wide?'card pad':'arow'}" data-a="toggleQuoteTexts"
-   role="switch" aria-label="Quote text alerts" aria-checked="${pref.enabled}">
+   role="switch" aria-label="Quote and scrap alerts" aria-checked="${pref.enabled}">
   <span class="${wide?'symbol':'aicon'}">${ic('bell')}</span>
-  <span class="grow"><strong>Quote text alerts</strong><small>${description}</small></span>
+  <span class="grow"><strong>Quote and scrap alerts</strong><small>${description}</small></span>
   <span class="quoteTextValue">${pref.enabled?'On':'Off'}</span>
   <span class="quoteTextTrack" aria-hidden="true"></span></button>`
 }
@@ -1471,7 +1471,7 @@ async function toggleQuoteTexts(button){
    render(true)
    el('main').querySelector('[data-a="toggleQuoteTexts"]')?.focus({preventScroll:true})
   }
-  toast(!enabled?'Quote texts turned off.':me?.quoteTexts?.mobile?'Quote texts turned on.':'Verify a UK mobile to receive texts.')
+  toast(!enabled?'Quote and scrap texts turned off.':me?.quoteTexts?.mobile?'Quote and scrap texts turned on.':'Verify a UK mobile to receive texts.')
  }finally{button.disabled=false}
 }
 function account(){
@@ -2237,7 +2237,7 @@ privacy:['Privacy Policy','How MoveAMotor uses information when you request quot
 ['Prices and private payments','We display and store quoted prices and offers as part of your conversations. MoveAMotor does not collect card or bank credentials for checkout, settlement or payouts on this service. A direct payment is between you, the other party and any payment provider you choose. Never send passwords, card security codes or one-time login codes in a chat.'],
 ['Purposes and lawful bases','We use information needed to provide the account, matching, quote and messaging features you request under our contract with you. This includes service notices and alerts you choose. We use proportionate security logs, reports and support records for our legitimate interests in preventing misuse, answering complaints and protecting members, balanced against your rights.','We also process records to meet legal obligations. Where consent is the basis for an optional feature, you may withdraw it for future use. We do not use private messages or uploads for advertising under these terms.'],
 ['Mobile and email verification','For UK mobile checks and password recovery, PureSMS receives the number and a short-lived code. We limit requests and keep SMS usage counts. Only confirmed contact details can be used to reset a password. You can verify or correct your backup email in Account.'],
-['Quote text alerts','When quote texts are available, we automatically send a service text to your verified UK mobile for each new transport quote. You can turn these off in Account. Your quotes remain in Messages. PureSMS receives your mobile number and a short notice with a link to sign in. We leave prices, vehicle details and routes out of the text.'],
+['Quote and scrap alerts','When text alerts are available, we automatically send a service text to your verified UK mobile for each new transport quote or scrap offer. You can turn these off in Account. Your quotes and offers remain in Messages. PureSMS receives your mobile number and a short notice with a link to sign in. We leave prices, vehicle details and routes out of the text.'],
 ['Providers and transfers','We use hosting, storage, authentication, email, SMS, mapping and security services to operate the marketplace. Access is limited to what is necessary. We may disclose information when required by law or necessary to protect legal rights. Where data is transferred outside the UK, applicable safeguards or an adequacy decision are required. Contact us for details of any safeguards.'],
 ['Retention and account deletion','We keep account data while needed to provide the account. A listing leaves search when it expires or is removed. Deleting a conversation removes it from your inbox, not necessarily the other participant’s copy. Reports, messages and security records may be retained as necessary to investigate abuse, resolve disputes, defend claims or comply with law.','Request deletion under Account or contact support if you cannot sign in. We remove or anonymise data we no longer need. Limited records from earlier bookings, verification checks or transactions may still be needed for legal, accounting and complaint obligations. Access is restricted.'],
 ['Website analytics','If you allow website analytics, we use a random browser identifier for up to 30 days to estimate unique browsers. We count page views by UK day and hour, device category, traffic source and views and clicks for sponsor and affiliate placements. We use this information to improve MoveAMotor and report aggregate advertising results.','Our analytics table keeps a digest of the random ID and a random page reference for 30 days. It does not store IP addresses, account IDs, contact details, full URLs, search terms or messages. A traffic source category lasts up to 30 minutes after activity in the tab. We count registrations from account records separately. Only summary figures are shown to administrators. You can withdraw permission in Cookie settings.'],

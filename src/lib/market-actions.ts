@@ -197,7 +197,7 @@ async function run(tx:Tx,account:User,d:any):Promise<{jobId?:string,newQuoteId?:
   if(old)await tx.quote.update({where:{id:old.id},data:{...data,status:'PENDING',expiresAt:null,withdrawnAt:null,proposedCollectionDate:null,proposedCollectionFrom:null,proposedCollectionUntil:null,dateNegotiationStatus:'ORIGINAL'}})
   else {
    const created=await tx.quote.create({data:{...data,jobId:target,transporterId:uid},select:{id:true}})
-   if(job.transportType!=='SCRAP')newQuoteId=created.id
+   newQuoteId=created.id
   }
   await tx.transportJob.update({where:{id:target},data:{status:'QUOTED'}})
   return {newQuoteId}

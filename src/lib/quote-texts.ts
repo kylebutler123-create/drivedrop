@@ -8,7 +8,8 @@ import {reserveQuoteText} from './mobile-rate-limit'
 import {SITE_URL} from './seo'
 
 // A single GSM segment. No free-form input, quote details or access tokens on a lock screen.
-const content = `MoveAMotor - You have a new transport quote. View it at ${SITE_URL}/messages or turn off quote texts in Account.`
+const transportText = `MoveAMotor - You have a new transport quote. View it at ${SITE_URL}/messages or turn off quote texts in Account.`
+const scrapText = `MoveAMotor - You have a new offer for your scrap vehicle. View it at ${SITE_URL}/messages or turn off alerts in Account.`
 
 export function wantsQuoteTexts(profile: User['marketProfile']) {
   return !(profile && typeof profile === 'object' && !Array.isArray(profile) && profile.quoteTexts === false)
@@ -44,7 +45,7 @@ export async function notifyNewQuote(quoteId: string) {
         q.transporter.accountStatus !== 'ACTIVE' || q.transporter.workRestricted) return
     const {job, transporterId} = q
     const customer = job.customer
-    if (job.transportType === 'SCRAP' || job.marketHidden || job.status !== 'QUOTED' ||
+    if (job.marketHidden || job.status !== 'QUOTED' ||
         (job.windowEnd ?? job.collectionDate) < collectionDateCutoff() ||
         customer.role !== 'CUSTOMER' || customer.accountStatus !== 'ACTIVE' ||
         !wantsQuoteTexts(customer.marketProfile)) return
@@ -55,7 +56,8 @@ export async function notifyNewQuote(quoteId: string) {
       {blockerId:transporterId,blockedId:customer.id},
     ]},select:{blockerId:true}})
     if (blocked || !await reserveQuoteText(quoteId,recipient)) return
-    await sendSms('quotes',recipient,content)
+    // Both alerts share the customer switch, duplicate protection and SMS budget.
+    await sendSms('quotes',recipient,job.transportType === 'SCRAP' ? scrapText : transportText)
   } catch {
     // Do not log phone numbers, credentials or provider response bodies.
     // A timeout may mean acceptance, so never blindly retry a paid send.
