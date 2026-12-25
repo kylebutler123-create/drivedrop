@@ -33,13 +33,13 @@ export async function snapshot(u:User|null){
   OR:[{marketHidden:false,status:{in:['OPEN','QUOTED']},customer:{accountStatus:'ACTIVE'},OR:[{windowEnd:{gte:collectionDateCutoff()}},{windowEnd:null,collectionDate:{gte:collectionDateCutoff()}}]},
     {quotes:{some:{transporterId:uid,thread:{some:{}}}}}]
  }
- const [jobs,blocks,inbox,tickets,audit,placements]=await Promise.all([
+ const [jobs,blocks,inbox,tickets,audit,placements,quoteTexts]=await Promise.all([
   prisma.transportJob.findMany({where:scope,orderBy:[{collectionDate:'asc'},{createdAt:'desc'}],
     include:{quotes:{where:{...(!customer&&!admin?{transporterId:uid}:{}),transporter:{accountStatus:'ACTIVE'}},include:{thread:{orderBy:[{createdAt:'asc'},{id:'asc'}],...(admin?{take:1}:{})}}}}}),
   prisma.messageBlock.findMany({where:{OR:[{blockerId:uid},{blockedId:uid}]}}),
   prisma.marketInbox.findUnique({where:{owner:uid}}),
   prisma.marketTicket.findMany({where:admin?{}:{author:uid,kind:'support'},orderBy:{createdAt:'desc'}}),
-  admin?prisma.marketAudit.findMany({orderBy:{createdAt:'desc'},take:250}):[],campaigns
+  admin?prisma.marketAudit.findMany({orderBy:{createdAt:'desc'},take:250}):[],campaigns,quoteTextPreference(u)
  ])
  const ids=new Set([uid,...blocks.filter(b=>b.blockerId===uid).map(b=>b.blockedId)])
  const quotes=[]
@@ -102,7 +102,7 @@ export async function snapshot(u:User|null){
   web:p.website??legacy?.website??'',logo:p.logoId===null?null:media(p.logoId)||profileImageUrl(legacy?.profileImagePath),
   truck:p.truckId===null?null:media(p.truckId)||profileImageUrl(legacy?.truckPhotoPath)
  }:undefined
- return {today,placements,quoteTextsAvailable:quoteTextsEnabled(),smsUsage:admin?await smsUsage().catch(()=>null):undefined,me:{id:uid,messages:messagePreferences(u),phoneVerified:!!u.verifiedMobile,backupPending:!!u.pendingEmail,quoteTexts:quoteTextPreference(u),portrait:customer?media(p.portraitId):undefined,email:u.pendingEmail||u.email,carried:u.emailVerificationSource==='existing-account',name:u.name,joined:u.createdAt,phone:u.phone||legacy?.phone||null,business,role:u.role,daily:u.dailyJobEmails,declared:hasDeclaration(u),declaredAt:u.role==='TRANSPORTER'?u.insuranceDeclaredAt:undefined},jobs:listings,quotes:conversations,
+ return {today,placements,quoteTextsAvailable:quoteTextsEnabled(),smsUsage:admin?await smsUsage().catch(()=>null):undefined,me:{id:uid,messages:messagePreferences(u),phoneVerified:!!u.verifiedMobile,backupPending:!!u.pendingEmail,quoteTexts,portrait:customer?media(p.portraitId):undefined,email:u.pendingEmail||u.email,carried:u.emailVerificationSource==='existing-account',name:u.name,joined:u.createdAt,phone:u.phone||legacy?.phone||null,business,role:u.role,daily:u.dailyJobEmails,declared:hasDeclaration(u),declaredAt:u.role==='TRANSPORTER'?u.insuranceDeclaredAt:undefined},jobs:listings,quotes:conversations,
   members:members.map(m=>{
    const p:any=m.marketProfile||{}
    const old=m.transporterVerification

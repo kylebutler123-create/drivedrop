@@ -8,7 +8,8 @@ const swc=require('next/dist/build/swc')
 function fixture(){
  const sent=[],errors=[],claims=new Map()
  const env={VERCEL_ENV:'production',MOVEAMOTOR_SMS_ENABLED:'true',PURESMS_API_KEY:'fixture-only'}
- const customer={id:'test',role:'CUSTOMER',accountStatus:'ACTIVE',phone:'07701 123456',verifiedMobile:'+447701123456',marketProfile:null}
+ const customer={id:'test',role:'CUSTOMER',accountStatus:'ACTIVE',phone:'07701 123456',verifiedMobile:'+447701123456',marketProfile:null,
+   email:'customer@example.co.uk',emailVerifiedAt:new Date(),createdAt:new Date('2026-12-25T12:00:00Z')}
  const job={status:'QUOTED',customer,collectionDate:new Date(),transportType:'OPEN'}
  const quote={status:'PENDING',job,createdAt:new Date(),transporterId:'carrier',transporter:{accountStatus:'ACTIVE'}}
  const state={quote,job,customer,env,errors,sent,blocked:false,status:200}
@@ -20,7 +21,14 @@ function fixture(){
  const prisma={
   quote:{findUnique:async()=>quote},
   messageBlock:{findFirst:async()=>state.blocked?{blockerId:'test'}:null},
-  $queryRaw:async (strings,key)=>{
+  $queryRaw:async (strings,key,pattern,number)=>{
+   if(strings[0].includes('AS owner')){
+    if(state.lookupFailed)throw Error('query unavailable')
+    const matches=value=>new RegExp(pattern).test(value.replace(/[ ()-]/g,''))
+    if(key!==customer.id||!matches(customer.phone)||state.otherVerified===number||
+       (state.otherPhone&&matches(state.otherPhone)))return []
+    return [{ok:1}]
+   }
    const count=(claims.get(key)||0)+1
    claims.set(key,count)
    return [{count,retryAfterSeconds:900}]
@@ -52,8 +60,8 @@ test('UK mobile formatting excludes landlines, personal numbers, islands and ove
 })
 test('one private, single-part text even with concurrent callbacks',async()=>{
  const {state,notifyNewQuote,quoteTextPreference}=fixture()
- assert.deepEqual(quoteTextPreference(state.customer),{enabled:true,mobile:true})
- assert.equal(quoteTextPreference({...state.customer,role:'TRANSPORTER'}),undefined)
+ assert.deepEqual(await quoteTextPreference(state.customer),{enabled:true,mobile:true})
+ assert.equal(await quoteTextPreference({...state.customer,role:'TRANSPORTER'}),undefined)
  await Promise.all([notifyNewQuote('same'),notifyNewQuote('same')])
  assert.equal(state.sent.length,1)
  const {url,body,headers,redirect}=state.sent[0]
@@ -99,7 +107,7 @@ test('no texts outside production, when disabled, or without an API key',async()
  for(const flags of [{VERCEL_ENV:'preview'},{VERCEL_ENV:'development'},{MOVEAMOTOR_SMS_ENABLED:'false'},{PURESMS_API_KEY:' '}]){
   const {notifyNewQuote,state,quoteTextPreference}=fixture()
   Object.assign(state.env,flags)
-  assert.equal(quoteTextPreference(state.customer),undefined)
+  assert.equal(await quoteTextPreference(state.customer),undefined)
   await notifyNewQuote('new')
   assert.equal(state.sent.length,0)
  }
@@ -145,4 +153,90 @@ test('shared per-mobile burst protection spans accounts and different number for
  state.customer.verifiedMobile='+447701654321'
  await notifyNewQuote('another')
  assert.equal(state.sent.length,20,'daily quote allowance is shared across numbers')
+})
+function earlierCustomer(){
+ const f=fixture()
+ Object.assign(f.state.customer,{verifiedMobile:null,createdAt:new Date('2026-12-19T00:00:00Z')})
+ return f
+}
+
+test('earlier customers get one alert per new quote or scrap offer with no change to verification',async()=>{
+ const {state,notifyNewQuote,quoteTextPreference,events,usage}=earlierCustomer()
+ const before=JSON.stringify(state.customer)
+ assert.deepEqual(await quoteTextPreference(state.customer),{enabled:true,mobile:false,savedMobile:true})
+ assert.equal(state.sent.length,0)
+ for(const kind of ['OPEN','SCRAP']){
+  state.job.transportType=kind
+  await Promise.all([notifyNewQuote(kind),notifyNewQuote(kind)])
+ }
+ assert.equal(state.sent.length,2)
+ assert.match(state.sent[0].body.content,/new transport quote/)
+ assert.match(state.sent[1].body.content,/new offer for your scrap vehicle/)
+ assert(state.sent.every(m=>m.body.recipient==='+447701123456' && m.body.kind==='Transactional' &&
+  !m.body.content.includes('customer@') && m.body.content.length<=160))
+ assert.equal(JSON.stringify(state.customer),before)
+ assert.equal(events.filter(e=>e.purpose==='quotes').length,2)
+ assert.equal((await usage()).maxCost,10.08)
+ assert.deepEqual(state.errors,[])
+})
+
+test('saved number and opt-out rechecked on each quote, with no repeat of earlier alerts',async()=>{
+ const {state,notifyNewQuote,quoteTextPreference}=earlierCustomer()
+ state.customer.marketProfile={quoteTexts:false}
+ assert.deepEqual(await quoteTextPreference(state.customer),{enabled:false,mobile:false,savedMobile:true})
+ await notifyNewQuote('opted-out')
+ state.customer.marketProfile={quoteTexts:true}
+ state.customer.phone='+44 (0)7701 654321'
+ state.quote.createdAt=new Date(Date.now()-86400000)
+ await notifyNewQuote('old')
+ state.quote.createdAt=new Date()
+ await notifyNewQuote('next')
+ assert.equal(state.sent.length,1)
+ assert.equal(state.sent[0].body.recipient,'+447701654321')
+})
+
+test('unverified phones require a unique UK number on an eligible earlier account',async()=>{
+ for(const change of [
+  s=>s.customer.createdAt=new Date('2026-12-24T05:08:37.429Z'),
+  s=>s.customer.createdAt=new Date('2026-12-25T00:00:00Z'),
+  s=>s.customer.createdAt=undefined,
+  s=>s.customer.emailVerifiedAt=null,
+  s=>s.customer.email='test@example.invalid',
+  s=>s.customer.phone=null,
+  s=>s.customer.phone='07012345678',
+  s=>s.customer.verifiedMobile='+447701123450',
+  s=>s.customer.role='TRANSPORTER',
+  s=>s.customer.accountStatus='SUSPENDED',
+  s=>s.otherPhone='0044 7701 123456',
+  s=>s.otherVerified='+447701123456',
+  s=>s.lookupFailed=true,
+  s=>s.env.VERCEL_ENV='preview'
+ ]){
+  const {state,notifyNewQuote,quoteTextPreference,events}=earlierCustomer()
+  change(state)
+  assert(!((await quoteTextPreference(state.customer))?.savedMobile),String(change))
+  await notifyNewQuote('new')
+  state.job.transportType='SCRAP'
+  await notifyNewQuote('scrap')
+  assert.equal(events.length,0,String(change))
+  assert.equal(state.sent.length,0,String(change))
+ }
+})
+
+test('prior accounts keep block, withdrawal, quota and global budget protections',async()=>{
+ for(const change of [
+  ({state})=>state.blocked=true,
+  ({state})=>state.job.marketHidden=true,
+  ({state})=>state.quote.status='WITHDRAWN',
+  ({state})=>state.quote.transporter.workRestricted=true,
+  ({events})=>{for(let i=0;i<20;i++)events.push({purpose:'quotes',state:'accepted',createdAt:new Date()})},
+  ({events})=>{for(let i=0;i<300;i++)events.push({purpose:'registration',state:'accepted',createdAt:new Date(Date.now()-86400000)})}
+ ]){
+  const f=earlierCustomer()
+  change(f)
+  await f.notifyNewQuote('transport')
+  f.state.job.transportType='SCRAP'
+  await f.notifyNewQuote('offer')
+  assert.equal(f.state.sent.length,0,String(change))
+ }
 })

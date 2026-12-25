@@ -63,7 +63,7 @@ export async function GET(request:Request){
  <link rel="stylesheet" href="/market/mobile-request.css?v=1218email1">
  <link rel="stylesheet" href="/market/transporter-messages.css?v=1224alerts1">
  <script defer src="/market/mobile-request.js?v=1224sms1"></script>
- <script defer blocking="render" src="/market/market.js?v=1224alerts1" onerror="document.documentElement.classList.remove('opening');document.addEventListener('DOMContentLoaded',function(){if(!document.querySelector('.publicIntro'))document.getElementById('main').textContent='Unable to open MoveAMotor. Please refresh the page.'})"></script>
+ <script defer blocking="render" src="/market/market.js?v=1225customer1" onerror="document.documentElement.classList.remove('opening');document.addEventListener('DOMContentLoaded',function(){if(!document.querySelector('.publicIntro'))document.getElementById('main').textContent='Unable to open MoveAMotor. Please refresh the page.'})"></script>
  </head><body>
 <div id="stage"><div id="site"><aside id="aside26"></aside><header id="heading"></header><div id="scroll"><main id="main">${page?publicIntro(page):'<noscript>'+panel+'</noscript>'}</main></div><nav id="foot" aria-label="Mobile navigation"></nav><div id="overlay" hidden><div id="dialog" role="dialog" aria-modal="true" aria-labelledby="dtitle"></div></div><div id="toast" role="status" hidden></div></div></div>
 <script type="application/json" id="publicInfo">${publicInfo}</script>

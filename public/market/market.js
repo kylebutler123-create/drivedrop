@@ -1435,7 +1435,7 @@ function contactChecks(){
  if(!me||me.role==='ADMIN')return ''
  const backup=me.backupPending?`<section><div><strong>Email not verified</strong><small>${esc(me.email)} · Confirm to use this for recovery.</small></div><div>${btn('backupPin','Enter code','btn primary')}${btn('correctMail','Correct email','btn light')}</div></section>`:''
  const mobile=quoteTextsAvailable||me.phoneVerified?`<section><div><strong>${me.phoneVerified?'Mobile verified':'Verify your mobile'}</strong>
- <small>${me.phoneVerified?esc(me.phone)+' · Use this number to sign in or reset your password.':customer()?'Verify your UK mobile for quote and scrap alerts and account recovery.':'Add a UK mobile for sign-in and account recovery.'}</small></div>
+ <small>${me.phoneVerified?esc(me.phone)+' · Use this number to sign in or reset your password.':me.quoteTexts?.savedMobile?'Verify this number to use it for sign-in and password recovery.':customer()?'Verify your UK mobile for quote and scrap alerts and account recovery.':'Add a UK mobile for sign-in and account recovery.'}</small></div>
  ${quoteTextsAvailable?btn('mobileSetup',me.phoneVerified?'Change mobile':'Verify mobile','btn light'):''}</section>`:''
  return mobile||backup?'<div class="contactChecks">'+backup+mobile+'</div>':''
 }
@@ -1469,7 +1469,8 @@ function securityAction(a){
 function quoteTextSwitch(wide=false){
  const pref=me?.quoteTexts
  if(!pref)return ''
- const description=!pref.mobile?'Verify a UK mobile to receive texts.':
+ const description=pref.savedMobile?(pref.enabled?'We’ll text your saved UK mobile about each new transport quote or scrap offer.':'Quote and scrap texts are off. You can still see offers in Messages.'):
+  !pref.mobile?'Verify a UK mobile to receive texts.':
   pref.enabled?'Get a text for each new transport quote or scrap offer.':'Quotes and offers still appear in Messages.'
  return `<button type="button" class="quoteTextSwitch ${wide?'card pad':'arow'}" data-a="toggleQuoteTexts"
    role="switch" aria-label="Quote and scrap alerts" aria-checked="${pref.enabled}">
@@ -1490,7 +1491,7 @@ async function toggleQuoteTexts(button){
    render(true)
    el('main').querySelector('[data-a="toggleQuoteTexts"]')?.focus({preventScroll:true})
   }
-  toast(!enabled?'Quote and scrap texts turned off.':me?.quoteTexts?.mobile?'Quote and scrap texts turned on.':'Verify a UK mobile to receive texts.')
+  toast(!enabled?'Quote and scrap texts turned off.':(me?.quoteTexts?.mobile||me?.quoteTexts?.savedMobile)?'Quote and scrap texts turned on.':'Verify a UK mobile to receive texts.')
  }finally{button.disabled=false}
 }
 const tagIcon='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M3 3h9l9 9-9 9-9-9Z"/><circle cx="8" cy="8" r="1.5"/></svg>'
@@ -2309,7 +2310,7 @@ privacy:['Privacy Policy','How MoveAMotor uses information when you request quot
 ['Prices and private payments','We display and store quoted prices and offers as part of your conversations. MoveAMotor does not collect card or bank credentials for checkout, settlement or payouts on this service. A direct payment is between you, the other party and any payment provider you choose. Never send passwords, card security codes or one-time login codes in a chat.'],
 ['Purposes and lawful bases','We use information needed to provide the account, matching, quote and messaging features you request under our contract with you. This includes service notices and alerts you choose. We use proportionate security logs, reports and support records for our legitimate interests in preventing misuse, answering complaints and protecting members, balanced against your rights.','We also process records to meet legal obligations. Where consent is the basis for an optional feature, you may withdraw it for future use. We do not use private messages or uploads for advertising under these terms.'],
 ['Mobile and email verification','For UK mobile checks and password recovery, PureSMS receives the number and a short-lived code. We limit requests and keep SMS usage counts. Only confirmed contact details can be used to reset a password. You can verify or correct your backup email in Account.'],
-['Quote and scrap alerts','When text alerts are available, we automatically send a service text to your verified UK mobile for each new transport quote or scrap offer. You can turn these off in Account. Your quotes and offers remain in Messages. PureSMS receives your mobile number and a short notice with a link to sign in. We leave prices, vehicle details and routes out of the text.'],
+['Quote and scrap alerts','We send a service text for each new transport quote or scrap offer to your verified UK mobile. For accounts created before mobile verification, we may use the UK mobile saved on your account if your email is verified and the number is unique to your account. You can turn these texts off in Account. This does not verify your number for sign-in or password recovery. Your quotes and offers remain in Messages. PureSMS receives your mobile number and a short notice with a link to sign in. We leave prices, vehicle details and routes out of the text.'],
 ['Transporter messages','Service texts are on by default for new and existing transporters. They cover job alerts, new scrap vehicles and service updates. Earlier accounts may receive general notices on the saved UK mobile even if it was added before mobile checks. PureSMS receives the number and the notice. The link opens listings after sign-in.','Offers and promotions are optional. Get offers & promotions switches on both email and text. We record your choices and when you make them. Manage each channel in Account under Messages & alerts. Turning service texts off does not stop verification or password reset codes you request.'],
 ['Providers and transfers','We use hosting, storage, authentication, email, SMS, mapping and security services to operate the marketplace. Access is limited to what is necessary. We may disclose information when required by law or necessary to protect legal rights. Where data is transferred outside the UK, applicable safeguards or an adequacy decision are required. Contact us for details of any safeguards.'],
 ['Retention and account deletion','We keep account data while needed to provide the account. A listing leaves search when it expires or is removed. Deleting a conversation removes it from your inbox, not necessarily the other participant’s copy. Reports, messages and security records may be retained as necessary to investigate abuse, resolve disputes, defend claims or comply with law.','Request deletion under Account or contact support if you cannot sign in. We remove or anonymise data we no longer need. Limited records from earlier bookings, verification checks or transactions may still be needed for legal, accounting and complaint obligations. Access is restricted.'],

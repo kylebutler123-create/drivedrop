@@ -1,4 +1,5 @@
 import type {User} from '@prisma/client'
+import {z} from 'zod'
 import {ukMobile} from './uk-mobile'
 import {sendSms,smsEnabled} from './sms'
 export {ukMobile} from './uk-mobile'
@@ -17,9 +18,49 @@ export function wantsQuoteTexts(profile: User['marketProfile']) {
 
 export const quoteTextsEnabled = smsEnabled
 
-export function quoteTextPreference(customer: User) {
+// Production first offered mobile verification on 24 Dec 2026. Later accounts
+// using the email fallback still need to verify their mobile for quote texts.
+const mobileLaunch = Date.parse('2026-12-24T05:08:37.429Z')
+const emailFormat = z.string().email()
+type Customer = Pick<User,'id'|'phone'|'verifiedMobile'|'createdAt'|'role'|'accountStatus'|'email'|'emailVerifiedAt'>
+
+// Only for the two fixed, detail-free notices above. This eligibility must
+// never grant login, recovery, announcements or marketing permissions.
+async function quoteDestination(customer:Customer) {
+  if (customer.role!=='CUSTOMER' || customer.accountStatus!=='ACTIVE') return null
+  const mobile=ukMobile(customer.phone)
+  if (!mobile) return null
+  if (customer.verifiedMobile) return customer.verifiedMobile===mobile ? mobile : null
+  if (process.env.VERCEL_ENV!=='production' || !(customer.createdAt?.getTime()<mobileLaunch) ||
+      !customer.emailVerifiedAt) return null
+  const email=customer.email.trim().toLowerCase()
+  if (!emailFormat.safeParse(email).success ||
+      /(?:\.(?:test|invalid|example|localhost)|@(?:.*\.)?example\.(?:org|com|net))$/.test(email)) return null
+
+  // Check equivalent UK formats, including +44 (0) and 0044. Match the saved
+  // number again in case it changed while the callback was running. Return no
+  // other account's details and fail closed if another account uses the number.
+  const pattern='^(0|([+]|00)?440?)'+mobile.slice(3)+'$'
+  const matches=await prisma.$queryRaw<{ok:number}[]>`
+    SELECT 1::int AS ok FROM public."User" AS owner
+    WHERE owner.id=${customer.id} AND owner."verifiedMobile" IS NULL
+      AND owner."accountStatus"='ACTIVE' AND owner.role='CUSTOMER'
+      AND owner."emailVerifiedAt" IS NOT NULL
+      AND regexp_replace(owner.phone,'[[:space:]()-]','','g') ~ ${pattern}
+      AND NOT EXISTS (
+        SELECT 1 FROM public."User" AS other
+        WHERE other.id<>owner.id AND other."accountStatus"='ACTIVE'
+          AND (other."verifiedMobile"=${mobile} OR
+               regexp_replace(other.phone,'[[:space:]()-]','','g') ~ ${pattern})
+      )`
+  return matches.length===1 ? mobile : null
+}
+
+export async function quoteTextPreference(customer: User) {
   if (customer.role !== 'CUSTOMER' || !quoteTextsEnabled()) return undefined
-  return {enabled:wantsQuoteTexts(customer.marketProfile), mobile:!!customer.verifiedMobile && customer.verifiedMobile===ukMobile(customer.phone)}
+  const destination=await quoteDestination(customer).catch(()=>null)
+  return {enabled:wantsQuoteTexts(customer.marketProfile), mobile:!!destination && !!customer.verifiedMobile,
+    ...(destination&&!customer.verifiedMobile?{savedMobile:true}:{})}
 }
 
 // Called after commit, only for the first INSERT of a transporter/job pair.
@@ -35,7 +76,8 @@ export async function notifyNewQuote(quoteId: string) {
         transporter:{select:{accountStatus:true,workRestricted:true}},
         job:{select:{
           status:true, transportType:true, marketHidden:true, collectionDate:true, windowEnd:true,
-          customer:{select:{id:true, role:true, phone:true, verifiedMobile:true, accountStatus:true, marketProfile:true}},
+          customer:{select:{id:true, role:true, phone:true, verifiedMobile:true, accountStatus:true, marketProfile:true,
+            createdAt:true, email:true, emailVerifiedAt:true}},
         }},
       },
     })
@@ -49,8 +91,8 @@ export async function notifyNewQuote(quoteId: string) {
         (job.windowEnd ?? job.collectionDate) < collectionDateCutoff() ||
         customer.role !== 'CUSTOMER' || customer.accountStatus !== 'ACTIVE' ||
         !wantsQuoteTexts(customer.marketProfile)) return
-    const recipient = ukMobile(customer.phone)
-    if (!recipient || recipient !== customer.verifiedMobile) return
+    const recipient = await quoteDestination(customer)
+    if (!recipient) return
     const blocked = await prisma.messageBlock.findFirst({where:{OR:[
       {blockerId:customer.id,blockedId:transporterId},
       {blockerId:transporterId,blockedId:customer.id},
