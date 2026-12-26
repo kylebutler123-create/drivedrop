@@ -88,17 +88,20 @@ area=(key,label,v='',props='')=>`<label class="field fullrow">${label}<textarea 
 submit=(t='Save changes',cancel='overview')=>`<div class="actions fullrow">${btn(cancel,'Cancel')}<button class="btn main" type="submit">${t}</button></div>`,
 select=(name,label,arr,v)=>`<label class="field">${label}<span class="select"><select aria-label="${e(label||(name==='order'?'Sort by':'Filter by star rating'))}" name="${name}">${arr.map(t=>`<option ${t===v?'selected':''}>${e(t)}</option>`).join('')}</select>${ic('down')}</span></label>`,
 setting=(i,title,copy,act)=>`<div class="setting">${sym(i)}<div class="grow"><h3>${title}</h3><p class="small break">${copy}</p></div>${act}</div>`;
-function thumb(j,pair=true){
+function thumb(j,pair=true,showBadge=false){
  const img=j.image?btn('vehiclePhoto:'+j.id,`<img class="local" alt="" src="${e(j.image)}">`,'zoomCar','','View '+j.car+' photo'):app.vehiclePlaceholder(j)
- return `<div class="thumb ${pair?'':'single'}">${img}${pair?app.mapButton(j):''}</div>`
+ return `<div class="thumb ${pair?'':'single'}">${img}${pair?app.mapButton(j):''}${showBadge&&j.scrap?app.scrapBadge():''}</div>`
 }
 function requestCard(j,mini=false){
  const n=offers(j).length,word=j.scrap?'offer':'quote'
  const label=n?n+' '+word+(n>1?'s':''):'Awaiting '+word+'s'
- return `<article class="req ${mini?'mini':''}">${thumb(j,!mini)}
- <div class="rinfo grow"><h3>${btn('compare:'+j.id,e(j.car),'titlelink')}${j.scrap?tag('Scrap','recycle','green'):''}</h3>
+ const title=btn('compare:'+j.id,e(j.car),'titlelink')
+ const details=mini?`<h3>${title}${j.scrap?tag('Scrap','recycle','green'):''}</h3>
  <div class="row itinerary">${ic('pin')}<span class="break">${route(j)}</span></div>
- <div class="row meta">${ic('calendar')}${dates(j)}</div></div>
+ <div class="row meta">${ic('calendar')}${dates(j)}</div>`:
+ `${app.listingDetails(j,title)}<div class="jobperiod">${app.spanLabel(j,true)}</div>`
+ return `<article class="req ${mini?'mini':'requestListing'}">${thumb(j,!mini,!mini)}
+ <div class="rinfo grow${mini?'':' quoteDetails'}">${details}</div>
  <div class="reckon">${n?`<small>${j.scrap?'Best offer':'From'}</small><b>${price(j)}</b>`:''}
  ${btn('compare:'+j.id,(n?label:'View request')+ic('right'),'countlink') }${!n?`<small>${label}</small>`:''}</div>
  ${mini?'':`<div class="row endrow">${btn('compare:'+j.id,n?'Compare '+word+'s':'View details','btn navy')+icon('ask:'+j.id,'trash','Delete '+j.car+' request','square danger')}</div>`}</article>`

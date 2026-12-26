@@ -1281,7 +1281,7 @@ span.netValue,small.netValue{color:#08745c;font-weight:600}
 @container site (min-width:761px) and (max-width:950px){
  .minejob{grid-template-columns:23% minmax(0,1fr) auto;gap:6px 14px}
  .minejob .thumb{grid-row:1/3}
- .minejob .routeinfo{grid-column:2;align-self:end}
+ .minejob .quoteDetails{grid-column:2;align-self:end}
  .minejob .jobperiod{grid-column:2;align-self:start;border:none;padding:0}
  .minejob .q27actions{grid-column:3;grid-row:1/3}
 }
@@ -2143,13 +2143,13 @@ span.netValue,small.netValue{color:#08745c;font-weight:600}
 }
 
 /* Keep each listing icon aligned with the first line of its address. */
-:is(.newrow,.quoteItem) .jobinfo,:is(.newrow,.quoteItem) .routeinfo{min-width:0}
-:is(.newrow,.quoteItem) .addresses{display:flex;flex-wrap:wrap;gap:5px 8px;font-size:14px;color:#394f6a;min-width:0}
-:is(.newrow,.quoteItem) .stopPair{display:grid;grid-template-columns:17px minmax(0,1fr);align-items:start;column-gap:6px;min-width:0;max-width:100%;flex:0 1 auto}
-:is(.newrow,.quoteItem) .stopPair svg{width:17px;height:17px;margin-top:1.5px}
-:is(.newrow,.quoteItem) .stopPair:first-child svg{color:#ed6b11}
-:is(.newrow,.quoteItem) .stopPair bdi{min-width:0;overflow-wrap:anywhere}
-@container site (max-width:760px){:is(.newrow,.quoteItem) .addresses{color:#102948}}
+:is(.newrow,.quoteItem,.requestListing) .jobinfo,:is(.newrow,.quoteItem,.requestListing) .routeinfo{min-width:0}
+:is(.newrow,.quoteItem,.requestListing) .addresses{display:flex;flex-wrap:wrap;gap:5px 8px;font-size:14px;color:#394f6a;min-width:0}
+:is(.newrow,.quoteItem,.requestListing) .stopPair{display:grid;grid-template-columns:17px minmax(0,1fr);align-items:start;column-gap:6px;min-width:0;max-width:100%;flex:0 1 auto}
+:is(.newrow,.quoteItem,.requestListing) .stopPair svg{width:17px;height:17px;margin-top:1.5px}
+:is(.newrow,.quoteItem,.requestListing) .stopPair:first-child svg{color:#ed6b11}
+:is(.newrow,.quoteItem,.requestListing) .stopPair bdi{min-width:0;overflow-wrap:anywhere}
+@container site (max-width:760px){:is(.newrow,.quoteItem,.requestListing) .addresses{color:#102948}}
 
 /* Mobile account photo and the shared camera / library picker. */
 #site .idaccount .displayPhoto{position:relative;flex:none;display:flex;padding:0;border-radius:50%;outline-offset:5px}
@@ -2474,46 +2474,46 @@ span.netValue,small.netValue{color:#08745c;font-weight:600}
 @media(max-width:840px){#site .smsRows{grid-template-columns:1fr}#site .smsTop{gap:6px}#site .contactChecks{margin:0 0 12px}}
 
 /* Transport listings, including My quotes and jobs reached from a saved alert. */
-#site :is(.newrow,.quoteItem) .routeCanvas.jobTowns{background:#bddff2}
-#site :is(.newrow,.quoteItem) .jobTowns>.townBase{position:absolute;display:block;height:auto;min-width:0;max-width:none;max-height:none;border-radius:0;margin:0}
-#site :is(.newrow,.quoteItem) .jobTowns>svg{position:absolute;inset:0;width:100%;height:100%;max-width:none;max-height:none;stroke:none}
-#site :is(.newrow,.quoteItem) .jobTowns>svg text{font-family:Arial,sans-serif;font-weight:700;letter-spacing:0}
-#site :is(.newrow,.quoteItem) .routeinfo h3{display:flex;align-items:flex-start;gap:6px;overflow-wrap:anywhere;color:#092144}
-#site :is(.newrow,.quoteItem) .modelMark{flex:0 0 22px;height:1.15em;display:grid;place-items:center;font-style:normal;line-height:1}
-#site :is(.newrow,.quoteItem) .modelMark img{width:22px;height:22px;object-fit:contain}
-#site :is(.newrow,.quoteItem) .addresses{color:#25496f;gap:5px 6px}
-#site :is(.newrow,.quoteItem) .stopPair:first-child{grid-template-columns:22px minmax(0,1fr)}
-#site :is(.newrow,.quoteItem) .stopPair:first-child svg{width:20px;height:20px;margin:0 1px}
-#site :is(.newrow,.quoteItem) .jobmeta{display:flex;flex-wrap:wrap;align-items:center;gap:5px 12px;line-height:20px;letter-spacing:-.015em}
-#site :is(.newrow,.quoteItem) .jobCondition,#site :is(.newrow,.quoteItem) .jobMethod{display:inline-flex;align-items:center;gap:6px;min-width:0;max-width:100%;overflow-wrap:anywhere}
-#site :is(.newrow,.quoteItem) .jobCondition,#site :is(.newrow,.quoteItem) .jobMethod{font-weight:700;color:#233f61}
-#site :is(.newrow,.quoteItem) .jobCondition svg{flex:none;width:22px;height:21px}
-#site :is(.newrow,.quoteItem) .jobCondition+.jobMethod:before{content:"";height:13px;width:1px;background:#d5dfea;margin-right:5px}
-#site :is(.newrow,.quoteItem) .listingArt{width:22px;height:19px;object-fit:contain;flex:none}
-#site #main :is(.newrow,.quoteItem) .jobperiod .spanlabel{color:#be4908;font-weight:700;gap:6px;letter-spacing:-.015em}
+#site :is(.newrow,.quoteItem,.requestListing) .routeCanvas.jobTowns{background:#bddff2}
+#site :is(.newrow,.quoteItem,.requestListing) .jobTowns>.townBase{position:absolute;display:block;height:auto;min-width:0;max-width:none;max-height:none;border-radius:0;margin:0}
+#site :is(.newrow,.quoteItem,.requestListing) .jobTowns>svg{position:absolute;inset:0;width:100%;height:100%;max-width:none;max-height:none;stroke:none}
+#site :is(.newrow,.quoteItem,.requestListing) .jobTowns>svg text{font-family:Arial,sans-serif;font-weight:700;letter-spacing:0}
+#site :is(.newrow,.quoteItem,.requestListing) .routeinfo h3{display:flex;align-items:flex-start;gap:6px;overflow-wrap:anywhere;color:#092144}
+#site :is(.newrow,.quoteItem,.requestListing) .modelMark{flex:0 0 22px;height:1.15em;display:grid;place-items:center;font-style:normal;line-height:1}
+#site :is(.newrow,.quoteItem,.requestListing) .modelMark img{width:22px;height:22px;object-fit:contain}
+#site :is(.newrow,.quoteItem,.requestListing) .addresses{color:#25496f;gap:5px 6px}
+#site :is(.newrow,.quoteItem,.requestListing) .stopPair:first-child{grid-template-columns:22px minmax(0,1fr)}
+#site :is(.newrow,.quoteItem,.requestListing) .stopPair:first-child svg{width:20px;height:20px;margin:0 1px}
+#site :is(.newrow,.quoteItem,.requestListing) .jobmeta{display:flex;flex-wrap:wrap;align-items:center;gap:5px 12px;line-height:20px;letter-spacing:-.015em}
+#site :is(.newrow,.quoteItem,.requestListing) .jobCondition,#site :is(.newrow,.quoteItem,.requestListing) .jobMethod{display:inline-flex;align-items:center;gap:6px;min-width:0;max-width:100%;overflow-wrap:anywhere}
+#site :is(.newrow,.quoteItem,.requestListing) .jobCondition,#site :is(.newrow,.quoteItem,.requestListing) .jobMethod{font-weight:700;color:#233f61}
+#site :is(.newrow,.quoteItem,.requestListing) .jobCondition svg{flex:none;width:22px;height:21px}
+#site :is(.newrow,.quoteItem,.requestListing) .jobCondition+.jobMethod:before{content:"";height:13px;width:1px;background:#d5dfea;margin-right:5px}
+#site :is(.newrow,.quoteItem,.requestListing) .listingArt{width:22px;height:19px;object-fit:contain;flex:none}
+#site #main :is(.newrow,.quoteItem,.requestListing) .jobperiod .spanlabel{color:#be4908;font-weight:700;gap:6px;letter-spacing:-.015em}
 @container site (max-width:760px){
- #site :is(.newrow,.quoteItem) .routeinfo h3{font-size:20px;line-height:22px}
- #site :is(.newrow,.quoteItem) .modelMark{height:22px}
- #site :is(.newrow,.quoteItem) .jobmeta{font-size:14px}
+ #site :is(.newrow,.quoteItem,.requestListing) .routeinfo h3{font-size:20px;line-height:22px}
+ #site :is(.newrow,.quoteItem,.requestListing) .modelMark{height:22px}
+ #site :is(.newrow,.quoteItem,.requestListing) .jobmeta{font-size:14px}
 }
 @container site (max-width:371px){
- #site :is(.newrow,.quoteItem) .jobmeta{font-size:13px;column-gap:6px}
- #site :is(.newrow,.quoteItem) .jobMethod,#site :is(.newrow,.quoteItem) .jobCondition{gap:4px}
- #site :is(.newrow,.quoteItem) .jobCondition+.jobMethod:before{margin-right:2px}
+ #site :is(.newrow,.quoteItem,.requestListing) .jobmeta{font-size:13px;column-gap:6px}
+ #site :is(.newrow,.quoteItem,.requestListing) .jobMethod,#site :is(.newrow,.quoteItem,.requestListing) .jobCondition{gap:4px}
+ #site :is(.newrow,.quoteItem,.requestListing) .jobCondition+.jobMethod:before{margin-right:2px}
 }
 @container site (max-width:337px){
- #site :is(.newrow,.quoteItem) .jobmeta{font-size:12px}
+ #site :is(.newrow,.quoteItem,.requestListing) .jobmeta{font-size:12px}
 }
 @container site (min-width:761px) and (max-width:1023px){
  #site .newrow{grid-template-columns:minmax(190px,25%) minmax(0,1fr) minmax(130px,22%) auto}
- #site :is(.newrow,.quoteItem) .thumb{width:100%;aspect-ratio:2.2}
- #site :is(.newrow,.quoteItem) .mapTap i{width:16px;height:16px;right:2px;top:2px;font-size:9px}
- #site :is(.newrow,.quoteItem) .jobmeta{gap:4px 6px}
- #site :is(.newrow,.quoteItem) .jobCondition+.jobMethod:before{display:none}
+ #site :is(.newrow,.quoteItem,.requestListing) .thumb{width:100%;aspect-ratio:2.2}
+ #site :is(.newrow,.quoteItem,.requestListing) .mapTap i{width:16px;height:16px;right:2px;top:2px;font-size:9px}
+ #site :is(.newrow,.quoteItem,.requestListing) .jobmeta{gap:4px 6px}
+ #site :is(.newrow,.quoteItem,.requestListing) .jobCondition+.jobMethod:before{display:none}
 }
 
 /* Scrap listing thumbnails share the local Live jobs map. */
-#site :is(.scrapCard,.quoteItem) .scrapTown{container-type:inline-size;background:#bddff2}
+#site :is(.scrapCard,.quoteItem,.requestListing) .scrapTown{container-type:inline-size;background:#bddff2}
 #site .scrapTown>.townBase{position:absolute;display:block;min-width:0;max-width:none;height:auto;max-height:none;margin:0}
 #site .scrapTown .collectionPin{bottom:48%;width:clamp(21px,18cqw,37px);height:auto;filter:drop-shadow(0 1px 1px #102c4d38)}
 #site .scrapTown b{
@@ -2581,3 +2581,9 @@ span.netValue,small.netValue{color:#08745c;font-weight:600}
  #site .quoteDetails .jobCondition+.jobMethod:before,#site .quoteDetails .scrapKeys:before{display:none}
 }
 #site .mobileQuoteItem .q27price small{text-wrap:balance}
+
+#site .requestListing .modelMark{align-self:center}
+#site .requestListing .addresses{line-height:20px}
+@container site (max-width:350px){
+ #site .minejob .q27actions :is(.editQuote,.pill){flex:1.32}
+}

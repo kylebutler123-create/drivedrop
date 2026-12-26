@@ -3,7 +3,7 @@
 @font-face{font-family:Jak;src:url(/market/premium3.woff2);font-display:swap;font-weight:750 950}
 @media(min-width:1024px){
 #site.cd .cdRoot{--ink:#0b2144;--sub:#526581;--slate:#344c6d;--muted:#657991;--orange:#ff6414;--darkOrange:#c74907;--blue:#195ea6;--line:#e3e9f1;--wash:#f3f6fa;--frost:#eef3f9;--green:#06734f;--pink:#bd303e;--radius:18px;--gap:22px;--pad:26px;--height:82px;--word:url(/market/logo.svg);--hero:url(/market/customer.webp);font:1rem/1.5 Jak,Arial,sans-serif;color:var(--ink);-webkit-font-smoothing:antialiased}
-#site.cd .cdRoot :where(*:not(svg,svg *,.mapTap *)){all:revert;box-sizing:border-box}
+#site.cd .cdRoot :where(*:not(svg,svg *,.mapTap *,.requestListing .quoteDetails *,.requestListing .photoScrapBadge)){all:revert;box-sizing:border-box}
 #site.cd .cdRoot h1,#site.cd .cdRoot h2,#site.cd .cdRoot h3,#site.cd .cdRoot h4,#site.cd .cdRoot p,#site.cd .cdRoot ol,#site.cd .cdRoot ul,#site.cd .cdRoot dl,#site.cd .cdRoot dd{margin:0}
 #site.cd .cdRoot h1,#site.cd .cdRoot h2,#site.cd .cdRoot h3,#site.cd .cdRoot h4{letter-spacing:-.033em;line-height:1.24}
 #site.cd .cdRoot h1{font-size:1.86rem;font-weight:800}
@@ -329,6 +329,14 @@
 #site.cd .cdRoot .listbox .link{color:#1e4f86}
 #site.cd .cdRoot .req{display:flex;align-items:center;gap:25px;min-width:0;padding:22px 26px}
 #site.cd .cdRoot .req .thumb{width:26%;flex:none}
+/* Only the full My requests cards use the shared listing artwork and details. */
+#site.cd .cdRoot .requestListing .quoteDetails{display:grid;grid-template-columns:minmax(0,1fr);gap:6px;min-width:0}
+#site.cd .cdRoot .requestListing .routeinfo h3{gap:6px;margin:0}
+#site.cd .cdRoot .requestListing .jobperiod{padding:0;border:0}
+#site.cd .cdRoot .requestListing :is(.spanlabel,.jobmeta,.scrapCondition){font-size:14px;line-height:20px}
+#site.cd .cdRoot .requestListing :is(.spanlabel,.jobmeta){word-spacing:1px}
+#site.cd .cdRoot .requestListing .spanlabel{display:flex;align-items:center}
+#site.cd .cdRoot .requestListing .bookTag{margin-top:0}
 #site.cd .cdRoot .req h3{display:flex;align-items:center;flex-wrap:wrap;gap:10px;font-size:1.2rem;margin-bottom:10px;letter-spacing:-.035em}
 #site.cd .cdRoot .req .rinfo .row{font-size:.91rem;color:#344c6b;gap:7px;margin-top:7px}
 #site.cd .cdRoot .req .rinfo .meta{color:#526581;font-size:.88rem}

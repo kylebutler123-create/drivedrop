@@ -1097,12 +1097,10 @@ else if(!desktop?.enabled())syncMobileHeader();
 function hero(){
 let c=customer();return `<section class="hero ${c?'customer':''}"><div><div class="eyebrow">${c?'Customer account':'Transporter account'}</div><h1>${c?'Welcome back, '+firstName()+'.':'Your delivery workspace'}</h1><p>${c?'Get quotes for your vehicle transport. Compare prices and reply in Messages.':'It’s free to quote on jobs. When a customer replies, arrange collection and delivery in Messages.'}</p>${c?btn('post','Get quotes'+ic('arrow'),'btn primary'):btn('quotes','My quotes','btn glass','doc')+' '+btn('inbox','Messages','btn glass','chat')}</div></section>`
 }
-function infoRow(j,pairAddresses=false){
- if(j.scrap&&!pairAddresses)return `<div class="routeinfo"><h3>${esc(j.car)}</h3><span>${ic('recycle')} Scrap · ${esc(j.from)}</span>${v5Tag(j)}</div>`
- const addresses=pairAddresses
-  ? `<div class="addresses"><div class="stopPair">${brandPin}<bdi>${esc(j.from)}</bdi></div>${j.scrap?'':`<div class="stopPair">${ic('arrow')}<bdi>${esc(j.to)}</bdi></div>`}</div>`
-  : `<span>${ic('pin')}${esc(j.from)} ${ic('arrow')} ${esc(j.to)}</span>`
- return `<div class="routeinfo"><h3>${pairAddresses?'<i class="modelMark" aria-hidden="true">'+vehicleMark(j)+'</i>':''}${esc(j.car)}</h3>${addresses}</div>`
+function listingDetails(j,title=esc(j.car)){
+ const destination=j.scrap?'':`<div class="stopPair">${ic('arrow')}<bdi>${esc(j.to)}</bdi></div>`
+ return `<div class="routeinfo"><h3><i class="modelMark" aria-hidden="true">${vehicleMark(j)}</i>${title}</h3>
+ <div class="addresses"><div class="stopPair">${brandPin}<bdi>${esc(j.from)}</bdi></div>${destination}</div></div>${j.scrap?scrapStatus(j):transportStatus(j)}`
 }
 Object.assign(paths,{
  quoteSliders:'M4 7h5m4 0h7M4 17h10m4 0h2M13 7a2.2 2.2 0 1 1-4.4 0 2.2 2.2 0 1 1 4.4 0M18 17a2.2 2.2 0 1 1-4.4 0 2.2 2.2 0 1 1 4.4 0',
@@ -1151,7 +1149,7 @@ function transportStatus(j){
 }
 function job(j){
 const action=jobAction(j),ending=j.end===today;
-return `<article class="job newrow">${thumb(j,true)}<div class="jobinfo">${infoRow(j,true)}${transportStatus(j)}</div><div class="jobperiod"><small>Collection window</small>${spanLabel(j,true)}${ending?'<small class="ending">Last day</small>':''}</div><div class="jobcta">${action}</div></article>`;
+return `<article class="job newrow">${thumb(j,true)}<div class="jobinfo">${listingDetails(j)}</div><div class="jobperiod"><small>Collection window</small>${spanLabel(j,true)}${ending?'<small class="ending">Last day</small>':''}</div><div class="jobcta">${action}</div></article>`;
 }
 const radii=[10,25,50,75,100,150,200].map(m=>m+' miles');
 const towns=[['Belfast','BT1',54.597,-5.93],['Bedford','MK40',52.136,-.467],['Port Talbot','SA13',51.598,-3.782],['Beckton','E6',51.515,.062],['Cardiff','CF10',51.481,-3.179],['Edinburgh','EH1',55.95,-3.19],['Glasgow','G1',55.86,-4.25],['Leeds','LS1',53.8,-1.55],['Liverpool','L1',53.405,-2.98],['Newcastle upon Tyne','NE1',54.978,-1.615],['Basingstoke','RG21',51.266,-1.087],['Reading','RG1',51.455,-.971],['Oxford','OX1',51.753,-1.259],['Swindon','SN1',51.557,-1.78],['Newbury','RG14',51.402,-1.323],['London','SW1A',51.5,-.14],['Southampton','SO14',50.91,-1.403],['Birmingham','B1',52.48,-1.905],['Winchester','SO23',51.06,-1.313],['Slough','SL1',51.51,-.59],['Bristol','BS1',51.454,-2.588],['Guildford','GU1',51.236,-.57],['Manchester','M1',53.48,-2.24],['Portsmouth','PO1',50.799,-1.089]];
@@ -1289,7 +1287,7 @@ const wide=desktop?.enabled(),p=pending().filter(q=>{
 }).sort((a,b)=>b.last-a.last);
 const heading=wide?desktop.quotesHeading():quoteHeading();
 return `${heading}<div class="stack">${p.length?`${wide?'':'<p>When a customer replies, the conversation moves to Messages.</p>'}${p.map(q=>{let j=jobOf(q);return `<article class="panel quoteItem${!wide?' mobileQuoteItem':''}${focusId===q.id?' landing':''}">${thumb(j,true)}
- <div class="quoteDetails">${infoRow(j,true)}${j.scrap?scrapStatus(j):transportStatus(j)}</div>
+ <div class="quoteDetails">${listingDetails(j)}</div>
  <div class="jobperiod"><small>Collection window</small>${spanLabel(j,true)}</div><div class="offered"><div class="q27price"><span class="money">${money(q.price)}</span><small>${j.scrap?'You pay · ':''}${q.revised?'Updated · ':''}Awaiting reply</small></div><div class="q27actions">${paused(q)?pill('Unavailable','','ban'):editControl(q)}<button class="delRequest" type="button" data-a="askWithdraw:${q.id}" aria-label="Delete ${j.scrap?'offer':'quote'} for ${esc(j.car)}">${ic('bin')} Delete</button></div></div><div class="quotefine">${q.msg?esc(q.msg):'Quote sent'} ${q.voice?`<div class="cvEntry cvMine">${voiceRow(q.owner,q.voice)}</div>`:''}</div></article>`}).join('')}`:emptyQuotes(wide)}</div>`
 }
 
@@ -1301,7 +1299,9 @@ function myJobs(){
  const renderItem=j=>{
   const n=inbox().filter(q=>q.job===j.id).length;
   const action=n?btn('filterjob:'+j.id,(j.scrap?'View offers · ':'View quotes · ')+n,'btn slim editQuote','chat'):pill(j.scrap?'Awaiting offers':'Awaiting quotes','peach');
-  return (j===recent?publishedBanner(j):'')+`<section class="panel minejob">${thumb(j)}${infoRow(j)}<div class="jobperiod">${spanLabel(j)}</div>${j===recent?publishedDetails(j):''}<div class="q27actions">${action}${deleteControl(j)}</div></section>`
+  return (j===recent?publishedBanner(j):'')+`<section class="panel minejob requestListing">${thumb(j,false,true)}
+  <div class="quoteDetails">${listingDetails(j)}</div>
+  <div class="jobperiod">${spanLabel(j,true)}</div>${j===recent?publishedDetails(j):''}<div class="q27actions">${action}${deleteControl(j)}</div></section>`
  };
  return `<div class="requestIntro"><div class="title requestTitle"><h1 tabindex="-1">My requests</h1>${btn('post','Get quotes','btn primary slim','plus')}</div><p>Compare transport quotes and scrap offers for each vehicle.</p></div><div class="stack">${live.length?live.map(renderItem).join('')+note('Requests stay live until the last collection date','You can delete a request sooner if you’ve found a transporter.','cal'):empty('No active requests','New requests will appear here when you ask for quotes or scrap offers.','post','Get quotes')}${offersFor(false)}</div>`
 }
@@ -3405,8 +3405,8 @@ function listingPhoto(j){
  if(!(desktop?.enabled()||cd?.enabled())||!j.image||!el('overlay').hidden)return photoHtml(j)
  return `<button type="button" class="photo customScrap tdVehicle" data-a="vehiclePhoto:${esc(j.id)}" aria-label="Enlarge photo of ${esc(j.car)}">${imgTag(j.image)}</button>`
 }
-function thumb(j,zoom=false){
- const scrap=j.scrap&&me?.role==='TRANSPORTER'
+function thumb(j,zoom=false,showBadge=me?.role==='TRANSPORTER'){
+ const scrap=j.scrap&&showBadge
  return `<div class="thumb">${zoom?listingPhoto(j):photoHtml(j)}${mapButton(j)}${scrap?scrapBadge():''}</div>`
 }
 const geoCache=new Map(),located=new Map()
@@ -3654,6 +3654,7 @@ function drawScrapTown(target,point){
  target.innerHTML='<img class="townBase" alt="" draggable="false" src="/market/job-areas.svg" style="width:'+1121*scale+'%;left:'+(50-x*scale)+'%;top:calc(52% - '+y*scale+'cqw)">'+
   collectionPin+'<b>'+esc(label)+'</b>'
 }
+const listingCards='.newrow,.scrapCard,.quoteItem,.requestListing'
 async function showMap(target){
  if(!target.isConnected||target.preparingMap)return
  if(target.redrawMap){mapSizes.observe(target);return}
@@ -3661,7 +3662,7 @@ async function showMap(target){
  if(!j)return
  target.preparingMap=true
  try{
-  const preview=target.closest('.newrow,.scrapCard,.quoteItem')
+  const preview=target.closest(listingCards)
   if(j.scrap&&preview){
    const point=await listingCentre(j.from)
    if(target.isConnected)drawScrapTown(target,point)
@@ -3698,10 +3699,10 @@ function paintMaps(){
  // Release the old cards around retained image layers after a list re-render.
  for(const layer of mapLayers.values())if(!layer.isConnected)layer.remove()
  const scroll=el('scroll')
- const listing=mode==='jobs'||mode==='scrap'||mode==='quotes'
+ const listing=mode==='jobs'||mode==='scrap'||mode==='quotes'||mode==='mine'
  let viewport,checked=0
  for(const t of document.querySelectorAll('[data-map]')){
-  if(!listing||!scroll.contains(t)||!t.closest('.newrow,.scrapCard,.quoteItem')){
+  if(!listing||!scroll.contains(t)||!t.closest(listingCards)){
    watchMaps.observe(t)
    continue
   }
@@ -4146,7 +4147,7 @@ const cd=window.createCustomerDesktop?.({
  policy:policy26,faq:faq26,contactForm:()=>contact26(true),
  vehicleTypes,methods31,methodMarks31,vehicles31,runs31,why31,fits31,guide31,update31,methodNames31,methodText31,mark31,
  money,windowText,jobOf,isLive,openJobs,inbox,latest,paused,hasOldQuote,historyFor,voiceClip,
- mapButton,vehiclePlaceholder,unread,profileReviews26,
+ mapButton,vehiclePlaceholder,unread,profileReviews26,listingDetails,spanLabel,scrapBadge,
  readAll(){for(const q of inbox())if(q.unread&&!paused(q)){q.unread=null;reading[q.id]=q.last}saveSettings()},
  get active(){return me?.role==='CUSTOMER'&&z.area==='app'&&!z.phone&&!inSignup()},
  get state(){return {mode,me,member:members[user],members,focusId,
