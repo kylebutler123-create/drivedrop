@@ -726,18 +726,20 @@ const conditionArt={
 }
 const scrapKeyIcon='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13.2 11.8a6 6 0 1 0-1.8-1.9L2.5 18.8v2.7H6l1.1-1.2v-2.4h2.5v-2.5h2.1Z" fill="#ffdb78" stroke="#a86b0b" stroke-width="1.75" stroke-linejoin="round"/><circle cx="17" cy="6.7" r="1.7" fill="#fff" stroke="#b0730e" stroke-width="1.2"/></svg>'
 const scrapNoteIcon='<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 4h12a2 2 0 0 1 2 2v9l-5 5H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2Zm8 16v-6h6M8 8h8m-8 4h4"/></svg>'
+function scrapStatus(j){
+ const keys=j.keys?'<span class="scrapDetail scrapKeys"><i aria-hidden="true">'+scrapKeyIcon+'</i>'+esc(j.keys)+'</span>':''
+ return `<div class="scrapCondition">${listingCondition(j)}${keys}</div>${v5Tag(j,true)}`
+}
 function scrapCard(j){
  const title='<h2 class="scrapDetail"><i aria-hidden="true">'+vehicleMark(j)+'</i>'+esc(j.car)+'</h2>'
  const near=filter.near?pill(Math.round(dist(j))+' mi away','','pin'):''
- const keys=j.keys?'<span class="scrapDetail scrapKeys"><i aria-hidden="true">'+scrapKeyIcon+'</i>'+esc(j.keys)+'</span>':''
  const notes=j.notes?'<p class="scrapDetail scrapNotes"><i aria-hidden="true">'+scrapNoteIcon+'</i>'+esc(j.notes)+'</p>':''
  return `<article class="scrapCard panel"><div class="scrapPic">${scrapVehicle(j)}${mapButton(j)}${scrapBadge()}</div>
  <div class="scrapDescription">
  <div class="spread">${title}${near}</div>
  <div class="scrapDetail scrapLocation"><i aria-hidden="true">${brandPin}</i>${esc(j.from)}</div>
  <div class="scrapDetail scrapDate"><i aria-hidden="true">${listingArt('calendar')}</i>${windowText(j)}</div>
- <div class="scrapCondition">${listingCondition(j)}${keys}</div>
- ${v5Tag(j,true)}${notes}</div>
+ ${scrapStatus(j)}${notes}</div>
  <div class="scrapCTAs">${jobAction(j)}</div></article>`
 }
 function scrapFeed(){
@@ -1096,9 +1098,9 @@ function hero(){
 let c=customer();return `<section class="hero ${c?'customer':''}"><div><div class="eyebrow">${c?'Customer account':'Transporter account'}</div><h1>${c?'Welcome back, '+firstName()+'.':'Your delivery workspace'}</h1><p>${c?'Get quotes for your vehicle transport. Compare prices and reply in Messages.':'It’s free to quote on jobs. When a customer replies, arrange collection and delivery in Messages.'}</p>${c?btn('post','Get quotes'+ic('arrow'),'btn primary'):btn('quotes','My quotes','btn glass','doc')+' '+btn('inbox','Messages','btn glass','chat')}</div></section>`
 }
 function infoRow(j,pairAddresses=false){
- if(j.scrap)return `<div class="routeinfo"><h3>${esc(j.car)}</h3><span>${ic('recycle')} Scrap · ${esc(j.from)}</span>${v5Tag(j)}</div>`
+ if(j.scrap&&!pairAddresses)return `<div class="routeinfo"><h3>${esc(j.car)}</h3><span>${ic('recycle')} Scrap · ${esc(j.from)}</span>${v5Tag(j)}</div>`
  const addresses=pairAddresses
-  ? `<div class="addresses"><div class="stopPair">${brandPin}<bdi>${esc(j.from)}</bdi></div><div class="stopPair">${ic('arrow')}<bdi>${esc(j.to)}</bdi></div></div>`
+  ? `<div class="addresses"><div class="stopPair">${brandPin}<bdi>${esc(j.from)}</bdi></div>${j.scrap?'':`<div class="stopPair">${ic('arrow')}<bdi>${esc(j.to)}</bdi></div>`}</div>`
   : `<span>${ic('pin')}${esc(j.from)} ${ic('arrow')} ${esc(j.to)}</span>`
  return `<div class="routeinfo"><h3>${pairAddresses?'<i class="modelMark" aria-hidden="true">'+vehicleMark(j)+'</i>':''}${esc(j.car)}</h3>${addresses}</div>`
 }
@@ -1144,9 +1146,12 @@ function listingMethods(j){
   return '<span class="jobMethod">'+(index?'or ':'')+listingArt(symbol)+esc(name)+'</span>'
  }).join(' ')
 }
+function transportStatus(j){
+ return `<div class="jobmeta">${listingCondition(j)}${listingMethods(j)}</div>`
+}
 function job(j){
 const action=jobAction(j),ending=j.end===today;
-return `<article class="job newrow">${thumb(j,true)}<div class="jobinfo">${infoRow(j,true)}<div class="jobmeta">${listingCondition(j)}${listingMethods(j)}</div></div><div class="jobperiod"><small>Collection window</small>${spanLabel(j,true)}${ending?'<small class="ending">Last day</small>':''}</div><div class="jobcta">${action}</div></article>`;
+return `<article class="job newrow">${thumb(j,true)}<div class="jobinfo">${infoRow(j,true)}${transportStatus(j)}</div><div class="jobperiod"><small>Collection window</small>${spanLabel(j,true)}${ending?'<small class="ending">Last day</small>':''}</div><div class="jobcta">${action}</div></article>`;
 }
 const radii=[10,25,50,75,100,150,200].map(m=>m+' miles');
 const towns=[['Belfast','BT1',54.597,-5.93],['Bedford','MK40',52.136,-.467],['Port Talbot','SA13',51.598,-3.782],['Beckton','E6',51.515,.062],['Cardiff','CF10',51.481,-3.179],['Edinburgh','EH1',55.95,-3.19],['Glasgow','G1',55.86,-4.25],['Leeds','LS1',53.8,-1.55],['Liverpool','L1',53.405,-2.98],['Newcastle upon Tyne','NE1',54.978,-1.615],['Basingstoke','RG21',51.266,-1.087],['Reading','RG1',51.455,-.971],['Oxford','OX1',51.753,-1.259],['Swindon','SN1',51.557,-1.78],['Newbury','RG14',51.402,-1.323],['London','SW1A',51.5,-.14],['Southampton','SO14',50.91,-1.403],['Birmingham','B1',52.48,-1.905],['Winchester','SO23',51.06,-1.313],['Slough','SL1',51.51,-.59],['Bristol','BS1',51.454,-2.588],['Guildford','GU1',51.236,-.57],['Manchester','M1',53.48,-2.24],['Portsmouth','PO1',50.799,-1.089]];
@@ -1283,7 +1288,9 @@ const wide=desktop?.enabled(),p=pending().filter(q=>{
  return wide?desktop.matchQuote(scrap):quoteKind==='all'||quoteKind===(scrap?'scrap':'transport')
 }).sort((a,b)=>b.last-a.last);
 const heading=wide?desktop.quotesHeading():quoteHeading();
-return `${heading}<div class="stack">${p.length?`${wide?'':'<p>When a customer replies, the conversation moves to Messages.</p>'}${p.map(q=>{let j=jobOf(q);return `<article class="panel quoteItem${!wide?' mobileQuoteItem':''}${focusId===q.id?' landing':''}">${thumb(j,true)}${infoRow(j)}<div class="jobperiod"><small>Collection window</small>${spanLabel(j)}</div><div class="offered"><div class="q27price"><span class="money">${money(q.price)}</span><small>${j.scrap?'You pay · ':''}${q.revised?'Updated · ':''}Awaiting reply</small></div><div class="q27actions">${paused(q)?pill('Unavailable','','ban'):editControl(q)}<button class="delRequest" type="button" data-a="askWithdraw:${q.id}" aria-label="Delete ${j.scrap?'offer':'quote'} for ${esc(j.car)}">${ic('bin')} Delete</button></div></div><div class="quotefine">${q.msg?esc(q.msg):'Quote sent'} ${q.voice?`<div class="cvEntry cvMine">${voiceRow(q.owner,q.voice)}</div>`:''}</div></article>`}).join('')}`:emptyQuotes(wide)}</div>`
+return `${heading}<div class="stack">${p.length?`${wide?'':'<p>When a customer replies, the conversation moves to Messages.</p>'}${p.map(q=>{let j=jobOf(q);return `<article class="panel quoteItem${!wide?' mobileQuoteItem':''}${focusId===q.id?' landing':''}">${thumb(j,true)}
+ <div class="quoteDetails">${infoRow(j,true)}${j.scrap?scrapStatus(j):transportStatus(j)}</div>
+ <div class="jobperiod"><small>Collection window</small>${spanLabel(j,true)}</div><div class="offered"><div class="q27price"><span class="money">${money(q.price)}</span><small>${j.scrap?'You pay · ':''}${q.revised?'Updated · ':''}Awaiting reply</small></div><div class="q27actions">${paused(q)?pill('Unavailable','','ban'):editControl(q)}<button class="delRequest" type="button" data-a="askWithdraw:${q.id}" aria-label="Delete ${j.scrap?'offer':'quote'} for ${esc(j.car)}">${ic('bin')} Delete</button></div></div><div class="quotefine">${q.msg?esc(q.msg):'Quote sent'} ${q.voice?`<div class="cvEntry cvMine">${voiceRow(q.owner,q.voice)}</div>`:''}</div></article>`}).join('')}`:emptyQuotes(wide)}</div>`
 }
 
 const deleteControl=j=>`<button type="button" data-a="askDelete:${j.id}" class="delRequest" aria-label="Delete ${esc(j.car)} ${j.scrap?'listing':'request'}">${ic('bin')} Delete</button>`;
@@ -3654,12 +3661,12 @@ async function showMap(target){
  if(!j)return
  target.preparingMap=true
  try{
-  if(j.scrap&&target.closest('.scrapCard')){
+  const preview=target.closest('.newrow,.scrapCard,.quoteItem')
+  if(j.scrap&&preview){
    const point=await listingCentre(j.from)
    if(target.isConnected)drawScrapTown(target,point)
    return
   }
-  const preview=!j.scrap&&target.closest('.newrow')
   const locate=preview?listingCentre:coordinates
   const [a,b]=j.scrap?[await coordinates(listingArea(j.from))]:await Promise.all([locate(j.from),locate(j.to)])
   if(!target.isConnected)return
@@ -3691,10 +3698,10 @@ function paintMaps(){
  // Release the old cards around retained image layers after a list re-render.
  for(const layer of mapLayers.values())if(!layer.isConnected)layer.remove()
  const scroll=el('scroll')
- const listing=mode==='jobs'||mode==='scrap'
+ const listing=mode==='jobs'||mode==='scrap'||mode==='quotes'
  let viewport,checked=0
  for(const t of document.querySelectorAll('[data-map]')){
-  if(!listing||!scroll.contains(t)||!t.closest('.newrow,.scrapCard')){
+  if(!listing||!scroll.contains(t)||!t.closest('.newrow,.scrapCard,.quoteItem')){
    watchMaps.observe(t)
    continue
   }
