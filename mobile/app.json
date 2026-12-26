@@ -36,7 +36,8 @@
       "permissions": [
         "ACCESS_COARSE_LOCATION",
         "ACCESS_FINE_LOCATION",
-        "RECORD_AUDIO"
+        "RECORD_AUDIO",
+        "android.permission.POST_NOTIFICATIONS"
       ],
       "blockedPermissions": [
         "android.permission.CAMERA",
@@ -46,6 +47,14 @@
     },
     "plugins": [
       "expo-router",
+      [
+        "expo-notifications",
+        {
+          "mode": "production",
+          "defaultChannel": "messages",
+          "color": "#F76A21"
+        }
+      ],
       "expo-secure-store",
       "expo-web-browser",
       "expo-font",

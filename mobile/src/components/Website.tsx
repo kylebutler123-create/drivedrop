@@ -3,6 +3,8 @@ import {ActivityIndicator, Alert, BackHandler, Linking, Platform, Pressable, Sty
 import {SafeAreaView} from 'react-native-safe-area-context';
 import {WebView} from 'react-native-webview';
 import {createAndroidBack, trackEdits, type BackPrompt} from '../lib/androidBack';
+import {useConversationPush} from '../lib/useConversationPush';
+import {productionOrigin} from '../lib/conversationPush';
 import BackConfirmation from './BackConfirmation';
 import Constants from 'expo-constants';
 import * as WebBrowser from 'expo-web-browser';
@@ -30,6 +32,8 @@ function WebsiteSession({mode, onChangeMode}: {mode: WebsiteMode; onChangeMode: 
   const [prompt, setPrompt] = useState<BackPrompt | null>(null);
   const origin = isDemo ? DEMO_ORIGIN : API_ORIGIN;
   const android = Platform.OS === 'android';
+  const pushEnabled = !isDemo && origin === productionOrigin;
+  const push = useConversationPush(pushEnabled, script => web.current?.injectJavaScript(script));
   const back = useRef<ReturnType<typeof createAndroidBack> | null>(null);
   useEffect(() => {
     if (!android) return;
@@ -82,15 +86,20 @@ function WebsiteSession({mode, onChangeMode}: {mode: WebsiteMode; onChangeMode: 
         originWhitelist={['*']} mixedContentMode="never" allowFileAccess={false}
         allowUniversalAccessFromFileURLs={false} javaScriptCanOpenWindowsAutomatically={false}
         webviewDebuggingEnabled={false} geolocationEnabled
-        applicationNameForUserAgent={`MoveAMotor/${Constants.expoConfig?.version ?? '1.0'}`}
+        applicationNameForUserAgent={`MoveAMotor/${Constants.expoConfig?.version ?? '1.0'}${pushEnabled ? ' MoveAMotorPush/1' : ''}`}
         allowsInlineMediaPlayback mediaCapturePermissionGrantType="prompt"
         contentInsetAdjustmentBehavior="never" automaticallyAdjustContentInsets={false}
         allowsBackForwardNavigationGestures bounces={false}
         startInLoadingState renderLoading={() => <View style={styles.overlay}><ActivityIndicator color="#082247" accessibilityLabel="Loading MoveAMotor"/></View>}
         renderError={() => <View/>}
         injectedJavaScript={android ? trackEdits(origin) : undefined}
-        onMessage={android ? e => back.current?.receive(e.nativeEvent.data, e.nativeEvent.url, canGoBack.current) : undefined}
-        onLoadStart={android ? () => back.current?.reset() : undefined}
+        onMessage={e => {
+          const {data, url} = e.nativeEvent;
+          if (android && data.startsWith('mam-back:')) back.current?.receive(data, url, canGoBack.current);
+          else push.receive(data, url);
+        }}
+        onLoadStart={() => { back.current?.reset(); push.reset(); }}
+        onLoadEnd={() => push.hello()}
         onShouldStartLoadWithRequest={request => {
           if (request.isTopFrame === false) return embeddedNavigationAllowed(request.url, mode);
           const kind = navigationKind(request.url, mode);
