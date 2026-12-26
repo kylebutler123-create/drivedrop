@@ -2484,9 +2484,6 @@ span.netValue,small.netValue{color:#08745c;font-weight:600}
 #site .newrow .addresses{color:#25496f;gap:5px 6px}
 #site .newrow .stopPair:first-child{grid-template-columns:22px minmax(0,1fr)}
 #site .newrow .stopPair:first-child svg{width:20px;height:20px;margin:0 1px}
-#site .jobRoute .stopPin{width:23px;height:30px}
-#site .jobRoute .routeStop{position:absolute;transform:translate(-50%,-50%);line-height:0}
-#site .jobRoute .routeStop .stopPin{width:30px;height:40px;filter:drop-shadow(0 1px 2px #102c4d40)}
 #site .newrow .jobmeta{display:flex;flex-wrap:wrap;align-items:center;gap:5px 12px;line-height:20px;letter-spacing:-.015em}
 #site .newrow .jobCondition,#site .newrow .jobMethod{display:inline-flex;align-items:center;gap:6px;min-width:0;max-width:100%;overflow-wrap:anywhere}
 #site .newrow .jobCondition,#site .newrow .jobMethod{font-weight:700;color:#233f61}
