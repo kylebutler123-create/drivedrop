@@ -459,7 +459,27 @@ model MobileLoginRateLimit {
   @@index([expiresAt])
 }
 
+model PushDevice {
+  id        String   @id @default(cuid())
+  sessionId String   @unique
+  session   Session  @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  token     String   @unique
+  platform  String
+  updatedAt DateTime @default(now()) @db.Timestamptz(3)
+  receipts  PushReceipt[]
+}
+
+model PushReceipt {
+  id        String     @id
+  deviceId  String
+  device    PushDevice @relation(fields: [deviceId], references: [id], onDelete: Cascade)
+  createdAt DateTime   @default(now()) @db.Timestamptz(3)
+  @@index([deviceId])
+  @@index([createdAt])
+}
+
 model Session {
+  pushDevice PushDevice?
   id        String   @id @default(cuid())
   tokenHash String   @unique
   userId    String

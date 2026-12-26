@@ -1,5 +1,6 @@
 import {mobileVerification} from '@/lib/mobile-verification'
 import {after} from 'next/server'
+import {registerPush,pushChat} from '@/lib/chat-push'
 import {notifyInbox} from '@/lib/market-live'
 import {notifyNewQuote} from '@/lib/quote-texts'
 import {z} from 'zod'
@@ -100,10 +101,13 @@ export async function POST(request:Request){
   if(!u)return json({error:'Please sign in again.'},401)
   const limit=checkRateLimit(request,'market:'+d.action,d.action==='report'?6:d.action==='post'?15:100,60000,u.id)
   if(!limit.allowed)return rateLimitResponse(limit.retryAfterSeconds)
+  if(d.action==='pushDevice')return json(await registerPush(u,d))
   const result=await mutate(u,d)
   const {livePeer,liveListing,newQuoteId}=result
   if(livePeer)after(()=>notifyInbox(u.id,livePeer,liveListing))
   if(newQuoteId)after(()=>notifyNewQuote(newQuoteId))
+  const chat=newQuoteId||result.messageQuoteId
+  if(chat&&livePeer)after(()=>pushChat(u.id,livePeer,chat,!!newQuoteId))
   if(d.action==='post'&&result.jobId)return json({ok:true,jobId:result.jobId})
   if(d.action==='report')after(()=>notifySupport('report'))
   if('reply' in result&&result.reply){

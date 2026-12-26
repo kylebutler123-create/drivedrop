@@ -99,7 +99,7 @@ export async function publishCustomerListing(tx:Tx,u:User,d:unknown){
   return job.id
 }
 
-async function run(tx:Tx,account:User,d:any):Promise<{jobId?:string,newQuoteId?:string,livePeer?:string,liveListing?:string,reply?:{to:string,subject:string,heading:string,body:string}}>{
+async function run(tx:Tx,account:User,d:any):Promise<{jobId?:string,newQuoteId?:string,messageQuoteId?:string,livePeer?:string,liveListing?:string,reply?:{to:string,subject:string,heading:string,body:string}}>{
  const uid=account.id
  const u=await tx.user.findUniqueOrThrow({where:{id:uid,accountStatus:'ACTIVE'}})
  const c=u.role==='CUSTOMER',t=u.role==='TRANSPORTER',a=d.action
@@ -251,7 +251,7 @@ async function run(tx:Tx,account:User,d:any):Promise<{jobId?:string,newQuoteId?:
  const imageId=await attachment(tx,uid,'chat',d.picture), audioId=await attachment(tx,uid,'chat',d.audio,true)
  ensure((body||imageId||audioId)&&!(imageId&&audioId))
  await tx.marketMessage.create({data:{id:voiceId,quoteId:q.id,sender:uid,body,imageId,audioId}})
- return {livePeer:peer}
+ return {livePeer:peer,messageQuoteId:q.id}
 }
 async function blocked(tx:Tx,a:string,b:string){
  return tx.messageBlock.findFirst({where:{OR:[{blockerId:a,blockedId:b},{blockerId:b,blockedId:a}]}})

@@ -2312,6 +2312,7 @@ privacy:['Privacy Policy','How MoveAMotor uses information when you request quot
 ['Mobile and email verification','For UK mobile checks and password recovery, PureSMS receives the number and a short-lived code. We limit requests and keep SMS usage counts. Only confirmed contact details can be used to reset a password. You can verify or correct your backup email in Account.'],
 ['Quote and scrap alerts','We send a service text for each new transport quote or scrap offer to your verified UK mobile. For accounts created before mobile verification, we may use the UK mobile saved on your account if your email is verified and the number is unique to your account. You can turn these texts off in Account. This does not verify your number for sign-in or password recovery. Your quotes and offers remain in Messages. PureSMS receives your mobile number and a short notice with a link to sign in. We leave prices, vehicle details and routes out of the text.'],
 ['Transporter messages','Service texts are on by default for new and existing transporters. They cover job alerts, new scrap vehicles and service updates. Earlier accounts may receive general notices on the saved UK mobile even if it was added before mobile checks. PureSMS receives the number and the notice. The link opens listings after sign-in.','Offers and promotions are optional. Get offers & promotions switches on both email and text. We record your choices and when you make them. Manage each channel in Account under Messages & alerts. Turning service texts off does not stop verification or password reset codes you request.'],
+['App notifications','If you allow notifications, we link a device token to your signed-in session. Expo and Apple or Google deliver alerts for new messages, quotes and scrap offers. Alerts include a conversation reference so you can open the right chat. They leave out message text, names and prices. You can turn them off in your phone settings. Signing out stops new alerts for that session.'],
 ['Providers and transfers','We use hosting, storage, authentication, email, SMS, mapping and security services to operate the marketplace. Access is limited to what is necessary. We may disclose information when required by law or necessary to protect legal rights. Where data is transferred outside the UK, applicable safeguards or an adequacy decision are required. Contact us for details of any safeguards.'],
 ['Retention and account deletion','We keep account data while needed to provide the account. A listing leaves search when it expires or is removed. Deleting a conversation removes it from your inbox, not necessarily the other participant’s copy. Reports, messages and security records may be retained as necessary to investigate abuse, resolve disputes, defend claims or comply with law.','Request deletion under Account or contact support if you cannot sign in. We remove or anonymise data we no longer need. Limited records from earlier bookings, verification checks or transactions may still be needed for legal, accounting and complaint obligations. Access is restricted.'],
 ['Website analytics','If you allow website analytics, we use a random browser identifier for up to 30 days to estimate unique browsers. We count page views by UK day and hour, device category, traffic source and views and clicks for sponsor and affiliate placements. We use this information to improve MoveAMotor and report aggregate advertising results.','Our analytics table keeps a digest of the random ID and a random page reference for 30 days. It does not store IP addresses, account IDs, contact details, full URLs, search terms or messages. A traffic source category lasts up to 30 minutes after activity in the tab. We count registrations from account records separately. Only summary figures are shown to administrators. You can withdraw permission in Cookie settings.'],
@@ -3027,6 +3028,7 @@ function versionOf(s){
  return JSON.stringify([s.today,s.jobs,s.quotes,s.blocks,s.settings,s.me?.messages,s.members,s.live?.topic])
 }
 function hydrate(s){
+ nativeBinding=s.live?.topic||''
  inboxUpdates.configure(s)
  marketVersion=versionOf(s)
  advertising?.hydrate(s)
@@ -3093,6 +3095,8 @@ function enter(k){
  if(!me)return showAccess()
  if(me.role==='ADMIN')return go26(location.hash==='#job-summary'||k==='job-summary'?'job-summary':location.hash==='#announcements'?'announcements':location.hash==='#analytics'||k==='analytics'?'analytics':'centre')
  z.area='app';z.page='app';z.history=[]
+ const target=pushTarget()
+ if(target)return showPushedChat(target)
  if(!customer()&&pendingAlert){
   const key=pendingAlert
   pendingAlert=''
@@ -3237,6 +3241,7 @@ function routeIn(){
  showAccess(role,!['/register','/get-quotes','/signup','/scrap'].includes(path))
 }
 function afterRender(){
+ appView()
  inboxUpdates.view()
  const p=location.pathname
  if(p!=='/reset-password'&&p!=='/forgot-password'&&typeof history!=='undefined'){
@@ -4090,6 +4095,77 @@ async function syncInbox(signal){
   paintInbox()
  }
 }
+// The production app asks the OS for permission. It never receives a web
+// login credential. A notification supplies an ID, never a navigation URL.
+const nativeInbox=window.top===window&&/MoveAMotorPush\/1\b/.test(navigator.userAgent)&&
+ location.origin==='https://moveamotor.co.uk'&&window.ReactNativeWebView
+let nativeBinding='',lastNativeView='',pushTimer
+const targetKey='moveamotor.pendingChat'
+function appView(force=false){
+ if(!nativeInbox)return
+ const open=mode==='inbox'&&thread&&focusId?focusId:''
+ const view='mam-ready:'+(nativeBinding||'guest')+':'+open
+ if(force||view!==lastNativeView){
+  lastNativeView=view
+  nativeInbox.postMessage(view)
+ }
+}
+function pushTarget(){
+ if(!nativeInbox)return ''
+ try{
+  const target=JSON.parse(sessionStorage.getItem(targetKey)||'null')
+  if(target?.until>Date.now()&&/^[a-z0-9-]{8,70}$/i.test(target.id))return target.id
+ }catch{}
+ return ''
+}
+function showPushedChat(id){
+ sessionStorage.removeItem(targetKey)
+ const q=inbox().find(item=>item.id===id)
+ if(!q||paused(q)){
+  jump(customer()?'home':'jobs')
+  toast('This conversation is unavailable for this account.')
+  return
+ }
+ if(customer())driver=q.owner
+ jump('inbox',q.id,true)
+}
+async function visitNotification(){
+ const id=pushTarget()
+ if(!id)return
+ if(busy||recordSession||chatVoice?.active()||!el('overlay').hidden){
+  clearTimeout(pushTimer)
+  pushTimer=setTimeout(visitNotification,500)
+  return
+ }
+ if(!me){
+  nextMode='inbox'
+  if(mode!=='login62')showAccess('customer',true)
+  return
+ }
+ if(me.role==='ADMIN'){sessionStorage.removeItem(targetKey);return}
+ remember()
+ try{
+  await refresh()
+  if(pushTarget()!==id||!me)return
+  z.area='app';z.page='app';z.history=[]
+  showPushedChat(id)
+ }catch{
+  toast('Reconnect and try opening the notification again.')
+ }
+}
+if(nativeInbox){
+ window.addEventListener('mam-hello',()=>appView(true))
+ window.addEventListener('mam-chat',e=>{
+  const id=e.detail
+  if(typeof id!=='string'||!/^[a-z0-9-]{8,70}$/i.test(id))return
+  try{
+   sessionStorage.setItem(targetKey,JSON.stringify({id,until:Date.now()+600000}))
+   nativeInbox.postMessage('mam-opening:'+id)
+   void visitNotification()
+  }catch{toast('Open Messages to see this conversation.')}
+ })
+}
+
 const inboxUpdates=startInboxUpdates()
 
 outside()
