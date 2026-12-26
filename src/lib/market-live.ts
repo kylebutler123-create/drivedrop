@@ -6,7 +6,7 @@ import {prisma} from './prisma'
 // environments use the normal signed-in refresh until configured separately.
 const host='srqhjgrhgyyfdaxckjum.supabase.co'
 const publishable='sb_publishable_ZHhs2yUMwRG3mnPBFZqOnA_kRdG9Nm4'
-const configured=()=>process.env.SUPABASE_URL?.replace(/\/$/,'')==='https://'+host
+const configured=()=>process.env.VERCEL_ENV==='production'
 const prefix='moveamotor:inbox:v1:'
 
 // One opaque wake-up channel per session, derived from its random 256-bit
