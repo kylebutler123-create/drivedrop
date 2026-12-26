@@ -53,6 +53,14 @@ function centre(label:unknown,lat:unknown,lon:unknown):Area|null{
  return [label,Math.round(lat*100)/100,Math.round(lon*100)/100]
 }
 
+// Share the same district names with authenticated listing thumbnails.
+export function districtTown(code:string,data?:{parish?:string[];admin_district?:string[]}){
+ if(Object.hasOwn(centres,code))return centres[code][0]
+ const parish=data?.parish?.length===1?data.parish[0]?.split(',')[0]:null
+ const town=parish&&townName.test(parish)&&!street.test(parish)?parish:data?.admin_district?.[0]
+ return typeof town==='string'&&townName.test(town)?town:undefined
+}
+
 // Cache public geography only. Lookups use a postal district or a town
 // verified against OS Open Names. There is no public geocoding parameter.
 async function resolveArea(code:string,name:string):Promise<Area|null>{
@@ -63,9 +71,7 @@ async function resolveArea(code:string,name:string):Promise<Area|null>{
  if(!res.ok)return null
  const data=(await res.json()).result
  if(code){
-  const parish=data?.parish?.length===1?data.parish[0]?.split(',')[0]:null
-  const town=parish&&townName.test(parish)&&!street.test(parish)?parish:data?.admin_district?.[0]
-  return centre(town,data?.latitude,data?.longitude)
+  return centre(districtTown(code,data),data?.latitude,data?.longitude)
  }
  if(!Array.isArray(data))return null
  const match=data.find(p=>typeof p?.name_1==='string'&&p.name_1.toLowerCase()===name)

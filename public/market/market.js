@@ -450,7 +450,7 @@ const unread=()=>inbox().filter(q=>q.unread===user).length;
 const day=s=>new Date(s+'T12:00:00Z').toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short',timeZone:'UTC'}).replace(',','');
 const later=(s,n)=>new Date(Date.parse(s+'T12:00:00Z')+n*86400000).toISOString().slice(0,10);
 const windowText=j=>day(j.date)+(j.end===j.date?'':' – '+day(j.end))+(j.hours?' · '+esc(j.hours):'');
-const spanLabel=j=>`<span class="spanlabel">${ic('cal')}${desktop?.enabled()?windowText(j).replace(/(\w{3}) (\d{1,2}) (\w{3})/g,'$1&nbsp;$2&nbsp;$3'):windowText(j)}</span>`;
+const spanLabel=(j,listing=false)=>`<span class="spanlabel">${listing?listingArt('calendar'):ic('cal')}${desktop?.enabled()?windowText(j).replace(/(\w{3}) (\d{1,2}) (\w{3})/g,'$1&nbsp;$2&nbsp;$3'):windowText(j)}</span>`;
 const unusedPeriodSummary=j=>j.date&&j.end&&j.end>=j.date?note(windowText(j),'Your advert stays live through '+day(j.end)+', even after you reply to a quote.','cal'):note('Choose a valid collection window','The latest date must be on or after the earliest date.','cal','warm');
 
 Object.assign(paths,{
@@ -1050,7 +1050,7 @@ function infoRow(j,pairAddresses=false){
  const addresses=pairAddresses
   ? `<div class="addresses"><div class="stopPair">${ic('pin')}<bdi>${esc(j.from)}</bdi></div><div class="stopPair">${ic('arrow')}<bdi>${esc(j.to)}</bdi></div></div>`
   : `<span>${ic('pin')}${esc(j.from)} ${ic('arrow')} ${esc(j.to)}</span>`
- return `<div class="routeinfo"><h3>${esc(j.car)}</h3>${addresses}</div>`
+ return `<div class="routeinfo"><h3>${pairAddresses?'<i class="modelMark" aria-hidden="true">'+vehicleMark(j)+'</i>':''}${esc(j.car)}</h3>${addresses}</div>`
 }
 Object.assign(paths,{
  quoteSliders:'M4 7h5m4 0h7M4 17h10m4 0h2M13 7a2.2 2.2 0 1 1-4.4 0 2.2 2.2 0 1 1 4.4 0M18 17a2.2 2.2 0 1 1-4.4 0 2.2 2.2 0 1 1 4.4 0',
@@ -1071,9 +1071,28 @@ function jobAction(j){
  if(desktop?.enabled()&&!restricted)return scrap?btn('editQuote:'+q.id,'Edit offer · '+money(q.price),'btn','edit'):btn('editQuote:'+q.id,'Edit quote · '+money(q.price),'btn editQuote')
  return link('viewQuote:'+q.id,(scrap?'Offer sent · ':'Quote sent · ')+money(q.price),'ok')
 }
+// The title, status and calendar artwork are limited to Available jobs cards.
+function listingArt(file){
+ return '<img class="listingArt" src="/market/vehicles/'+file+'.svg" alt="" draggable="false">'
+}
+function listingCondition(j){
+ const positive=j.run==='Runs & drives'||j.run==='Towable'
+ const mark=positive
+  ? '<circle cx="12" cy="12" r="9.4" stroke="#119264" stroke-width="1.8" fill="#e4f7ee"/><path d="m7.5 12.2 3.1 3.2 6-6.6" stroke="#08895e" stroke-width="2.3"/>'
+  : '<path d="M10 4a2.28 2.28 0 0 1 4 0l8 14a2 2 0 0 1-1.8 3H3.8A2 2 0 0 1 2 18Z" stroke="#d67912" stroke-width="1.9" fill="#fff3dc"/><path d="M12 9v5m0 3v.2" stroke="#b45700" stroke-width="2.3"/>'
+ return '<span class="jobCondition"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke-linecap="round" stroke-linejoin="round">'+mark+'</svg>'+esc(j.run)+'</span>'
+}
+function listingMethods(j){
+ const names=methodNames31(j)
+ const symbols={DRIVEN:'steering',ANY:'any',ENCLOSED:'enclosed',OPEN:'open'}
+ return names.map((name,index)=>{
+  const symbol=symbols[methods31.find(m=>m.name===name)?.code]||'any'
+  return '<span class="jobMethod">'+(index?'or ':'')+listingArt(symbol)+esc(name)+'</span>'
+ }).join(' ')
+}
 function job(j){
 const action=jobAction(j),ending=j.end===today;
-return `<article class="job newrow">${thumb(j,true)}<div class="jobinfo">${infoRow(j,true)}<div class="jobmeta">${transportMeta31(j)}</div></div><div class="jobperiod"><small>Collection window</small>${spanLabel(j)}${ending?'<small class="ending">Last day</small>':''}</div><div class="jobcta">${action}</div></article>`;
+return `<article class="job newrow">${thumb(j,true)}<div class="jobinfo">${infoRow(j,true)}<div class="jobmeta">${listingCondition(j)}${listingMethods(j)}</div></div><div class="jobperiod"><small>Collection window</small>${spanLabel(j,true)}${ending?'<small class="ending">Last day</small>':''}</div><div class="jobcta">${action}</div></article>`;
 }
 const radii=[10,25,50,75,100,150,200].map(m=>m+' miles');
 const towns=[['Belfast','BT1',54.597,-5.93],['Bedford','MK40',52.136,-.467],['Port Talbot','SA13',51.598,-3.782],['Beckton','E6',51.515,.062],['Cardiff','CF10',51.481,-3.179],['Edinburgh','EH1',55.95,-3.19],['Glasgow','G1',55.86,-4.25],['Leeds','LS1',53.8,-1.55],['Liverpool','L1',53.405,-2.98],['Newcastle upon Tyne','NE1',54.978,-1.615],['Basingstoke','RG21',51.266,-1.087],['Reading','RG1',51.455,-.971],['Oxford','OX1',51.753,-1.259],['Swindon','SN1',51.557,-1.78],['Newbury','RG14',51.402,-1.323],['London','SW1A',51.5,-.14],['Southampton','SO14',50.91,-1.403],['Birmingham','B1',52.48,-1.905],['Winchester','SO23',51.06,-1.313],['Slough','SL1',51.51,-.59],['Bristol','BS1',51.454,-2.588],['Guildford','GU1',51.236,-.57],['Manchester','M1',53.48,-2.24],['Portsmouth','PO1',50.799,-1.089]];
@@ -3300,13 +3319,16 @@ const vehicleMarks={
  'Plant / farm':'🚜',
  'Other vehicles':'🚛'
 }
-function vehiclePlaceholder(j){
+function vehicleMark(j){
  const category=vehicleTypeCategory(j.type)
  // SUVs share the Car category. Use the car icon unless the listing identifies an SUV.
  const suv=/^(suv|4x4)$/i.test(j.type)||(category==='Car'&&/\b(suv|4x4|land rover|range rover|evoque)\b/i.test(j.car))
  const icon=suv?'🚙':vehicleMarks[category]||vehicleMarks['Other vehicles']
- const mark=icon.endsWith('.svg')?`<img src="/market/vehicles/${icon}" alt="" draggable="false">`:icon
- return `<span class="photo vehicleFallback" role="img" aria-label="${esc(j.car||category||'Vehicle')}, no photo uploaded"><span class="vehicleSymbol" aria-hidden="true">${mark}</span></span>`
+ return icon.endsWith('.svg')?`<img src="/market/vehicles/${icon}" alt="" draggable="false">`:icon
+}
+function vehiclePlaceholder(j){
+ const mark=vehicleMark(j)
+ return `<span class="photo vehicleFallback" role="img" aria-label="${esc(j.car||vehicleTypeCategory(j.type)||'Vehicle')}, no photo uploaded"><span class="vehicleSymbol" aria-hidden="true">${mark}</span></span>`
 }
 function photoHtml(j){
  if(!j.image)return vehiclePlaceholder(j)
@@ -3349,9 +3371,9 @@ try{
  }
 }catch{/* Browsing with storage disabled still uses the in-memory caches. */}
 let areaSave
-function saveCentre(term,lat,lon){
+function saveCentre(term,lat,lon,town){
  if(!publicTerm(term)||!validCentre(lat,lon))return
- areaCentres.set(norm(term),[term,lat,lon,Date.now()])
+ areaCentres.set(norm(term),[term,lat,lon,Date.now(),town])
  if(areaCentres.size>96)areaCentres.delete(areaCentres.keys().next().value)
  clearTimeout(areaSave)
  areaSave=setTimeout(()=>{
@@ -3378,15 +3400,19 @@ async function coordinates(value){
   let point=towns.find(t=>norm(t[0])===token||norm(t[1])===token)
   if(!point){
    const saved=areaCentres.get(token)
-   if(saved&&Date.now()-saved[3]<areaTTL)point=[term,'',saved[1],saved[2]]
+   if(saved&&Date.now()-saved[3]<areaTTL&&(saved[4]||!/[0-9]/.test(term))){
+    const label=typeof saved[4]==='string'&&publicTerm(saved[4])?saved[4]:term
+    point=[label,'',saved[1],saved[2]]
+   }
   }
   if(!point){
    if(!geoCache.has(token)){
     const task=request(apiPath+'?near='+encodeURIComponent(term)).then(p=>{
      if(geoCache.get(token)!==task)return
      if(!Number.isFinite(p.lat)||!Number.isFinite(p.lon))throw Error()
-     saveCentre(term,p.lat,p.lon)
-     return [term,'',p.lat,p.lon]
+     const label=typeof p.town==='string'&&publicTerm(p.town)?p.town:term
+     saveCentre(term,p.lat,p.lon,label)
+     return [label,'',p.lat,p.lon]
     }).catch(()=>{
      if(geoCache.get(token)===task)geoCache.delete(token)
     })
@@ -3397,8 +3423,8 @@ async function coordinates(value){
   if(point){located.set(key,point);return point}
  }
 }
-// Use a district or town for scrap pins, including on the enlarged map.
-function scrapArea(value){
+// District or town for job thumbnails and all scrap pins, including enlarged scrap maps.
+function listingArea(value){
  const terms=locationTerms(value||'')
  const code=terms[0]?.match(/^(GIR|[A-Z]{1,2}\d[A-Z\d]?)(?:\d[A-Z]{2})?$/i)
  return code?code[1].toUpperCase():terms.join(', ')
@@ -3409,7 +3435,7 @@ function enlargeMap(j){
  pop.className='routeDialog'
  pop.setAttribute('aria-labelledby','routeTitle')
  pop.innerHTML=`<header class="spread"><h2 id="routeTitle">${j.scrap?'Collection area':'Approximate route'}</h2><button type="button" aria-label="Close map">${ic('close')}</button></header>
-  <div class="routeLabel">${j.scrap?ic('pin'):'<b>A</b>'}${esc(j.scrap?scrapArea(j.from)||'Collection area unavailable':j.from)}</div>${j.scrap?'':`<div class="routeLabel destination"><b>B</b>${esc(j.to)}</div>`}
+  <div class="routeLabel">${j.scrap?ic('pin'):'<b>A</b>'}${esc(j.scrap?listingArea(j.from)||'Collection area unavailable':j.from)}</div>${j.scrap?'':`<div class="routeLabel destination"><b>B</b>${esc(j.to)}</div>`}
   ${mapFrame(j,true)}
   <p>${j.scrap?'Approximate collection area.':'The dotted line connects the two areas and does not follow roads.'}</p>
   <div class="routeCredits"><a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">© OpenStreetMap contributors</a> · <a href="https://postcodes.io/docs/licences/" target="_blank" rel="noreferrer">Location data credits</a></div>`
@@ -3492,6 +3518,65 @@ function drawArea(target,j,a,b){
 const mapSizes=new ResizeObserver(entries=>{
  for(const {target} of entries)target.redrawMap?.()
 })
+// Use the public Live jobs artwork for the rectangular card only. The
+// enlarged map keeps its detailed tiles and independent directions link.
+async function listingCentre(raw){
+ const area=listingArea(raw)
+ const point=await coordinates(area)
+ if(point)return point
+ // A district may be unavailable while a named town can still be resolved.
+ if(/^[A-Z]{1,2}\d[A-Z\d]?$/i.test(area)){
+  const names=locationTerms(raw).slice(1)
+  if(names.length)return coordinates(names.join(', '))
+ }
+}
+let labelMeasure
+function drawJobTowns(target,a,b){
+ if(!a||!b){
+  target.classList.add('routeFallback')
+  target.setAttribute('aria-label','Route map unavailable')
+  target.innerHTML=ic('pin')+'<span>View route</span>'
+  return
+ }
+ const width=target.clientWidth,height=target.clientHeight
+ if(!width||!height)return
+ // Use one scale for both axes so the map and pin positions stay aligned.
+ const w=180,h=Math.round(w*height/width),size=width>=166?14:width>=120?16:17
+ const project=point=>[(point[3]+13)*59,(63-point[2])*100]
+ const [x,y]=project(a),[u,v]=project(b)
+ const distance=Math.hypot(u-x,v-y)
+ const tall=Math.abs(v-y)>Math.abs(u-x)
+ const spread=tall?h*.41:w*.53
+ const scale=Math.min(2,spread/(distance||1),Math.max(10,h-2*(size+26))/(Math.abs(v-y)||1))
+ const left=w/2-(x+u)*scale/2,top=h/2+2-(y+v)*scale/2
+ const near=distance*scale<27
+ const points=near?[[w/2,h/2],[w/2,h/2]]:[[x,y],[u,v]].map(([cx,cy])=>[cx*scale+left,cy*scale+top])
+ const path='M'+points[0].join(' ')+'L'+points[1].join(' ')
+ const route=near?'':'<path d="'+path+'" stroke="white" stroke-width="5"/><path d="'+path+'" stroke="#164981" stroke-width="2.5" stroke-dasharray="3 5" stroke-linecap="round"/>'
+ const aboveFirst=points[0][1]<points[1][1]-0.5
+ const content=points.map(([px,py],i)=>{
+  const title=(i?b:a)[0]
+  if(near&&i&&norm(a[0])===norm(b[0]))return ''
+  const marker=near&&i?'':'<g transform="translate('+px+' '+py+')"><path d="M0 13Q-10 3-10-2A10 10 0 1 1 10-2Q10 3 0 13Z" stroke="white" stroke-width="2" fill="'+(i?'#f97316':'#105292')+'"/><text y="2" fill="white" font-size="'+(near?8:11)+'">'+(near?'A/B':i?'B':'A')+'</text></g>'
+  const above=i?!aboveFirst:aboveFirst
+  const ly=py+(above?-20:15+size)
+  // Reserve the top right corner for the enlarge button. Long names
+  // remain in full in the adjacent route text and in the map dialog.
+  const edge=ly-size<28*w/width?w-29*w/width:w
+  const label=title.length>23?title.slice(0,22)+'…':title
+  labelMeasure??=document.createElement('canvas').getContext('2d')
+  if(labelMeasure)labelMeasure.font='bold '+size+'px Arial'
+  const measured=labelMeasure?.measureText(label).width||label.length*size*.6
+  const span=Math.min(measured,edge-10)
+  const lx=Math.max(5+span/2,Math.min(edge-5-span/2,tall?w/2:px))
+  const fit=measured>span?' textLength="'+span+'" lengthAdjust="spacingAndGlyphs"':''
+  return marker+'<text x="'+lx+'" y="'+ly+'" font-size="'+size+'"'+fit+' fill="#102d4c" stroke="white" stroke-width="4" paint-order="stroke" stroke-linejoin="round">'+esc(label)+'</text>'
+ }).join('')
+ target.classList.add('jobTowns')
+ target.setAttribute('aria-label','Route map loaded')
+ target.innerHTML='<img class="townBase" src="/market/job-areas.svg" alt="" draggable="false" style="width:'+100*1121*scale/w+'%;left:'+100*left/w+'%;top:'+100*top/h+'%">'+
+  '<svg aria-hidden="true" viewBox="0 0 '+w+' '+h+'" font-family="Arial,sans-serif" font-weight="700" text-anchor="middle">'+route+content+'</svg>'
+}
 async function showMap(target){
  if(!target.isConnected||target.preparingMap)return
  if(target.redrawMap){mapSizes.observe(target);return}
@@ -3499,12 +3584,17 @@ async function showMap(target){
  if(!j)return
  target.preparingMap=true
  try{
-  const [a,b]=j.scrap?[await coordinates(scrapArea(j.from))]:await Promise.all([coordinates(j.from),coordinates(j.to)])
+  const preview=!j.scrap&&target.closest('.newrow')
+  const locate=preview?listingCentre:coordinates
+  const [a,b]=j.scrap?[await coordinates(listingArea(j.from))]:await Promise.all([locate(j.from),locate(j.to)])
   if(!target.isConnected)return
   let size=''
   target.redrawMap=()=>{
    const next=target.clientWidth+'x'+target.clientHeight
-   if(next!==size){size=next;drawArea(target,j,a,j.scrap?a:b)}
+   if(next===size)return
+   size=next
+   if(preview)drawJobTowns(target,a,b)
+   else drawArea(target,j,a,j.scrap?a:b)
   }
   mapSizes.observe(target)
   target.redrawMap()

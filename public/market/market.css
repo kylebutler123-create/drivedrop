@@ -2477,3 +2477,43 @@ span.netValue,small.netValue{color:#08745c;font-weight:600}
 #site .smsPanel progress::-moz-progress-bar{background:#1967a1}
 #site .smsPanel .smsWarn{color:#91420a}
 @media(max-width:840px){#site .smsRows{grid-template-columns:1fr}#site .smsTop{gap:6px}#site .contactChecks{margin:0 0 12px}}
+
+/* Available jobs, including the jobs reached from a saved alert. */
+#site .newrow .routeCanvas.jobTowns{background:#bddff2}
+#site .newrow .jobTowns>.townBase{position:absolute;display:block;height:auto;min-width:0;max-width:none;max-height:none;border-radius:0;margin:0}
+#site .newrow .jobTowns>svg{position:absolute;inset:0;width:100%;height:100%;max-width:none;max-height:none;stroke:none}
+#site .newrow .jobTowns>svg text{font-family:Arial,sans-serif;font-weight:700;letter-spacing:0}
+#site .newrow .routeinfo h3{display:flex;align-items:flex-start;gap:6px;overflow-wrap:anywhere;color:#092144}
+#site .newrow .modelMark{flex:0 0 22px;height:1.15em;display:grid;place-items:center;font-style:normal;line-height:1}
+#site .newrow .modelMark img{width:22px;height:22px;object-fit:contain}
+#site .newrow .addresses{color:#25496f;gap:5px 6px}
+#site .newrow .stopPair:first-child{grid-template-columns:22px minmax(0,1fr)}
+#site .newrow .stopPair:first-child svg{width:18px;height:18px;margin:1px 2px}
+#site .newrow .jobmeta{display:flex;flex-wrap:wrap;align-items:center;gap:5px 12px;line-height:20px;letter-spacing:-.015em}
+#site .newrow .jobCondition,#site .newrow .jobMethod{display:inline-flex;align-items:center;gap:6px;min-width:0;max-width:100%;overflow-wrap:anywhere}
+#site .newrow .jobCondition{color:#405673}
+#site .newrow .jobCondition svg{flex:none;width:18px;height:18px;margin:0 2px}
+#site .newrow .jobMethod{font-weight:700;color:#233f61}
+#site .newrow .jobCondition+.jobMethod:before{content:"";height:13px;width:1px;background:#d5dfea;margin-right:5px}
+#site .newrow .listingArt{width:22px;height:19px;object-fit:contain;flex:none}
+#site #main .newrow .jobperiod .spanlabel{color:#be4908;font-weight:700;gap:6px;letter-spacing:-.015em}
+@container site (max-width:760px){
+ #site .newrow .routeinfo h3{font-size:20px;line-height:22px}
+ #site .newrow .modelMark{height:22px}
+ #site .newrow .jobmeta{font-size:14px}
+}
+@container site (max-width:371px){
+ #site .newrow .jobmeta{font-size:13px;column-gap:6px}
+ #site .newrow .jobMethod,#site .newrow .jobCondition{gap:4px}
+ #site .newrow .jobCondition+.jobMethod:before{margin-right:2px}
+}
+@container site (max-width:337px){
+ #site .newrow .jobmeta{font-size:12px}
+}
+@container site (min-width:761px) and (max-width:1023px){
+ #site .newrow{grid-template-columns:minmax(190px,25%) minmax(0,1fr) minmax(130px,22%) auto}
+ #site .newrow .thumb{width:100%;aspect-ratio:2.2}
+ #site .newrow .mapTap i{width:16px;height:16px;right:2px;top:2px;font-size:9px}
+ #site .newrow .jobmeta{gap:4px 6px}
+ #site .newrow .jobCondition+.jobMethod:before{display:none}
+}

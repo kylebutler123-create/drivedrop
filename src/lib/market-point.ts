@@ -1,16 +1,19 @@
 import {fullPostcode,pointSchema,resolveJobOrigin,searchJobLocations,postcodePoint,type JobPoint} from './job-locations'
+import {districtTown} from './public-transport-jobs'
 
 // Keep address text out of third-party tile requests. Only look up a UK
 // postcode, district or place name, and cache public geography, never users.
 const district=/^[A-Z]{1,2}\d[A-Z\d]?$/i
-async function lookup(path:string):Promise<JobPoint|null>{
+type MarketPoint=JobPoint & {town?:string}
+async function lookup(path:string,outcode?:string):Promise<MarketPoint|null>{
  const response=await fetch('https://api.postcodes.io/'+path,{
   headers:{accept:'application/json'},next:{revalidate:604800},signal:AbortSignal.timeout(4500)
  })
  if(!response.ok)return null
  const row=(await response.json()).result
  const point=pointSchema.safeParse({lat:row?.latitude,lon:row?.longitude})
- return point.success?point.data:null
+ if(!point.success)return null
+ return outcode?{...point.data,town:districtTown(outcode,row)}:point.data
 }
 // District-level fallback for Northern Ireland, using the nearest post
 // town when the full postcode has no coordinates. Never guess an address.
@@ -25,7 +28,7 @@ const niTowns:Array<[number[],number,number]>=[
  [[62,63],54.42,-6.44],[[64,65,66,67],54.46,-6.34],[[68,69,70,71],54.50,-6.77],[[74,92,93,94],54.34,-7.64],
  [[75,76,77],54.38,-7.32],[[78,79],54.6,-7.3],[[80],54.64,-6.74],[[81],54.71,-7.59],[[82],54.83,-7.46]
 ]
-export async function marketPoint(term:string):Promise<JobPoint|null>{
+export async function marketPoint(term:string):Promise<MarketPoint|null>{
  const code=term.toUpperCase().replace(/\s/g,'')
  if(fullPostcode.test(code)||district.test(code)){
   const full=fullPostcode.test(code)
@@ -37,17 +40,17 @@ export async function marketPoint(term:string):Promise<JobPoint|null>{
     if(result)return result
    }
    const area=niTowns.find(([codes])=>codes.includes(Number(out.slice(2))))
-   return area?{lat:area[1],lon:area[2]}:null
+   return area?{lat:area[1],lon:area[2],town:districtTown(out)}:null
   }
   if(full){
    const exact=await lookup('postcodes/'+code).catch(()=>null)
    if(exact)return exact
   }
-  return lookup('outcodes/'+out)
+  return lookup('outcodes/'+out,out)
  }
  if(!/^[\p{L}][\p{L} .’'-]{1,69}$/u.test(term))return null
  const places=await searchJobLocations(term)
  const hit=places.find(place=>place.name.toLowerCase()===term.toLowerCase())
  if(!hit)return null
- return (await resolveJobOrigin(hit.origin)).point
+ return {...(await resolveJobOrigin(hit.origin)).point,town:hit.name}
 }
