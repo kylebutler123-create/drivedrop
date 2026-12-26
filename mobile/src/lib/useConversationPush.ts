@@ -17,7 +17,7 @@ Notifications.setNotificationHandler({
   },
 });
 
-async function tokenForDevice() {
+async function tokenForDevice(current: () => boolean, supplied?: Notifications.DevicePushToken) {
   if (Platform.OS === 'android') {
     await Notifications.setNotificationChannelAsync('messages', {
       name: 'Messages, quotes and offers', importance: AndroidImportance.HIGH,
@@ -25,13 +25,19 @@ async function tokenForDevice() {
     });
   }
   let status = await Notifications.getPermissionsAsync();
+  if (!current()) return null;
   if (status.status === 'undetermined' && status.canAskAgain) {
     status = await Notifications.requestPermissionsAsync({ios: {allowAlert: true, allowSound: true, allowBadge: false}});
   }
   if (!status.granted && status.ios?.status !== IosAuthorizationStatus.PROVISIONAL) return null;
-  const projectId = Constants.expoConfig?.extra?.eas?.projectId;
+  if (!current()) return null;
+  const projectId = Constants.easConfig?.projectId ?? Constants.expoConfig?.extra?.eas?.projectId;
   if (!projectId) throw new Error('Missing app project');
-  return (await Notifications.getExpoPushTokenAsync({projectId})).data;
+  // On iOS a token request also emits a token event. An event handler must
+  // reuse that token, otherwise each callback starts a new APNs request.
+  const devicePushToken = supplied ?? await Notifications.getDevicePushTokenAsync();
+  if (!current()) return null;
+  return (await Notifications.getExpoPushTokenAsync({projectId, devicePushToken})).data;
 }
 
 // A cold-start response can arrive before WebView is mounted or signed in.
@@ -53,16 +59,17 @@ export function useConversationPush(enabled: boolean, inject: Inject) {
       retry.current = setTimeout(register, 4000 * 2 ** s.retries++);
     }
   }
-  function register() {
+  function register(supplied?: Notifications.DevicePushToken) {
     const s = state.current;
     if (!s.binding || !s.ready) return;
     const generation = ++s.generation;
     clearTimeout(retry.current);
-    tokenForDevice().then(token => {
-      if (s.ready && s.generation === generation) {
+    const current = () => s.ready && s.generation === generation;
+    tokenForDevice(current, supplied).then(token => {
+      if (current()) {
         view.current(linkDevice(s.binding, Platform.OS, token));
       }
-    }).catch(() => { if (s.generation === generation) scheduleRetry(); });
+    }).catch(() => { if (current()) scheduleRetry(); });
   }
   function reset() {
     const s = state.current;
@@ -86,7 +93,7 @@ export function useConversationPush(enabled: boolean, inject: Inject) {
       deliver();
     }
     const listener = Notifications.addNotificationResponseReceivedListener(tapped);
-    const device = Notifications.addPushTokenListener(() => refreshRegistration.current());
+    const device = Notifications.addPushTokenListener(token => refreshRegistration.current(token));
     const active = AppState.addEventListener('change', value => {
       if (value !== 'active') return;
       tapped(Notifications.getLastNotificationResponse());
