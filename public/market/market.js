@@ -3031,6 +3031,7 @@ function hydrate(s){
  advertising?.hydrate(s)
  today=s.today
  smsStats=s.smsUsage||null
+ if(me&&me.id!==s.me?.id)clearMapMemory()
  me=s.me
  quoteTextsAvailable=!!(s.quoteTextsAvailable||me?.quoteTexts)
  if(!me)return
@@ -3326,6 +3327,42 @@ function thumb(j,zoom=false){
  return `<div class="thumb">${zoom?listingPhoto(j):photoHtml(j)}${mapButton(j)}${scrap?scrapBadge():''}</div>`
 }
 const geoCache=new Map(),located=new Map()
+// Keep a bounded set of public area centres across reloads in this tab.
+// Full postcodes, device locations, addresses and job data stay out of storage.
+const areaKey='moveamotor:area-centres:v1',areaTTL=6*60*60*1000
+const areaCentres=new Map(),mapLayers=new Map()
+function publicTerm(term){
+ return /^[a-z]{1,2}\d[a-z\d]?$/i.test(term)||
+  (/^[\p{L}][\p{L} .’'-]{1,69}$/u.test(term)&&term.toLowerCase()!=='current location')
+}
+function validCentre(lat,lon){
+ return Number.isFinite(lat)&&Number.isFinite(lon)&&lat>=49&&lat<=61&&lon>=-9&&lon<=2
+}
+try{
+ const saved=JSON.parse(sessionStorage.getItem(areaKey)||'[]')
+ if(Array.isArray(saved))for(const row of saved.slice(-96)){
+  if(!Array.isArray(row))continue
+  const [name,lat,lon,time]=row
+  if(typeof name==='string'&&publicTerm(name)&&validCentre(lat,lon)&&Number.isFinite(time)&&time<=Date.now()&&Date.now()-time<areaTTL){
+   areaCentres.set(norm(name),row)
+  }
+ }
+}catch{/* Browsing with storage disabled still uses the in-memory caches. */}
+let areaSave
+function saveCentre(term,lat,lon){
+ if(!publicTerm(term)||!validCentre(lat,lon))return
+ areaCentres.set(norm(term),[term,lat,lon,Date.now()])
+ if(areaCentres.size>96)areaCentres.delete(areaCentres.keys().next().value)
+ clearTimeout(areaSave)
+ areaSave=setTimeout(()=>{
+  try{sessionStorage.setItem(areaKey,JSON.stringify([...areaCentres.values()]))}catch{}
+ },150)
+}
+function clearMapMemory(){
+ clearTimeout(areaSave)
+ geoCache.clear();located.clear();mapLayers.clear();areaCentres.clear()
+ try{sessionStorage.removeItem(areaKey)}catch{}
+}
 function locationTerms(raw){
  const value=raw.trim().replace(/,\s*(?:UK|United Kingdom|Great Britain|England|Scotland|Wales|Northern Ireland)\s*$/i,'')
  const code=value.match(/\b(?:GIR\s*0AA|[A-Z]{1,2}\d[A-Z\d]?\s*\d[A-Z]{2})\b/i)?.[0]||value.match(/\b[A-Z]{1,2}\d[A-Z\d]?$/i)?.[0]
@@ -3340,11 +3377,19 @@ async function coordinates(value){
   const token=norm(term)
   let point=towns.find(t=>norm(t[0])===token||norm(t[1])===token)
   if(!point){
+   const saved=areaCentres.get(token)
+   if(saved&&Date.now()-saved[3]<areaTTL)point=[term,'',saved[1],saved[2]]
+  }
+  if(!point){
    if(!geoCache.has(token)){
     const task=request(apiPath+'?near='+encodeURIComponent(term)).then(p=>{
+     if(geoCache.get(token)!==task)return
      if(!Number.isFinite(p.lat)||!Number.isFinite(p.lon))throw Error()
+     saveCentre(term,p.lat,p.lon)
      return [term,'',p.lat,p.lon]
-    }).catch(()=>{geoCache.delete(token)})
+    }).catch(()=>{
+     if(geoCache.get(token)===task)geoCache.delete(token)
+    })
     geoCache.set(token,task)
    }
    point=await geoCache.get(token)
@@ -3400,12 +3445,27 @@ function drawArea(target,j,a,b){
  target.setAttribute('aria-label','Loading '+label.toLowerCase())
  target.innerHTML=`<span class="areaTiles"></span>${j.scrap?collectionPin:together?pin(w/2,(h-credit)/2,'A/B'):path+pin(ax,ay,'A')+pin(bx,by,'B')}<span class="osmCredit">© OpenStreetMap</span>`
  const layer=target.firstElementChild
+ // Only reuse the tile layer for this exact crop. Draw the current pins,
+ // line and attribution above it every time, even if two jobs share a map.
+ const key=[zoom,ox,oy,w,h].join('/')
+ const saved=!large&&mapLayers.get(key)
+ if(saved&&!saved.isConnected){
+  mapLayers.delete(key)
+  layer.replaceWith(saved)
+  mapLayers.set(key,saved)
+  target.setAttribute('aria-label',label+' loaded')
+  return
+ }
  let pending=0,failed=false
  function ready(error){
-  if(!layer.isConnected)return
   failed=failed||error
-  if(--pending)return
+  if(--pending||!layer.isConnected)return
   if(failed)return fallback()
+  if(!large){
+   mapLayers.delete(key)
+   mapLayers.set(key,layer)
+   if(mapLayers.size>16)mapLayers.delete(mapLayers.keys().next().value)
+  }
   target.setAttribute('aria-label',label+' loaded')
  }
  for(let ix=Math.floor(ox/256);ix*256<ox+w;ix++){
@@ -3413,7 +3473,10 @@ function drawArea(target,j,a,b){
    const img=new Image()
    pending++;img.alt='';img.decoding='async';img.referrerPolicy='strict-origin-when-cross-origin'
    img.style.left=ix*256-ox+'px';img.style.top=iy*256-oy+'px'
-   img.onload=()=>ready(false);img.onerror=()=>ready(true)
+   img.onload=img.onerror=e=>{
+    img.onload=img.onerror=null
+    ready(e.type==='error')
+   }
    img.src=`https://tile.openstreetmap.org/${zoom}/${ix}/${iy}.png`
    layer.append(img)
   }
@@ -3429,11 +3492,13 @@ function drawArea(target,j,a,b){
 const mapSizes=new ResizeObserver(entries=>{
  for(const {target} of entries)target.redrawMap?.()
 })
-const watchMaps=new IntersectionObserver(entries=>entries.filter(x=>x.isIntersecting).forEach(async({target})=>{
- watchMaps.unobserve(target)
+async function showMap(target){
+ if(!target.isConnected||target.preparingMap)return
+ if(target.redrawMap){mapSizes.observe(target);return}
  const j=jobs.find(x=>x.id===target.dataset.map)
  if(!j)return
- if(!target.redrawMap){
+ target.preparingMap=true
+ try{
   const [a,b]=j.scrap?[await coordinates(scrapArea(j.from))]:await Promise.all([coordinates(j.from),coordinates(j.to)])
   if(!target.isConnected)return
   let size=''
@@ -3441,12 +3506,41 @@ const watchMaps=new IntersectionObserver(entries=>entries.filter(x=>x.isIntersec
    const next=target.clientWidth+'x'+target.clientHeight
    if(next!==size){size=next;drawArea(target,j,a,j.scrap?a:b)}
   }
+  mapSizes.observe(target)
+  target.redrawMap()
+ }finally{target.preparingMap=false}
+}
+function onMapVisible(entries,observer){
+ for(const {target,isIntersecting} of entries){
+  if(!isIntersecting)continue
+  observer.unobserve(target)
+  void showMap(target)
  }
- mapSizes.observe(target);target.redrawMap()
-}))
+}
+// Lists scroll inside #scroll. Keep the look-ahead to about one card.
+// Dialogs and other small maps retain ordinary visibility-based loading.
+const listMaps=new IntersectionObserver(onMapVisible,{root:el('scroll'),rootMargin:'340px 0px'})
+const watchMaps=new IntersectionObserver(onMapVisible)
 function paintMaps(){
- watchMaps.disconnect();mapSizes.disconnect()
- document.querySelectorAll('[data-map]').forEach(t=>watchMaps.observe(t))
+ watchMaps.disconnect();listMaps.disconnect();mapSizes.disconnect()
+ // Release the old cards around retained image layers after a list re-render.
+ for(const layer of mapLayers.values())if(!layer.isConnected)layer.remove()
+ const scroll=el('scroll')
+ const listing=mode==='jobs'||mode==='scrap'
+ let viewport,checked=0
+ for(const t of document.querySelectorAll('[data-map]')){
+  if(!listing||!scroll.contains(t)||!t.closest('.newrow,.scrapCard')){
+   watchMaps.observe(t)
+   continue
+  }
+  // Start the first visible requests before the observer's first frame.
+  if(checked++<4&&scroll.scrollTop===0){
+   viewport??=scroll.getBoundingClientRect()
+   const box=t.getBoundingClientRect()
+   if(box.height&&box.top<viewport.bottom&&box.bottom>viewport.top){void showMap(t);continue}
+  }
+  listMaps.observe(t)
+ }
 }
 
 async function findNear(){
@@ -3703,6 +3797,7 @@ async function signOut(button){
   await saveQueue
   const response=await fetch('/api/auth/logout',{method:'POST',headers:{'x-moveamotor-return':'json'}})
   if(!response.ok||!(await response.json()).signedOut)throw Error('Unable to sign out. Please try again.')
+  clearMapMemory()
   location.replace('/')
  }catch(error){
   button.disabled=false
