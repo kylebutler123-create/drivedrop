@@ -693,6 +693,42 @@ const v=Object.assign({from:'',date:today,end:later(today,2),make:'',model:'',ty
 function scrapBadge(){
  return `<span class="photoScrapBadge">${ic('recycle')} Scrap</span>`
 }
+// The same MoveAMotor logo mark for scrap locations, map pins and expanded maps.
+const scrapPin='<svg viewBox="0 0 56 75" aria-hidden="true"><path fill="#ff6414" d="M28 1C12.5 1 1 12.7 1 27.6c0 20 27 46.4 27 46.4s27-26.4 27-46.4C55 12.7 43.5 1 28 1Z" /><circle cx="28" cy="27" r="18" fill="white" /><circle cx="28" cy="27" r="13" fill="#0c2545" /><path d="M18 25c1-6 7-9 13-7" fill="none" stroke="#527393" stroke-width="3" stroke-linecap="round" /></svg>'
+const collectionPin=scrapPin.replace('<svg ', '<svg class="collectionPin" ')
+const scrapConditionArt={
+ 'Non-runner':`<g stroke="#994708" stroke-width="3.4" stroke-linejoin="round" stroke-linecap="round">
+  <path d="M23 8h17m-8 1v9M4 24v20m1-10h8" fill="none"/>
+  <path d="M10 23h8l5-7h19l6 7v6h6v-6h6v24h-6v-6h-6v11H26l-8-8h-8Z" fill="#ffae21"/>
+  <path d="M14 27h6l5-7h15" stroke="#ffdf74" stroke-width="3" fill="none"/>
+  <path d="m32 26v9.8m0 7v.1" stroke="#6d3505" stroke-width="5.7"/>
+ </g>`,
+ 'Runs & drives':`<path d="M9 37v12q0 4 4 4h3q4 0 4-4v-6h22v6h11V37" fill="#10385a"/>
+  <path d="M8 28l6-14q1.7-4 6-4h21q5 0 6.5 4l5.5 14 3 3v12H5V32Z" stroke="#08634f" stroke-width="3" stroke-linejoin="round" fill="#20af78"/>
+  <path d="m14 26 5-11h23l5 11Z" fill="#dffaff" stroke="#0c6e65" stroke-linejoin="round" stroke-width="2"/>
+  <path d="M10 22H5m46 0h5" stroke="#07574a" stroke-width="4" stroke-linecap="round"/>
+  <path d="M12 34h6m22 0h6" stroke="#fff8da" stroke-width="5" stroke-linecap="round"/>
+  <path d="M24 38h12" stroke="#09493c" stroke-width="4" stroke-linecap="round"/>
+  <circle cx="47" cy="46.5" r="16" fill="#05845a" stroke="#fff" stroke-width="3"/>
+  <path d="m40 46 5 5 9-10" fill="none" stroke="#fff" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/>`,
+ 'Accident damage':`<g stroke-linejoin="round">
+  <path d="M4 45V31l6-4 5-10h14l8 12 10 2 4 6-3 8Z" fill="#ef4547" stroke="#99293a" stroke-width="3"/>
+  <path d="M13 28l5-8h9l6 9Z" fill="#d5f4ff" stroke="#8c2837" stroke-width="2"/>
+  <path d="M5 36h6" stroke="white" stroke-width="3"/>
+  <circle cx="14" cy="45" r="8" fill="#172e49"/><circle cx="14" cy="45" r="3.7" fill="#cee1ef"/>
+  <circle cx="38" cy="45" r="8" fill="#172e49"/><circle cx="38" cy="45" r="3.7" fill="#cee1ef"/>
+  <path d="m42 5 7 10 11-6-4 12 6 7-11-1-6 10-3-11-11-6 10-2Z" fill="#ffcf36" stroke="#be550a" stroke-width="2.7"/>
+ </g>`,
+ 'Missing parts':`<path d="m21 7 2-5h11l2 7 5 3 7-3 7 8-4 6 2 6 6 3-2 10-8 1-5 6-1 7-12 1-4-6-6-1-6 4-8-8 3-7-2-5-6-3 1-11 7-1 4-6-1-6 5-3Z" fill="#83a9cd" stroke="#203f63" stroke-width="3" stroke-linejoin="round"/>
+  <circle cx="29.5" cy="28.5" r="11" fill="white" stroke="#244a6e" stroke-width="4"/>
+  <circle cx="46" cy="46" r="16" fill="#cf560f" stroke="white" stroke-width="3"/>
+  <path d="M39 46h14" stroke="white" stroke-width="5" stroke-linecap="round"/>`
+}
+function scrapCondition(j){
+ const name=j.run==='Non-running'?'Non-runner':j.run
+ if(!Object.hasOwn(scrapConditionArt,name))return listingCondition(j)
+ return '<span class="jobCondition"><svg viewBox="0 0 64 64" aria-hidden="true">'+scrapConditionArt[name]+'</svg>'+esc(j.run)+'</span>'
+}
 const scrapKeyIcon='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13.2 11.8a6 6 0 1 0-1.8-1.9L2.5 18.8v2.7H6l1.1-1.2v-2.4h2.5v-2.5h2.1Z" fill="#ffdb78" stroke="#a86b0b" stroke-width="1.75" stroke-linejoin="round"/><circle cx="17" cy="6.7" r="1.7" fill="#fff" stroke="#b0730e" stroke-width="1.2"/></svg>'
 const scrapNoteIcon='<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 4h12a2 2 0 0 1 2 2v9l-5 5H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2Zm8 16v-6h6M8 8h8m-8 4h4"/></svg>'
 function scrapCard(j){
@@ -703,9 +739,9 @@ function scrapCard(j){
  return `<article class="scrapCard panel"><div class="scrapPic">${scrapVehicle(j)}${mapButton(j)}${scrapBadge()}</div>
  <div class="scrapDescription">
  <div class="spread">${title}${near}</div>
- <div class="scrapDetail scrapLocation"><i aria-hidden="true">${ic('pin')}</i>${esc(j.from)}</div>
+ <div class="scrapDetail scrapLocation"><i aria-hidden="true">${scrapPin}</i>${esc(j.from)}</div>
  <div class="scrapDetail scrapDate"><i aria-hidden="true">${listingArt('calendar')}</i>${windowText(j)}</div>
- <div class="scrapCondition">${listingCondition(j)}${keys}</div>
+ <div class="scrapCondition">${scrapCondition(j)}${keys}</div>
  ${v5Tag(j,true)}${notes}</div>
  <div class="scrapCTAs">${jobAction(j)}</div></article>`
 }
@@ -3354,7 +3390,7 @@ function photoHtml(j){
  return `<div class="photo customScrap" aria-label="${esc(j.car)}">${imgTag(j.image)}</div>`
 }
 function mapFrame(j,large=false){
- return `<span class="routeCanvas ${large?'routeLarge':''}" data-map="${esc(j.id)}" role="img" aria-label="Loading area map">${ic('pin')}</span>`
+ return `<span class="routeCanvas ${large?'routeLarge':''}" data-map="${esc(j.id)}" role="img" aria-label="Loading area map">${j.scrap?scrapPin:ic('pin')}</span>`
 }
 function mapButton(j){
  return `<button type="button" class="map mapTap" data-a="road:${esc(j.id)}" aria-label="Enlarge ${j.scrap?'collection':'route'} map for ${esc(j.car)}">${mapFrame(j)}<i>${ic('expand')}</i></button>`
@@ -3448,13 +3484,12 @@ function listingArea(value){
  const code=terms[0]?.match(/^(GIR|[A-Z]{1,2}\d[A-Z\d]?)(?:\d[A-Z]{2})?$/i)
  return code?code[1].toUpperCase():terms.join(', ')
 }
-const collectionPin='<svg viewBox="0 0 32 42" class="collectionPin" aria-hidden="true"><path d="M16 40C12 35 1.5 24 1.5 16a14.5 14.5 0 1 1 29 0C30.5 24 20 35 16 40Z" stroke="white" stroke-width="2.1" fill="#fc6113"/><circle cx="16" cy="16" r="5.6" fill="white"/></svg>'
 function enlargeMap(j){
  const pop=document.createElement('dialog')
  pop.className='routeDialog'
  pop.setAttribute('aria-labelledby','routeTitle')
  pop.innerHTML=`<header class="spread"><h2 id="routeTitle">${j.scrap?'Collection area':'Approximate route'}</h2><button type="button" aria-label="Close map">${ic('close')}</button></header>
-  <div class="routeLabel">${j.scrap?ic('pin'):'<b>A</b>'}${esc(j.scrap?listingArea(j.from)||'Collection area unavailable':j.from)}</div>${j.scrap?'':`<div class="routeLabel destination"><b>B</b>${esc(j.to)}</div>`}
+  <div class="routeLabel">${j.scrap?scrapPin:'<b>A</b>'}${esc(j.scrap?listingArea(j.from)||'Collection area unavailable':j.from)}</div>${j.scrap?'':`<div class="routeLabel destination"><b>B</b>${esc(j.to)}</div>`}
   ${mapFrame(j,true)}
   <p>${j.scrap?'Approximate collection area.':'The dotted line connects the two areas and does not follow roads.'}</p>
   <div class="routeCredits"><a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">© OpenStreetMap contributors</a> · <a href="https://postcodes.io/docs/licences/" target="_blank" rel="noreferrer">Location data credits</a></div>`
@@ -3472,7 +3507,7 @@ function drawArea(target,j,a,b){
  function fallback(){
   target.classList.add('routeFallback')
   target.setAttribute('aria-label',label+' unavailable')
-  target.innerHTML=ic('pin')+'<span>'+(compact?'Map':large?'Map unavailable. Check the locations above or try again.':'View area')+'</span>'
+  target.innerHTML=(j.scrap?scrapPin:ic('pin'))+'<span>'+(compact?'Map':large?'Map unavailable. Check the locations above or try again.':'View area')+'</span>'
  }
  if(!a||!b)return fallback()
  const project=p=>[(p[3]+180)/360,(1-Math.asinh(Math.tan(p[2]*Math.PI/180))/Math.PI)/2]
@@ -3602,7 +3637,7 @@ function drawScrapTown(target,point){
  if(!point){
   target.classList.add('routeFallback')
   target.setAttribute('aria-label','Collection map unavailable')
-  target.innerHTML=ic('pin')+'<span>View area</span>'
+  target.innerHTML=scrapPin+'<span>View area</span>'
   return
  }
  const [name,,lat,lon]=point
