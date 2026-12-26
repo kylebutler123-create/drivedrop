@@ -2322,22 +2322,13 @@ span.netValue,small.netValue{color:#08745c;font-weight:600}
  @keyframes quoteArrival{from{background-color:#fff0e4}to{background-color:#fff}}
 }
 
-/* Scrap vehicle artwork and compact thumbnail badges. */
-#site .scrapMark{
- display:grid;place-items:center;position:relative;overflow:hidden;container-type:size;
- min-width:0;min-height:0;width:100%;height:100%;color:#08775a;
- background:linear-gradient(142deg,#effaf6,#d8f1e8)}
-#site .scrapMark::before{content:'';position:absolute;
- width:min(100px,66cqw,70cqh);aspect-ratio:1;border-radius:50%;
- background:linear-gradient(150deg,#ffffffed,#ffffffb5);
- box-shadow:0 2px 8px #0c694509,0 0 0 1px #10987718,0 0 0 10px #ffffff38,0 0 0 11px #0f996908}
-#site .scrapMark svg{position:relative;width:min(60px,39cqw,42cqh);height:auto;
- color:inherit;stroke-width:1.65;transform:translateY(2%)}
-@container (max-width:105px){
- #site .scrapMark::before{background:none;box-shadow:none}
- #site .scrapMark svg{width:min(59cqw,65cqh);stroke-width:1.85}
-}
-
+/* A single collection marker for scrap, with the badge over the photo. */
+#site .routeCanvas .collectionPin{
+ position:absolute;left:50%;bottom:calc(50% + 9px);transform:translateX(-50%);
+ width:26px;height:34px;filter:drop-shadow(0 2px 2px #50361255)}
+#site .routeLarge .collectionPin{width:38px;height:50px;bottom:calc(50% + 12px)}
+#site .miniMap .collectionPin{width:16px;height:21px;bottom:45%}
+#site .routeLabel svg{color:#e66100}
 #site .thumb>.photoScrapBadge{
  position:absolute;z-index:2;top:4px;left:4px;display:flex;align-items:center;justify-content:center;
  color:#065c48;background:#f1fff9;border:1px solid #c3e6d9;border-radius:30px;box-shadow:0 2px 9px #133e3b18;

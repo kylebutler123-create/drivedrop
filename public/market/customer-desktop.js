@@ -89,9 +89,8 @@ submit=(t='Save changes',cancel='overview')=>`<div class="actions fullrow">${btn
 select=(name,label,arr,v)=>`<label class="field">${label}<span class="select"><select aria-label="${e(label||(name==='order'?'Sort by':'Filter by star rating'))}" name="${name}">${arr.map(t=>`<option ${t===v?'selected':''}>${e(t)}</option>`).join('')}</select>${ic('down')}</span></label>`,
 setting=(i,title,copy,act)=>`<div class="setting">${sym(i)}<div class="grow"><h3>${title}</h3><p class="small break">${copy}</p></div>${act}</div>`;
 function thumb(j,pair=true){
- const extra=pair&&!j.scrap
  const img=j.image?btn('vehiclePhoto:'+j.id,`<img class="local" alt="" src="${e(j.image)}">`,'zoomCar','','View '+j.car+' photo'):app.vehiclePlaceholder(j)
- return `<div class="thumb ${extra?'':'single'}">${img}${extra?app.mapButton(j):''}</div>`
+ return `<div class="thumb ${pair?'':'single'}">${img}${pair?app.mapButton(j):''}</div>`
 }
 function requestCard(j,mini=false){
  const n=offers(j).length,word=j.scrap?'offer':'quote'

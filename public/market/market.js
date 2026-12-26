@@ -678,14 +678,11 @@ const v=Object.assign({from:'',date:today,end:later(today,2),make:'',model:'',ty
  ${[['List your vehicle','Tell buyers about your vehicle and choose a collection window.'],['Compare purchase offers','Go to Requests and select View offers to compare prices and read reviews.'],['Arrange the sale','Reply to the buyer to agree payment and collection directly. There’s no collection fee.']].map(([a,b],i)=>`<div class="steps"><span class="number">${i+1}</span><div><b>${a}</b><p>${b}</p></div></div>`).join('')}</aside></div>${banner('scrap')}</div>`
 }
 
-function scrapMark(){
- return `<span class="scrapMark" role="img" aria-label="Scrap vehicle">${ic('recycle')}</span>`
-}
 function scrapBadge(){
  return `<span class="photoScrapBadge">${ic('recycle')} Scrap</span>`
 }
 function scrapCard(j){
- return `<article class="scrapCard panel"><div class="scrapPic">${scrapVehicle(j)}${scrapMark()}${scrapBadge()}</div>
+ return `<article class="scrapCard panel"><div class="scrapPic">${scrapVehicle(j)}${mapButton(j)}${scrapBadge()}</div>
  <div class="scrapDescription">
  <div class="spread"><h2>${esc(j.car)}</h2>${filter.near?pill(Math.round(dist(j))+' mi away','','pin'):''}</div>
  <div class="scrapLine">${ic('pin')}<b>${esc(j.from)}</b></div><div class="scrapLine">${ic('cal')}${windowText(j)}</div>
@@ -3326,7 +3323,7 @@ function listingPhoto(j){
 }
 function thumb(j,zoom=false){
  const scrap=j.scrap&&me?.role==='TRANSPORTER'
- return `<div class="thumb">${zoom?listingPhoto(j):photoHtml(j)}${scrap?scrapMark()+scrapBadge():mapButton(j)}</div>`
+ return `<div class="thumb">${zoom?listingPhoto(j):photoHtml(j)}${mapButton(j)}${scrap?scrapBadge():''}</div>`
 }
 const geoCache=new Map(),located=new Map()
 function locationTerms(raw){
@@ -3355,12 +3352,19 @@ async function coordinates(value){
   if(point){located.set(key,point);return point}
  }
 }
+// Use a district or town for scrap pins, including on the enlarged map.
+function scrapArea(value){
+ const terms=locationTerms(value||'')
+ const code=terms[0]?.match(/^(GIR|[A-Z]{1,2}\d[A-Z\d]?)(?:\d[A-Z]{2})?$/i)
+ return code?code[1].toUpperCase():terms.join(', ')
+}
+const collectionPin='<svg viewBox="0 0 32 42" class="collectionPin" aria-hidden="true"><path d="M16 40C12 35 1.5 24 1.5 16a14.5 14.5 0 1 1 29 0C30.5 24 20 35 16 40Z" stroke="white" stroke-width="2.1" fill="#fc6113"/><circle cx="16" cy="16" r="5.6" fill="white"/></svg>'
 function enlargeMap(j){
  const pop=document.createElement('dialog')
  pop.className='routeDialog'
  pop.setAttribute('aria-labelledby','routeTitle')
  pop.innerHTML=`<header class="spread"><h2 id="routeTitle">${j.scrap?'Collection area':'Approximate route'}</h2><button type="button" aria-label="Close map">${ic('close')}</button></header>
-  <div class="routeLabel"><b>A</b>${esc(j.from)}</div>${j.scrap?'':`<div class="routeLabel destination"><b>B</b>${esc(j.to)}</div>`}
+  <div class="routeLabel">${j.scrap?ic('pin'):'<b>A</b>'}${esc(j.scrap?scrapArea(j.from)||'Collection area unavailable':j.from)}</div>${j.scrap?'':`<div class="routeLabel destination"><b>B</b>${esc(j.to)}</div>`}
   ${mapFrame(j,true)}
   <p>${j.scrap?'Approximate collection area.':'The dotted line connects the two areas and does not follow roads.'}</p>
   <div class="routeCredits"><a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">© OpenStreetMap contributors</a> · <a href="https://postcodes.io/docs/licences/" target="_blank" rel="noreferrer">Location data credits</a></div>`
@@ -3383,7 +3387,7 @@ function drawArea(target,j,a,b){
  if(!a||!b)return fallback()
  const project=p=>[(p[3]+180)/360,(1-Math.asinh(Math.tan(p[2]*Math.PI/180))/Math.PI)/2]
  const [x,y]=project(a),[u,v]=project(b)
- const margin=large?58:compact?12:22,credit=compact?9:14
+ const margin=large?58:compact?12:22,credit=j.scrap?0:compact?9:14
  const fit=Math.min(Math.max(6,w-2*margin)/Math.abs(u-x),Math.max(6,h-credit-2*margin)/Math.abs(v-y))
  const zoom=Math.max(3,Math.min(large?13:11,Math.floor(Math.log2(fit/256))))
  const scale=256*2**zoom,ox=Math.round((x+u)*scale/2-w/2),oy=Math.round((y+v)*scale/2-(h-credit)/2)
@@ -3394,7 +3398,7 @@ function drawArea(target,j,a,b){
  target.classList.remove('routeFallback')
  target.classList.toggle('miniMap',compact)
  target.setAttribute('aria-label','Loading '+label.toLowerCase())
- target.innerHTML=`<span class="areaTiles"></span>${together?pin(w/2,(h-credit)/2,j.scrap?'A':'A/B'):path+pin(ax,ay,'A')+pin(bx,by,'B')}<span class="osmCredit">© OpenStreetMap</span>`
+ target.innerHTML=`<span class="areaTiles"></span>${j.scrap?collectionPin:together?pin(w/2,(h-credit)/2,'A/B'):path+pin(ax,ay,'A')+pin(bx,by,'B')}<span class="osmCredit">© OpenStreetMap</span>`
  const layer=target.firstElementChild
  let pending=0,failed=false
  function ready(error){
@@ -3430,12 +3434,12 @@ const watchMaps=new IntersectionObserver(entries=>entries.filter(x=>x.isIntersec
  const j=jobs.find(x=>x.id===target.dataset.map)
  if(!j)return
  if(!target.redrawMap){
-  const [a,b]=await Promise.all([coordinates(j.from),coordinates(j.scrap?j.from:j.to)])
+  const [a,b]=j.scrap?[await coordinates(scrapArea(j.from))]:await Promise.all([coordinates(j.from),coordinates(j.to)])
   if(!target.isConnected)return
   let size=''
   target.redrawMap=()=>{
    const next=target.clientWidth+'x'+target.clientHeight
-   if(next!==size){size=next;drawArea(target,j,a,b)}
+   if(next!==size){size=next;drawArea(target,j,a,j.scrap?a:b)}
   }
  }
  mapSizes.observe(target);target.redrawMap()
