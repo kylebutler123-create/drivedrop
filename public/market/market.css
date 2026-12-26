@@ -2483,12 +2483,14 @@ span.netValue,small.netValue{color:#08745c;font-weight:600}
 #site .newrow .modelMark img{width:22px;height:22px;object-fit:contain}
 #site .newrow .addresses{color:#25496f;gap:5px 6px}
 #site .newrow .stopPair:first-child{grid-template-columns:22px minmax(0,1fr)}
-#site .newrow .stopPair:first-child svg{width:18px;height:18px;margin:1px 2px}
+#site .newrow .stopPair:first-child svg{width:20px;height:20px;margin:0 1px}
+#site .jobRoute .stopPin{width:23px;height:30px}
+#site .jobRoute .routeStop{position:absolute;transform:translate(-50%,-50%);line-height:0}
+#site .jobRoute .routeStop .stopPin{width:30px;height:40px;filter:drop-shadow(0 1px 2px #102c4d40)}
 #site .newrow .jobmeta{display:flex;flex-wrap:wrap;align-items:center;gap:5px 12px;line-height:20px;letter-spacing:-.015em}
 #site .newrow .jobCondition,#site .newrow .jobMethod{display:inline-flex;align-items:center;gap:6px;min-width:0;max-width:100%;overflow-wrap:anywhere}
-#site .newrow .jobCondition{color:#405673}
-#site .newrow .jobCondition svg{flex:none;width:18px;height:18px;margin:0 2px}
-#site .newrow .jobMethod{font-weight:700;color:#233f61}
+#site .newrow .jobCondition,#site .newrow .jobMethod{font-weight:700;color:#233f61}
+#site .newrow .jobCondition svg{flex:none;width:22px;height:21px}
 #site .newrow .jobCondition+.jobMethod:before{content:"";height:13px;width:1px;background:#d5dfea;margin-right:5px}
 #site .newrow .listingArt{width:22px;height:19px;object-fit:contain;flex:none}
 #site #main .newrow .jobperiod .spanlabel{color:#be4908;font-weight:700;gap:6px;letter-spacing:-.015em}
@@ -2540,6 +2542,8 @@ span.netValue,small.netValue{color:#08745c;font-weight:600}
 #site .scrapDate{color:#be4908;font-size:15px;font-weight:700;letter-spacing:-.01em}
 #site .scrapCondition{display:flex;flex-wrap:wrap;gap:4px 12px;align-items:center;font-size:14px;color:#233f61;font-weight:700;letter-spacing:-.017em}
 #site .scrapCondition .jobCondition svg{width:var(--iconWidth);height:21px}
+/* Keep the key and its label together, including with larger device text. */
+#site .scrapDescription .scrapKeys{flex:none;white-space:nowrap;overflow-wrap:normal}
 #site .scrapKeys:before{content:"";height:13px;width:1px;background:#d5dfea;margin-right:6px}
 #site .scrapKeys>i svg{width:19px;height:19px}
 #site .scrapDescription .bookTag{margin-left:-4px;padding:3px 7px 3px 4px;font-weight:650}
