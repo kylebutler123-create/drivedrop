@@ -636,9 +636,21 @@ function scrapVehicle(j){
 function rememberScrap(){
  const form=el('post');if(form?.dataset.scrap==='yes')scrapDraft=formdata(form)
 }
-function v5Tag(j){
- const has=j.v5==='yes';
- return `<span class="bookTag ${has?'hasBook':'noBook'}">${ic('doc')}${has?'V5C logbook available':'No V5C logbook'}</span>`
+function v5Certificate(yes){
+ const color=yes?'#08754f':'#ad5605'
+ return '<svg class="logIcon" viewBox="0 0 64 64" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">'+
+  '<rect x="3.5" y="2.8" width="50" height="57" rx="6" fill="#f7fbff" stroke="#214366" stroke-width="3.4"/>'+
+  '<path d="M5.2 12.3V9q0-4.5 4.5-4.5h37.6q4.5 0 4.5 4.5v3.3Z" fill="#ef4244"/><path d="M11.5 8.6h17" stroke="#fff" stroke-width="3.1" stroke-linecap="round"/>'+
+  '<g transform="translate(0.2 -.4) scale(.94 .86)"><path d="M11 31l4-3 3-8q1-2 3-2h14q2 0 3 2l3 8 4 3v10h-6v-3H17v3h-6Z" fill="#14375f" stroke-linejoin="round" stroke="#14375f" stroke-width="1.6"/>'+
+  '<path d="M19 27l2.5-5h13l2.5 5Z" fill="#c3eaff"/><path d="M15 33h4m18 0h4" stroke="#fff" stroke-width="3.6" stroke-linecap="round"/>'+
+  '</g><path d="M12 44h11m-11 7h9" stroke="#6784a4" stroke-width="4.6" stroke-linecap="round"/>'+
+  '<circle cx="47" cy="48" r="17.5" fill="#fff"/><circle cx="47" cy="48" r="15.65" fill="'+color+'"/>'+
+  '<path d="'+(yes?'M39 48l5.5 5.6L55.4 42':'M39.8 48h14.4')+'" fill="none" stroke="white" stroke-linecap="round" stroke-linejoin="round" stroke-width="5.5"/></svg>'
+}
+function v5Tag(j,listing=false){
+ const has=j.v5==='yes'
+ const label=has?'V5C logbook available':'No V5C logbook'
+ return `<span class="bookTag ${has?'hasBook':'noBook'}">${v5Certificate(has)}${listing?'<span>'+label+'</span>':label}</span>`
 }
 function scrapForm(){
  if(scrapDraft?.date<today)scrapDraft=null;
@@ -681,13 +693,20 @@ const v=Object.assign({from:'',date:today,end:later(today,2),make:'',model:'',ty
 function scrapBadge(){
  return `<span class="photoScrapBadge">${ic('recycle')} Scrap</span>`
 }
+const scrapKeyIcon='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13.2 11.8a6 6 0 1 0-1.8-1.9L2.5 18.8v2.7H6l1.1-1.2v-2.4h2.5v-2.5h2.1Z" fill="#ffdb78" stroke="#a86b0b" stroke-width="1.75" stroke-linejoin="round"/><circle cx="17" cy="6.7" r="1.7" fill="#fff" stroke="#b0730e" stroke-width="1.2"/></svg>'
+const scrapNoteIcon='<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 4h12a2 2 0 0 1 2 2v9l-5 5H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2Zm8 16v-6h6M8 8h8m-8 4h4"/></svg>'
 function scrapCard(j){
+ const title='<h2 class="scrapDetail"><i aria-hidden="true">'+vehicleMark(j)+'</i>'+esc(j.car)+'</h2>'
+ const near=filter.near?pill(Math.round(dist(j))+' mi away','','pin'):''
+ const keys=j.keys?'<span class="scrapDetail scrapKeys"><i aria-hidden="true">'+scrapKeyIcon+'</i>'+esc(j.keys)+'</span>':''
+ const notes=j.notes?'<p class="scrapDetail scrapNotes"><i aria-hidden="true">'+scrapNoteIcon+'</i>'+esc(j.notes)+'</p>':''
  return `<article class="scrapCard panel"><div class="scrapPic">${scrapVehicle(j)}${mapButton(j)}${scrapBadge()}</div>
  <div class="scrapDescription">
- <div class="spread"><h2>${esc(j.car)}</h2>${filter.near?pill(Math.round(dist(j))+' mi away','','pin'):''}</div>
- <div class="scrapLine">${ic('pin')}<b>${esc(j.from)}</b></div><div class="scrapLine">${ic('cal')}${windowText(j)}</div>
- <div class="scrapCondition">${esc(j.run)} · ${esc(j.keys)}</div>${v5Tag(j)}
- ${j.notes?'<p>'+esc(j.notes)+'</p>':''}</div>
+ <div class="spread">${title}${near}</div>
+ <div class="scrapDetail scrapLocation"><i aria-hidden="true">${ic('pin')}</i>${esc(j.from)}</div>
+ <div class="scrapDetail scrapDate"><i aria-hidden="true">${listingArt('calendar')}</i>${windowText(j)}</div>
+ <div class="scrapCondition">${listingCondition(j)}${keys}</div>
+ ${v5Tag(j,true)}${notes}</div>
  <div class="scrapCTAs">${jobAction(j)}</div></article>`
 }
 function scrapFeed(){
@@ -1071,7 +1090,7 @@ function jobAction(j){
  if(desktop?.enabled()&&!restricted)return scrap?btn('editQuote:'+q.id,'Edit offer · '+money(q.price),'btn','edit'):btn('editQuote:'+q.id,'Edit quote · '+money(q.price),'btn editQuote')
  return link('viewQuote:'+q.id,(scrap?'Offer sent · ':'Quote sent · ')+money(q.price),'ok')
 }
-// The title, status and calendar artwork are limited to Available jobs cards.
+// Shared listing artwork for Available jobs and Scrap vehicles.
 function listingArt(file){
  return '<img class="listingArt" src="/market/vehicles/'+file+'.svg" alt="" draggable="false">'
 }
@@ -3577,6 +3596,23 @@ function drawJobTowns(target,a,b){
  target.innerHTML='<img class="townBase" src="/market/job-areas.svg" alt="" draggable="false" style="width:'+100*1121*scale/w+'%;left:'+100*left/w+'%;top:'+100*top/h+'%">'+
   '<svg aria-hidden="true" viewBox="0 0 '+w+' '+h+'" font-family="Arial,sans-serif" font-weight="700" text-anchor="middle">'+route+content+'</svg>'
 }
+// Scrap thumbnails have one collection point. Use the same local map as
+// Available jobs and keep the detailed map for the enlarged view.
+function drawScrapTown(target,point){
+ if(!point){
+  target.classList.add('routeFallback')
+  target.setAttribute('aria-label','Collection map unavailable')
+  target.innerHTML=ic('pin')+'<span>View area</span>'
+  return
+ }
+ const [name,,lat,lon]=point
+ const label=publicTerm(name)&&!/[0-9]/.test(name)?name:'Collection area'
+ const x=(lon+13)*59,y=(63-lat)*100,scale=1.13
+ target.classList.add('scrapTown')
+ target.setAttribute('aria-label','Collection area: '+label)
+ target.innerHTML='<img class="townBase" alt="" draggable="false" src="/market/job-areas.svg" style="width:'+1121*scale+'%;left:'+(50-x*scale)+'%;top:calc(52% - '+y*scale+'cqw)">'+
+  collectionPin+'<b>'+esc(label)+'</b>'
+}
 async function showMap(target){
  if(!target.isConnected||target.preparingMap)return
  if(target.redrawMap){mapSizes.observe(target);return}
@@ -3584,6 +3620,11 @@ async function showMap(target){
  if(!j)return
  target.preparingMap=true
  try{
+  if(j.scrap&&target.closest('.scrapCard')){
+   const point=await listingCentre(j.from)
+   if(target.isConnected)drawScrapTown(target,point)
+   return
+  }
   const preview=!j.scrap&&target.closest('.newrow')
   const locate=preview?listingCentre:coordinates
   const [a,b]=j.scrap?[await coordinates(listingArea(j.from))]:await Promise.all([locate(j.from),locate(j.to)])

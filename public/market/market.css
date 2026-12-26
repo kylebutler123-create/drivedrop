@@ -500,10 +500,6 @@ span.netValue,small.netValue{color:#08745c;font-weight:600}
 .scrapPic>.photoScrapBadge{position:absolute;top:12px;left:12px;display:flex;align-items:center;gap:6px;color:#065c48;background:#f1fff9;border:1px solid #c3e6d9;border-radius:30px;box-shadow:0 2px 9px #133e3b18;padding:6px 11px;font-size:14px;font-weight:700}
 .scrapDescription{display:grid;gap:8px;min-width:0;overflow-wrap:anywhere}
 .scrapDescription h2{font-size:22px}
-.scrapLine{font-size:15px;color:#213f61;display:flex;align-items:center;gap:8px}
-.scrapLine svg{width:18px;height:18px;color:#2c4b72}
-.scrapLine:nth-child(2) svg{color:#e66100}
-.scrapCondition{font-weight:600;font-size:14px;color:#344e72}
 .scrapDescription p{font-size:14px;line-height:1.45}
 .scrapCTAs{display:grid;justify-items:center;gap:10px}
 .scrapCTAs .btn{width:100%;font-size:15px;min-height:46px}
@@ -586,7 +582,6 @@ span.netValue,small.netValue{color:#08745c;font-weight:600}
 }
 
 .scrapForm .datefield>span{font-weight:700}
-.scrapLine b{overflow-wrap:anywhere}
 .scrapForm .datefield button{font-weight:500}
 .scrapSort .clearLocation{margin:0}
 @container site (max-width:760px){
@@ -2516,4 +2511,60 @@ span.netValue,small.netValue{color:#08745c;font-weight:600}
  #site .newrow .mapTap i{width:16px;height:16px;right:2px;top:2px;font-size:9px}
  #site .newrow .jobmeta{gap:4px 6px}
  #site .newrow .jobCondition+.jobMethod:before{display:none}
+}
+
+/* Scrap listing thumbnails share the local Live jobs map. */
+#site .scrapCard .scrapTown{container-type:inline-size;background:#bddff2}
+#site .scrapTown>.townBase{position:absolute;display:block;min-width:0;max-width:none;height:auto;max-height:none;margin:0}
+#site .scrapTown .collectionPin{bottom:48%;width:clamp(21px,19cqw,37px);height:auto;filter:drop-shadow(0 1px 1px #22445e29)}
+#site .scrapTown b{
+ position:absolute;top:calc(52% + 5px);left:4%;width:92%;text-align:center;
+ font:700 clamp(11px,9.4cqw,18px)/1.13 Arial,sans-serif;letter-spacing:-.012em;
+ color:#102d4c;-webkit-text-stroke:3.5px white;paint-order:stroke fill;
+ overflow-wrap:anywhere;text-wrap:balance;display:-webkit-box;-webkit-box-orient:vertical;
+ -webkit-line-clamp:3;overflow:hidden
+}
+/* Every icon uses the same 22px column, including the coloured logbook badge. */
+#site .scrapDescription{--iconWidth:22px;--detailGap:6px}
+#site .scrapDescription :is(.scrapDetail,.jobCondition,.bookTag){
+ display:flex;align-items:center;gap:var(--detailGap);min-width:0;max-width:100%
+}
+#site .scrapDetail>i{display:flex;align-items:center;justify-content:center;flex:0 0 var(--iconWidth);min-width:0;height:20px;font:normal 1em/1 Arial,sans-serif}
+#site .scrapDetail>i svg{width:18px;height:18px}
+#site .scrapDetail>i img{width:19px;height:19px;object-fit:contain}
+#site .scrapDescription h2.scrapDetail{color:#092144;align-items:flex-start;letter-spacing:-.028em}
+#site h2.scrapDetail>i{font-size:20px;height:23px}
+#site h2.scrapDetail>i img{height:22px;width:22px}
+#site .scrapLocation{color:#25496f;font-weight:700;font-size:15px;letter-spacing:-.012em}
+#site .scrapLocation i{color:#f36a10}
+#site .scrapDate{color:#be4908;font-size:15px;font-weight:700;letter-spacing:-.01em}
+#site .scrapCondition{display:flex;flex-wrap:wrap;gap:4px 12px;align-items:center;font-size:14px;color:#405673;font-weight:500;letter-spacing:-.017em}
+#site .scrapCondition .jobCondition svg{width:var(--iconWidth);height:18px}
+#site .scrapKeys{font-weight:700;color:#233f61}
+#site .scrapKeys:before{content:"";height:13px;width:1px;background:#d5dfea;margin-right:6px}
+#site .scrapKeys>i svg{width:19px;height:19px}
+#site .scrapDescription .bookTag{margin-left:-4px;padding:3px 7px 3px 4px;font-weight:650}
+#site .scrapDescription .bookTag svg{width:var(--iconWidth);height:19px}
+#site .scrapDescription .scrapNotes{align-items:flex-start;color:#536b89;font-weight:400}
+#site .scrapNotes>i{height:18px;color:#5e7995}
+#site .scrapNotes>i svg{width:17px;height:17px}
+@container site (max-width:760px){
+ #site .scrapTown .collectionPin{width:clamp(25px,17cqw,37px)}
+ #site .scrapTown b{font-size:clamp(12px,8.3cqw,18px)}
+ #site .scrapDescription{gap:5.43px}
+ #site .scrapDate{font-size:14px}
+ #site .scrapDescription .bookTag{padding-block:2.3px}
+ #site .scrapDescription .bookTag>span{position:relative;top:.12em}
+}
+@container site (max-width:371px){
+ #site .scrapCondition{font-size:13px;column-gap:6px}
+ #site .scrapKeys:before{margin-right:2px}
+ #site .scrapDate{font-size:13.5px}
+ #site .scrapDescription .scrapNotes{font-size:13px}
+}
+@container site (min-width:761px) and (max-width:1023px){
+ #site .scrapCondition{column-gap:6px}
+ #site .scrapKeys:before{margin-right:2px}
+ #site .scrapTown b{font-size:11px;top:calc(52% + 2px)}
+ #site .scrapCard .mapTap i{width:16px;height:16px;top:2px;right:2px;font-size:9px}
 }
