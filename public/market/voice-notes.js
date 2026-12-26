@@ -406,7 +406,7 @@
   return ()=>{clearTimeout(pending);audio.pause();audio.removeAttribute('src');audio.load()}
  }
 
- window.mountChatVoice=(log,form,options)=>{
+ function mountLog(log,options){
   for(const photo of log.querySelectorAll('.cvAvatar img')){
    if(photo.complete&&!photo.naturalWidth)photo.remove()
    else photo.addEventListener('error',()=>photo.remove(),{once:true})
@@ -425,11 +425,19 @@
    if(!preload)nearby.observe(audio.closest('.cvRow'))
    return mountPlayer(audio,preload,options)
   })
+  return {
+   playing:()=>clips.some(clip=>!clip.paused),
+   dispose(){nearby?.disconnect();players.forEach(dispose=>dispose())}
+  }
+ }
+ window.mountChatVoice=(log,form,options)=>{
+  let view=mountLog(log,options)
   const composer=mountComposer(form,options)
   return {
-   active:()=>composer?.active()||clips.some(clip=>!clip.paused),
+   active:()=>composer?.active()||view.playing(),
    interrupt:()=>composer?.interrupt(),
-   dispose(){nearby?.disconnect();composer?.dispose();players.forEach(dispose=>dispose())}
+   replaceLog(next){view.dispose();view=mountLog(next,options)},
+   dispose(){view.dispose();composer?.dispose()}
   }
  }
 })()

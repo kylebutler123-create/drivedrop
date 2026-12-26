@@ -364,7 +364,7 @@ function dashboardQuote56(v){
  ${mobileQuoteFields(v)}
  </section>
  </form></div>
- ${activity56()}
+ <div id="liveActivity" style="display:contents">${activity56()}</div>
  </div>`
 }
 function alignJourney57(instant=false){
@@ -1940,8 +1940,8 @@ function messages(){
  const base=searchResults(),list=visibleMail(base);
  const q=(thread?inbox().find(a=>a.id===focusId):null)||list.find(a=>a.id===focusId)||list[0];
  if(q)focusId=q.id;else thread=false;
- if(cd?.enabled()&&q?.unread===user&&folder!=='unread'){
-  markRead(q);q.unread=null;el('heading').innerHTML=cd.top()
+ if(q?.unread===user&&folder!=='unread'&&(thread||el('site').clientWidth>760)){
+  markRead(q);q.unread=null;nav()
  }
  const c=customer(),jlist=jobs.filter(j=>inbox().some(x=>x.job===j.id));
  const premium=cd?.enabled()
@@ -3021,7 +3021,14 @@ async function act(work){
 const advertising=window.createMarketAdvertising?.({esc,modal,send,refresh,render,toast})
 const banner=key=>advertising?.banner(key)||''
 const offersFor=trade=>advertising?.offers(trade)||''
+// Compare the server representation before the view formats dates and flags.
+let marketVersion=''
+function versionOf(s){
+ return JSON.stringify([s.today,s.jobs,s.quotes,s.blocks,s.settings,s.me?.messages,s.members,s.live?.topic])
+}
 function hydrate(s){
+ inboxUpdates.configure(s)
+ marketVersion=versionOf(s)
  advertising?.hydrate(s)
  today=s.today
  smsStats=s.smsUsage||null
@@ -3230,6 +3237,7 @@ function routeIn(){
  showAccess(role,!['/register','/get-quotes','/signup','/scrap'].includes(path))
 }
 function afterRender(){
+ inboxUpdates.view()
  const p=location.pathname
  if(p!=='/reset-password'&&p!=='/forgot-password'&&typeof history!=='undefined'){
    let url=web26()?Object.keys(publicRoutes).find(path=>publicRoutes[path]===z.page):admin26()?'/admin':inSignup()?(mode==='login62'?'/login':'/register'):({mine:'/customer/requests',home:'/customer',post:'/get-quotes',inbox:'/messages',profile:'/messages',account:'/account',jobs:'/transporter',quotes:'/transporter/quotes',scrap:'/scrap'})[mode]
@@ -3245,10 +3253,6 @@ function afterRender(){
    navigating=false
    desktop?.rememberPage()
    cd?.rememberPage()
- }
- if(me&&z.area==='app'&&mode==='inbox'){
-  const q=quotes.find(x=>x.id===focusId)
-  if(q?.unread===user&&(thread||el('site').clientWidth>760)&&el('log')&&folder!=='unread')markRead(q)
  }
  updatePublicHead()
  if(guest?.active&&mode==='guest')document.title=(guest.scrap?'Sell for scrap':'Get transport quotes')+' | MoveAMotor'
@@ -3883,6 +3887,211 @@ window.addEventListener('pagehide',()=>{
  if(guest?.active){guest.read();guest.save(mode,signup)}
  chatVoice?.interrupt();bidNote?.dispose();clearRecord()})
 window.addEventListener('pageshow',e=>{if(e.persisted)location.reload()})
+// A socket carries only a wake-up signal. Read the actual data through the
+// signed-in, role-filtered API, including after joining or returning to the app.
+function startInboxUpdates(){
+ let config,account,screen,socket,joined=false,stopped=false
+ let heartbeat,timeout,reconnect,watchdog,timer,inflight,failures=0,dirty=false,lastStart=0
+ const visible=()=>account&&!stopped&&!document.hidden&&navigator.onLine!==false
+ function schedule(){
+  clearTimeout(watchdog)
+  if(!visible())return
+  // Keep the existing jobs feed current even when no one messages us.
+  const delay=mode==='inbox'?(joined?15000:3500):['jobs','quotes','mine','scrap'].includes(mode)?15000:joined?45000:15000
+  watchdog=setTimeout(()=>{wake();schedule()},delay)
+ }
+ function wake(){
+  if(!visible())return
+  dirty=true
+  if(!inflight&&!timer)timer=setTimeout(flush,Math.max(25,lastStart+400-Date.now()))
+ }
+ async function flush(){
+  timer=null
+  if(!dirty||!visible()||inflight)return
+  if(deferInboxPaint()){
+   timer=setTimeout(flush,400)
+   return
+  }
+  dirty=false
+  lastStart=Date.now()
+  const controller=new AbortController()
+  inflight=controller
+  const limit=setTimeout(()=>controller.abort(),10000)
+  try{
+   if(await syncInbox(controller.signal)===false)dirty=true
+  }catch{
+   // Do not turn a failed background read into a failed send.
+   if(visible()){dirty=true;timer=setTimeout(flush,3000)}
+  }finally{
+   clearTimeout(limit)
+   if(inflight===controller)inflight=null
+   if(dirty)wake()
+  }
+ }
+ function disconnect(){
+  clearInterval(heartbeat);clearTimeout(timeout);clearTimeout(reconnect)
+  const old=socket
+  socket=null;joined=false
+  if(old){old.onopen=old.onclose=old.onerror=old.onmessage=null;old.close()}
+ }
+ function retry(){
+  disconnect()
+  if(!visible())return
+  wake();schedule()
+  const delay=Math.min(30000,1000*2**Math.min(5,failures++))
+  reconnect=setTimeout(connect,delay+Math.random()*600)
+ }
+ function connect(){
+  if(socket||!visible()||!config||!window.WebSocket)return
+  const channel='realtime:'+config.topic
+  let ref=1,ping=''
+  try{socket=new WebSocket(config.url)}catch{return retry()}
+  const ws=socket
+  function push(topic,event,payload,id){
+   try{ws.send(JSON.stringify({topic,event,payload,ref:id,join_ref:topic===channel?'1':null}))}
+   catch{retry()}
+  }
+  timeout=setTimeout(retry,9000)
+  ws.onclose=ws.onerror=retry
+  ws.onopen=()=>push(channel,'phx_join',{config:{
+   broadcast:{self:false,ack:false},presence:{enabled:false},postgres_changes:[],private:false
+  }},'1')
+  ws.onmessage=e=>{
+   if(ws!==socket||typeof e.data!=='string')return
+   let m
+   try{m=JSON.parse(e.data)}catch{return}
+   if(m?.topic==='phoenix'&&m.event==='phx_reply'&&m.ref===ping){ping='';clearTimeout(timeout);return}
+   if(m?.topic!==channel)return
+   if(m.event==='phx_error'||m.event==='phx_close'||m.payload?.status==='error')return retry()
+   if(!joined&&m.event==='phx_reply'&&m.ref==='1'&&m.payload?.status==='ok'){
+    clearTimeout(timeout)
+    joined=true;failures=0
+    heartbeat=setInterval(()=>{
+     ping=String(++ref)
+     timeout=setTimeout(retry,9000)
+     push('phoenix','heartbeat',{},ping)
+    },20000)
+    schedule();wake()
+   }else if(joined&&m.event==='broadcast'&&m.payload?.event==='refresh')wake()
+  }
+ }
+ function pause(){
+  disconnect()
+  clearTimeout(watchdog);clearTimeout(timer);timer=null;dirty=false
+  inflight?.abort()
+ }
+ function resume(){
+  if(!visible())return pause()
+  connect();schedule();wake()
+ }
+ document.addEventListener('visibilitychange',resume)
+ window.addEventListener('offline',pause)
+ window.addEventListener('online',resume)
+ window.addEventListener('focus',()=>{if(visible())wake()})
+ window.addEventListener('pagehide',()=>{stopped=true;pause()})
+ window.addEventListener('pageshow',()=>{if(stopped){stopped=false;resume()}})
+ return {
+  configure(s){
+   const id=['CUSTOMER','TRANSPORTER'].includes(s.me?.role)?s.me.id:null
+   if(account===id&&config?.topic===s.live?.topic)return
+   pause();screen=undefined;failures=0;account=id;config=id?s.live:null
+   if(visible()){connect();schedule()}
+  },
+  view(){
+   if(!account)return
+   const next=z.area==='app'?mode:''
+   if(next===screen)return
+   if(screen!==undefined&&['home','mine','inbox','jobs','quotes','scrap'].includes(next))wake()
+   screen=next
+   schedule()
+  }
+ }
+}
+
+function deferInboxPaint(){
+ const usingFilters=mode==='inbox'&&document.activeElement?.id==='query'||
+  ['jobs','scrap'].includes(mode)&&!customer()&&document.activeElement?.matches('input,select,textarea')
+ return usingFilters||busy||!!recordSession||!!chatVoice?.active()||!el('overlay').hidden||
+  !!el('mobileHeaderMenu')||el('chatMenu')?.hidden===false||el('quoteMenu')?.hidden===false||
+  Array.from(document.querySelectorAll('audio')).some(a=>!a.paused)
+}
+
+// Keep the actual input, native keyboard, selection and voice controls mounted.
+// Only rebuild the conversation if the recipient is still the same.
+function paintOpenChat(){
+ const form=el('reply'),log=el('log')
+ if(!form||!log||!el('mailScroll')||form.dataset.id!==focusId)return false
+ const q=inbox().find(x=>x.id===focusId)
+ if(!q||paused(q)||(!thread&&!visibleMail(searchResults()).some(x=>x.id===q.id)))return false
+ const bottom=log.scrollHeight-log.scrollTop-log.clientHeight<70,top=log.scrollTop
+ const listY=mailList()?.scrollTop||0,railX=el('chips')?.scrollLeft||0
+ const fragment=document.createElement('template')
+ fragment.innerHTML=messages()
+ const find=selector=>fragment.content.querySelector(selector)
+ if(find('#reply')?.dataset.id!==form.dataset.id)return false
+ const panel=el('mailScroll')
+ panel.replaceWith(find('#mailScroll'))
+ inboxY=listY;chipX=railX
+ setupPanel(true)
+ const pane=log.closest('.talkpane')
+ for(const selector of ['.talkhead','.talkjob']){
+  pane.querySelector(selector).replaceWith(find(selector))
+ }
+ const box=form.parentElement
+ // Introductory instructions disappear when the other party responds.
+ box.querySelectorAll(':scope > :not(#reply)').forEach(node=>node.remove())
+ for(const item of [...find('.replybox').children])if(item.id!=='reply')box.insertBefore(item,form)
+ const fresh=find('#log')
+ if(log.dataset.version!==String(q.last)||log.dataset.cut!==String(cut(q))){
+  log.replaceWith(fresh)
+  fresh.dataset.version=String(q.last)
+  fresh.dataset.cut=String(cut(q))
+  chatVoice?.replaceLog(fresh)
+  fresh.scrollTop=bottom?fresh.scrollHeight:top
+  if(bottom)for(const img of fresh.querySelectorAll('img'))img.addEventListener('load',()=>{
+   if(fresh.isConnected&&fresh.scrollHeight-fresh.scrollTop-fresh.clientHeight<img.height+70)fresh.scrollTop=fresh.scrollHeight
+  },{once:true})
+ }
+ nav();paintMaps()
+ return true
+}
+
+function paintInbox(){
+ if(z.area!=='app'||inSignup())return
+ if(combined56()){
+  const activity=el('liveActivity')
+  if(activity)activity.innerHTML=activity56()
+  nav()
+  return
+ }
+ if(mode==='inbox'&&paintOpenChat())return
+ if(!['inbox','home','jobs','quotes','mine','scrap'].includes(mode)||mode==='scrap'&&customer()){
+  nav()
+  return
+ }
+ const log=el('log'),top=log?.scrollTop
+ const keep=log&&log.scrollHeight-top-log.clientHeight>=70,previous=focusId
+ render(true)
+ if(keep&&previous===focusId&&el('log'))el('log').scrollTop=top
+}
+
+async function syncInbox(signal){
+ if(!me||me.role==='ADMIN')return
+ const n=refreshSeq
+ await saveQueue
+ if(signal.aborted||n!==refreshSeq)return false
+ const settingsAtStart=saveQueue
+ const s=await request(apiPath,undefined,'GET',signal)
+ if(signal.aborted||document.hidden)return
+ if(n!==refreshSeq||settingsAtStart!==saveQueue||deferInboxPaint())return false
+ if(me?.id!==s.me?.id)return location.replace('/login')
+ if(versionOf(s)!==marketVersion){
+  hydrate(s)
+  paintInbox()
+ }
+}
+const inboxUpdates=startInboxUpdates()
+
 outside()
 async function boot(){
  try{
@@ -3901,17 +4110,5 @@ async function boot(){
  }
 }
 boot()
-setInterval(async()=>{
- if(document.hidden||busy||!me||recordSession||chatVoice?.active()||!el('overlay').hidden||!['inbox','jobs','quotes','mine','scrap'].includes(mode)||!el('scroll')||z.area!=='app'||mode==='scrap'&&customer())return
- if(document.activeElement?.matches('input,textarea,select'))return
- const before=JSON.stringify([jobs,quotes,me.messages,...blocked]),n=refreshSeq,priorDay=today
- try{
-  const s=await request(apiPath)
-  if(busy||chatVoice?.active()||refreshSeq!==n||!el('overlay').hidden||document.activeElement?.matches('input,textarea,select'))return
-  if(s.me?.id!==me?.id)return location.replace('/login')
-  hydrate(s)
-  if(before!==JSON.stringify([jobs,quotes,me.messages,...blocked])||(mode==='inbox'&&priorDay!==today))render(true)
- }catch{}
-},15000)
 
 })();

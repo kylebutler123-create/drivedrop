@@ -99,7 +99,7 @@ export async function publishCustomerListing(tx:Tx,u:User,d:unknown){
   return job.id
 }
 
-async function run(tx:Tx,account:User,d:any):Promise<{jobId?:string,newQuoteId?:string,reply?:{to:string,subject:string,heading:string,body:string}}>{
+async function run(tx:Tx,account:User,d:any):Promise<{jobId?:string,newQuoteId?:string,livePeer?:string,liveListing?:string,reply?:{to:string,subject:string,heading:string,body:string}}>{
  const uid=account.id
  const u=await tx.user.findUniqueOrThrow({where:{id:uid,accountStatus:'ACTIVE'}})
  const c=u.role==='CUSTOMER',t=u.role==='TRANSPORTER',a=d.action
@@ -169,8 +169,9 @@ async function run(tx:Tx,account:User,d:any):Promise<{jobId?:string,newQuoteId?:
  }
  ensure(t||c)
  if(a==='unblock'){
-  await tx.messageBlock.deleteMany({where:{blockerId:uid,blockedId:id.parse(d.id)}})
-  return {}
+  const peer=id.parse(d.id)
+  const removed=await tx.messageBlock.deleteMany({where:{blockerId:uid,blockedId:peer}})
+  return removed.count?{livePeer:peer}:{}
  }
  if(['post','bid','restore','restoreBid'].includes(a))ensure(!u.workRestricted,'Your account is restricted. Contact support for a review.')
  if(a==='post'){
@@ -187,7 +188,7 @@ async function run(tx:Tx,account:User,d:any):Promise<{jobId?:string,newQuoteId?:
    else ensure(job.status==='CANCELLED'&&job.withdrawnAt&&Date.now()-job.withdrawnAt.getTime()<60000&&!job.marketHidden)
    const quoted=await tx.quote.count({where:{jobId:job.id,status:'PENDING'}})
    await tx.transportJob.update({where:{id:target},data:{status:a==='withdraw'?'CANCELLED':quoted?'QUOTED':'OPEN',withdrawnAt:a==='withdraw'?new Date():null}})
-   return {}
+   return {livePeer:uid,liveListing:job.id}
   }
   ensure(t&&activeJob(job)&&hasDeclaration(u),'Check that the listing is open and your declaration is complete.')
   ensure(!await blocked(tx,uid,job.customerId),'Contact is unavailable.')
@@ -206,7 +207,7 @@ async function run(tx:Tx,account:User,d:any):Promise<{jobId?:string,newQuoteId?:
    newQuoteId=created.id
   }
   await tx.transportJob.update({where:{id:target},data:{status:'QUOTED'}})
-  return {newQuoteId}
+  return {newQuoteId,livePeer:job.customerId}
  }
  const q=await tx.quote.findUniqueOrThrow({where:{id:target},include:{job:true,thread:{take:1},booking:{select:{id:true}}}})
  const peer=c?q.transporterId:q.job.customerId
@@ -220,13 +221,13 @@ async function run(tx:Tx,account:User,d:any):Promise<{jobId?:string,newQuoteId?:
   await tx.quote.update({where:{id:q.id},data:{status:restore?'PENDING':'WITHDRAWN',withdrawnAt:restore?null:new Date()}})
   const count=await tx.quote.count({where:{jobId:q.jobId,status:'PENDING'}})
   await tx.transportJob.update({where:{id:q.jobId},data:{status:count?'QUOTED':'OPEN'}})
-  return {}
+  return {livePeer:peer}
  }
  ensure(connected||open,'This request is no longer available.')
  if(a==='block'){
   ensure(c||connected)
   await tx.messageBlock.upsert({where:{blockerId_blockedId:{blockerId:uid,blockedId:peer}},update:{},create:{blockerId:uid,blockedId:peer}})
-  return {}
+  return {livePeer:peer}
  }
  if(a==='report'){
   const message=d.message?await tx.marketMessage.findFirstOrThrow({where:{id:id.parse(d.message),sender:peer,quoteId:q.id}}):null
@@ -250,7 +251,7 @@ async function run(tx:Tx,account:User,d:any):Promise<{jobId?:string,newQuoteId?:
  const imageId=await attachment(tx,uid,'chat',d.picture), audioId=await attachment(tx,uid,'chat',d.audio,true)
  ensure((body||imageId||audioId)&&!(imageId&&audioId))
  await tx.marketMessage.create({data:{id:voiceId,quoteId:q.id,sender:uid,body,imageId,audioId}})
- return {}
+ return {livePeer:peer}
 }
 async function blocked(tx:Tx,a:string,b:string){
  return tx.messageBlock.findFirst({where:{OR:[{blockerId:a,blockedId:b},{blockerId:b,blockedId:a}]}})

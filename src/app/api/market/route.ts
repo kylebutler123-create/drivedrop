@@ -1,5 +1,6 @@
 import {mobileVerification} from '@/lib/mobile-verification'
 import {after} from 'next/server'
+import {notifyInbox} from '@/lib/market-live'
 import {notifyNewQuote} from '@/lib/quote-texts'
 import {z} from 'zod'
 import {currentUser} from '@/lib/auth'
@@ -100,7 +101,8 @@ export async function POST(request:Request){
   const limit=checkRateLimit(request,'market:'+d.action,d.action==='report'?6:d.action==='post'?15:100,60000,u.id)
   if(!limit.allowed)return rateLimitResponse(limit.retryAfterSeconds)
   const result=await mutate(u,d)
-  const newQuoteId=result.newQuoteId
+  const {livePeer,liveListing,newQuoteId}=result
+  if(livePeer)after(()=>notifyInbox(u.id,livePeer,liveListing))
   if(newQuoteId)after(()=>notifyNewQuote(newQuoteId))
   if(d.action==='post'&&result.jobId)return json({ok:true,jobId:result.jobId})
   if(d.action==='report')after(()=>notifySupport('report'))
