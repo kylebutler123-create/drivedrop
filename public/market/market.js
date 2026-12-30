@@ -2536,6 +2536,7 @@ function paint26(keep){
   el('main').innerHTML=`<div class="adminWrap26">${adminPage26()}</div>`;
   if(el('userSort26'))bindUserOrder26();
   if(el('jobSummary'))openJobSummary(el('jobSummary'));
+  if(el('jobTextReach'))openJobSummary(el('jobTextReach'));
   if(el('announcements'))openAnnouncements(el('announcements'));
   if(el('siteStats'))openSiteStats(el('siteStats'));
  }
@@ -2547,16 +2548,16 @@ async function openJobSummary(root){
  try{
   if(!summaryBundle)summaryBundle=new Promise((resolve,reject)=>{
    const css=document.createElement('link')
-   css.rel='stylesheet';css.href='/market/job-summary.css?v=1224alerts1'
+   css.rel='stylesheet';css.href='/market/job-summary.css?v=1230reach1'
    const js=document.createElement('script')
-   js.src='/market/job-summary.js?v=1224alerts1'
+   js.src='/market/job-summary.js?v=1230reach1'
    js.onload=resolve;js.onerror=reject
    document.head.append(css,js)
   })
   await summaryBundle
   if(root.isConnected&&me?.role==='ADMIN')window.openJobSummary(root,{request,esc,ic,modal,closeModal})
  }catch{
-  summaryBundle=null;root.textContent='Unable to open job summaries. Please refresh the page.'
+  summaryBundle=null;root.textContent='Unable to load job summary details. Please refresh the page.'
  }
 }
 let announcementBundle
@@ -2619,6 +2620,7 @@ function dashboard26(){
  <section class="block26">${head26('Quick access')}${queue26('drivers','shield','Transporter accounts','Check declarations and quoting access','green')}${queue26('reviews','star26','Review moderation','Check feedback and profile reviews','orange')}</section></div>
  <div class="block26">${queue26('job-summary','newQuotes','Job summaries','Email or text transporters about selected jobs and scrap vehicles','orange')}${queue26('announcements','mail','Announcements','Send an email or text and check previous messages','blue')}</div>
  ${smsPanel()}
+ <section id="jobTextReach" class="block26 jobReach" aria-label="Job text recipients"><p role="status">Checking job text recipients…</p></section>
  <section class="block26">${head26('Live requests','requests')}${jobList26(list.slice(0,5))}</section>`
 }
 const key26=s=>String(s).trim().toLowerCase();

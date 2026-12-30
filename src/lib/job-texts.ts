@@ -4,7 +4,7 @@ import {z} from 'zod'
 import {prisma} from './prisma'
 import {ensure} from './market-problem'
 import {groupCounts,inventory,version} from './job-digest'
-import {deliverAnnouncement,jobTextRecipients} from './admin-announcements'
+import {deliverAnnouncement,jobTextRecipients,jobTextReport} from './admin-announcements'
 import {reserveAnnouncementTexts,singleAnnouncement,smsCost,smsEnabled,smsPence,smsUsage,spareTexts} from './sms'
 
 const ids=z.array(z.string().min(1).max(100)).min(1).max(500)
@@ -18,10 +18,10 @@ const budget='This group exceeds the remaining text allowance. No texts have bee
 const maxAge=600000
 
 export async function textDashboard(){
-  const [targets,usage,history]=await Promise.all([jobTextRecipients(prisma),smsUsage(),
+  const [report,usage,history]=await Promise.all([jobTextReport(),smsUsage(),
     prisma.adminAnnouncement.findMany({where:{...kind,sentAt:{not:null}},orderBy:{sentAt:'desc'},take:10,
       select:{sentAt:true,quantity:true,accepted:true,rejected:true,complete:true}})])
-  return {recipients:targets.length,unverified:targets.filter(t=>t.noticeOnly).length,
+  return {...report,
     enabled:smsEnabled(),available:spareTexts(usage),smsPence,maxCost:usage.maxCost,history}
 }
 

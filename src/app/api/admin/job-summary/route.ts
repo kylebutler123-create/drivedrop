@@ -3,6 +3,7 @@ import {currentUser} from '@/lib/auth'
 import {Problem} from '@/lib/market-problem'
 import {checkRateLimit,rateLimitResponse} from '@/lib/rate-limit'
 import {jobTextAction,textDashboard} from '@/lib/job-texts'
+import {jobTextReport} from '@/lib/admin-announcements'
 import {summaryAction,summaryDashboard} from '@/lib/job-digest'
 
 export const dynamic='force-dynamic'
@@ -16,6 +17,7 @@ async function handle(req:Request){
     const rate=checkRateLimit(req,'job-digest',60,60000,u.id)
     if(!rate.allowed)return rateLimitResponse(rate.retryAfterSeconds)
     if(req.method==='GET'){
+      if(new URL(req.url).searchParams.get('recipients')==='1')return json(await jobTextReport())
       const [summary,sms]=await Promise.all([summaryDashboard(),textDashboard()])
       return json({...summary,sms})
     }

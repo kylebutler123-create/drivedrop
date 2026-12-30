@@ -54,3 +54,45 @@
 .jsReviewBox label.jsCheck{display:flex;align-items:flex-start;gap:10px;font-weight:500;font-size:14px;line-height:1.45}
 .jsReviewBox .jsCheck input{appearance:auto;width:19px;height:19px;flex:none;accent-color:#0b244a;margin-top:2px}
 .jsReviewBox .btn:disabled{opacity:.55;cursor:not-allowed}
+
+/* Admin-only job text coverage, shared by Control Centre and Job summaries. */
+#site .jobReach{min-width:0;display:grid;gap:14px;padding:clamp(16px,2vw,24px);margin:0;color:#102b4c;line-height:1.4}
+#site #jobTextReach{margin:18px 0}
+#site .jobReach [hidden]{display:none!important}
+#site .jobReach h2{font-size:20px;letter-spacing:-.025em;font-weight:800;margin:0 0 4px}
+#site .jobReach p,#site .jobReach small{font-size:14px;margin:0;color:#536680;font-weight:500;line-height:1.5}
+#site .jobReach strong{color:#102b4c;font-size:18px;letter-spacing:-.02em}
+#site .jobReach small{display:block;font-size:13px}
+.jrHeading,.jrActions,.jrKey,.jrKey span{display:flex;align-items:center;flex-wrap:wrap;gap:9px}
+.jrHeading{justify-content:space-between;gap:14px}
+#site .jobReach [data-jr-toggle]{padding:11px 16px;color:#123e76;background:#edf4ff;border-radius:10px;font-size:14px;font-weight:700;min-height:42px}
+#site .jobReach [data-jr-toggle]:hover{background:#dfedff}
+#site .jobReach [data-jr-refresh]{font-size:14px;color:#24578d;padding:10px}
+.jrMeter{height:8px;display:flex;border-radius:12px;overflow:hidden;background:#e8edf3}
+.jrTone0{background:#118565}
+.jrTone1{background:#3976ba}
+.jrTone2{background:#a4b1c3}
+.jrKey{gap:8px 23px;font-size:14px;font-weight:500}
+.jrKey span{gap:6px}
+.jrKey i{width:9px;height:9px;border-radius:50%}
+#site .jobReach .jrNote{font-size:13px;border-top:1px solid #e5ebf3;padding-top:11px}
+#jrAccounts{display:grid;gap:10px;border-top:1px solid #dde6ef;padding-top:15px;min-width:0}
+.jrFilters{display:grid;grid-template-columns:minmax(0,1fr) minmax(220px,.52fr);gap:12px}
+#site .jrFilters label{display:grid;gap:5px;font-size:13px;color:#294665;font-weight:700;min-width:0}
+#site .jrFilters :is(input,select){width:100%;min-width:0;min-height:44px;margin:0;border:1px solid #c8d5e3;border-radius:9px;font-size:16px;font-weight:500;background:#fff;padding:9px 12px;color:#102b4c}
+#site .jrFilters select{appearance:auto}
+#site .jobReach .jrMatches{color:#2b4b71;font-weight:700}
+#site .jrRows{display:block;overflow:auto;max-height:min(440px,55vh);padding:0;margin:0;list-style:none}
+#site .jrRows li{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;align-items:center;padding:11px 6px;border-top:1px solid #e6ecf3;font-size:14px;overflow-wrap:anywhere}
+.jrRows li>div:last-child{text-align:right}
+.jrRows small{margin-top:3px!important}
+.jrPill{background:#e2f6ef;color:#096142;border-radius:24px;padding:4px 10px;font-size:12px;font-weight:700;display:inline-block}
+.jrPill.jrOut{color:#7b4704;background:#fff2db}
+@media(max-width:600px){
+ .jrFilters{grid-template-columns:minmax(0,1fr)}
+ #site .jobReach h2{font-size:18px}
+ .jrKey{font-size:13px;gap:7px 14px}
+ .jrActions{width:100%;justify-content:space-between}
+ #site .jrRows li{padding-inline:0;gap:7px}
+ #site .jrRows small{font-size:12px}
+}

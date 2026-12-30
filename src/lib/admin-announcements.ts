@@ -24,7 +24,7 @@ const confirm=z.object({action:z.literal('send'),...fields,previewId:z.string().
 const input=z.discriminatedUnion('action',[preview,confirm])
 type Draft=z.infer<typeof preview>|z.infer<typeof confirm>
 type Database=Prisma.TransactionClient
-const columns={id:true,role:true,email:true,emailVerifiedAt:true,phone:true,verifiedMobile:true,marketProfile:true,workRestricted:true,
+const columns={id:true,name:true,role:true,email:true,emailVerifiedAt:true,phone:true,verifiedMobile:true,marketProfile:true,workRestricted:true,
   insuranceDeclaredAt:true,insuranceDeclarationVersion:true,transporterVerification:{select:{status:true}}} as const
 type Contact=Pick<User,'email'|'emailVerifiedAt'|'phone'>
 const emailFormat=z.string().email()
@@ -44,10 +44,19 @@ function earlierNoticeAccounts(){
   return new Set(value.split(',').filter(s=>/^[0-9a-f]{64}$/.test(s)))
 }
 
+// A separate approval for the fixed job/scrap summary only. Bind each approval
+// to both the account and the number, never to an entire registration period.
+// Do not use it for identity, account recovery, free-form SMS or promotions.
+function jobNoticePairs(){
+  const raw=process.env.VERCEL_ENV==='production'?process.env.MOVEAMOTOR_JOB_NOTICE_PAIRS:''
+  return new Set((raw||'').split(',').filter(v=>/^[0-9a-f]{64}$/.test(v)))
+}
+
 async function contacts(db:Database){
   const list=await db.user.findMany({where:{accountStatus:'ACTIVE',role:{in:['CUSTOMER','TRANSPORTER']}},
     select:columns,orderBy:{id:'asc'}})
   const earlier=earlierNoticeAccounts()
+  const pairs=jobNoticePairs()
   const usedBy=new Map<string,number>()
   const accounts=list.map(u=>{
     const mobile=ukMobile(u.phone)
@@ -69,17 +78,50 @@ async function contacts(db:Database){
       noticeOnly}
     if(row.email)emails.add(row.email)
     if(row.sms)phones.add(row.sms)
-    return row
+    const jobOnly=mobile&&permitted&&u.role==='TRANSPORTER'&&email&&!u.verifiedMobile&&
+      usedBy.get(mobile)===1&&pairs.has(createHash('sha256')
+        .update('job-notice-pair-v1:'+u.id+':'+mobile).digest('hex'))?mobile:null
+    const destination=row.sms||row.noticeOnly||jobOnly
+    const reasons:string[]=[]
+    if(!permitted)reasons.push('Service texts switched off')
+    if(!u.phone?.trim())reasons.push('No mobile saved')
+    else if(!mobile)reasons.push('Invalid UK mobile')
+    else if(!destination&&permitted){
+      if(u.verifiedMobile&&mobile!==u.verifiedMobile)reasons.push('Mobile has changed')
+      else if((usedBy.get(mobile)||0)>1)reasons.push('Number shared by accounts')
+      else reasons.push('Mobile not verified')
+    }
+    if(u.workRestricted)reasons.push('Work restricted')
+    if(u.transporterVerification?.status==='SUSPENDED')reasons.push('Transporter suspended')
+    if(!hasDeclaration(u))reasons.push('Declaration missing or out of date')
+    return {...row,name:u.name,ending:mobile?.slice(-4)??null,reasons,jobOnly}
   })
 }
 
-export async function jobTextRecipients(db:Database){
+async function jobAudience(db:Database){
   const targets:{id:string,to:string,noticeOnly:boolean}[]=[]
+  const accounts:{name:string,ending:string|null,category:'verified'|'general'|'jobs'|'excluded',reasons:string[]}[]=[]
   for(const row of await contacts(db)){
-    const to=row.sms||row.noticeOnly
-    if(row.role==='transporters'&&row.eligible&&to)targets.push({id:row.id,to,noticeOnly:!!row.noticeOnly})
+    if(row.role!=='transporters')continue
+    const to=row.sms||row.noticeOnly||row.jobOnly
+    const included=!!to&&row.eligible
+    if(included&&to)targets.push({id:row.id,to,noticeOnly:!row.sms})
+    accounts.push({name:row.name,ending:row.ending,
+      category:!included?'excluded':row.sms?'verified':row.noticeOnly?'general':'jobs',
+      reasons:included?[]:row.reasons})
   }
-  return targets
+  return {targets,accounts}
+}
+
+export async function jobTextRecipients(db:Database){
+  return (await jobAudience(db)).targets
+}
+
+// Only masked values leave the server through the admin-only dashboard.
+export async function jobTextReport(){
+  const {targets,accounts}=await jobAudience(prisma)
+  accounts.sort((a,b)=>a.name.localeCompare(b.name,'en-GB',{sensitivity:'base'}))
+  return {recipients:targets.length,unverified:targets.filter(t=>t.noticeOnly).length,accounts}
 }
 
 function selfDestination(admin:Contact,channel:Draft['channel']){
