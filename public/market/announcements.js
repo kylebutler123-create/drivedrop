@@ -51,9 +51,11 @@ window.openMoveAnnouncements=function(root,{request,esc,ic,modal,closeModal,upda
   if(!data)return
   const existing=to.querySelector('option[value="transporterNotices"]')
   const verified=to.querySelector('option[value="transporters"]')
-  verified.textContent=sms?'Transporters · verified mobiles only':labels.transporters
+  verified.textContent=sms?'Transporters ('+data.groups.transporters.sms+') · verified mobiles only':labels.transporters
   if(sms&&data.groups.transporterNotices?.unverified){
-   if(!existing)to.add(new Option(labels.transporterNotices,'transporterNotices'))
+   const label='Transporters ('+data.groups.transporterNotices.sms+') · general service notices'
+   if(existing)existing.textContent=label
+   else to.add(new Option(label,'transporterNotices'))
   }else if(existing){
    if(to.value==='transporterNotices')to.value='transporters'
    existing.remove()
@@ -72,7 +74,8 @@ window.openMoveAnnouncements=function(root,{request,esc,ic,modal,closeModal,upda
     <div class="annLine"><strong class="annNumber">${n} <small>of ${group.total}</small></strong>
      <span class="annTag">${sms?'Text message':'Email'}</span></div>
     ${notices?`<p><b>${n-group.unverified} verified · ${group.unverified} unverified</b><br>Uses the current UK mobile on each eligible account. If a number changes after review, review the notice again. Accounts with texts switched off are excluded.</p>`:
-      `<p>${sms?'Verified UK mobiles only. We exclude accounts with quote texts switched off.':'Verified email addresses only. Each recipient gets a separate email.'}</p>`}
+      `<p>${sms?'Verified UK mobiles only. Accounts with the relevant texts switched off are excluded.':'Verified email addresses only. Each recipient gets a separate email.'}</p>`}
+    ${sms&&!notices&&data.groups.transporterNotices?.unverified?`<p class="annInfo">For a general service update to all ${data.groups.transporterNotices.sms} eligible transporters, choose “Transporters (${data.groups.transporterNotices.sms}) · general service notices”.</p>`:''}
     <div class="annLine annRule"><b>${sms?'Estimated cost incl. VAT':'SMS allowance used'}</b><strong>${sms?textPrice(n):'None'}</strong></div>
     ${issue?`<p class="annWarn">${esc(issue)}</p>`:''}
     <p class="${notices?'annWarn':'annInfo'}">${notices?'General notices only. Leave out private details, security codes and promotions. Use Job summaries for job and scrap alerts.':'Use for essential service updates only. Exclude promotions, offers and advertising.'}</p>`

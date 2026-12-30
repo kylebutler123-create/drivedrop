@@ -35,7 +35,7 @@ function emailFor(u:Contact){
   return address
 }
 
-// Only the original transporter accounts have this service-notice exception.
+// Original transporter accounts have an account-level notice exception.
 // Resolve the current mobile from the account at review and again at send.
 // This is neither proof of ownership nor marketing consent.
 function earlierNoticeAccounts(){
@@ -44,10 +44,10 @@ function earlierNoticeAccounts(){
   return new Set(value.split(',').filter(s=>/^[0-9a-f]{64}$/.test(s)))
 }
 
-// A separate approval for the fixed job/scrap summary only. Bind each approval
-// to both the account and the number, never to an entire registration period.
-// Do not use it for identity, account recovery, free-form SMS or promotions.
-function jobNoticePairs(){
+// The four existing job/scrap pairs are also approved for general service notices.
+// Bind approval to the exact account and number, never to a registration period.
+// This does not verify a mobile or permit private or promotional messages.
+function serviceNoticePairs(){
   const raw=process.env.VERCEL_ENV==='production'?process.env.MOVEAMOTOR_JOB_NOTICE_PAIRS:''
   return new Set((raw||'').split(',').filter(v=>/^[0-9a-f]{64}$/.test(v)))
 }
@@ -56,7 +56,7 @@ async function contacts(db:Database){
   const list=await db.user.findMany({where:{accountStatus:'ACTIVE',role:{in:['CUSTOMER','TRANSPORTER']}},
     select:columns,orderBy:{id:'asc'}})
   const earlier=earlierNoticeAccounts()
-  const pairs=jobNoticePairs()
+  const pairs=serviceNoticePairs()
   const usedBy=new Map<string,number>()
   const accounts=list.map(u=>{
     const mobile=ukMobile(u.phone)
@@ -69,19 +69,20 @@ async function contacts(db:Database){
   return accounts.map(({u,mobile})=>{
     const email=emailFor(u)
     const permitted=u.role==='TRANSPORTER'?serviceTexts(u.marketProfile):wantsQuoteTexts(u.marketProfile)
-    const noticeOnly=mobile&&permitted&&u.role==='TRANSPORTER'&&email&&!u.verifiedMobile&&
-      usedBy.get(mobile)===1&&earlier.has(createHash('sha256')
-        .update('transporter-notice-account-v1:'+u.id).digest('hex'))?mobile:null
-    const row={id:u.id,eligible:!u.workRestricted&&hasDeclaration(u)&&u.transporterVerification?.status!=='SUSPENDED',role:u.role==='CUSTOMER'?'customers':'transporters',
+    const eligible=!u.workRestricted&&hasDeclaration(u)&&u.transporterVerification?.status!=='SUSPENDED'
+    let noticeOnly:string|null=null
+    if(mobile&&permitted&&u.role==='TRANSPORTER'&&email&&!u.verifiedMobile&&usedBy.get(mobile)===1){
+      const original=earlier.has(createHash('sha256').update('transporter-notice-account-v1:'+u.id).digest('hex'))
+      const approvedPair=eligible&&pairs.has(createHash('sha256').update('job-notice-pair-v1:'+u.id+':'+mobile).digest('hex'))
+      if(original||approvedPair)noticeOnly=mobile
+    }
+    const row={id:u.id,eligible,role:u.role==='CUSTOMER'?'customers':'transporters',
       email:email&&!emails.has(email)?email:null,
       sms:mobile&&permitted&&mobile===u.verifiedMobile&&!phones.has(mobile)?mobile:null,
       noticeOnly}
     if(row.email)emails.add(row.email)
     if(row.sms)phones.add(row.sms)
-    const jobOnly=mobile&&permitted&&u.role==='TRANSPORTER'&&email&&!u.verifiedMobile&&
-      usedBy.get(mobile)===1&&pairs.has(createHash('sha256')
-        .update('job-notice-pair-v1:'+u.id+':'+mobile).digest('hex'))?mobile:null
-    const destination=row.sms||row.noticeOnly||jobOnly
+    const destination=row.sms||row.noticeOnly
     const reasons:string[]=[]
     if(!permitted)reasons.push('Service texts switched off')
     if(!u.phone?.trim())reasons.push('No mobile saved')
@@ -94,20 +95,20 @@ async function contacts(db:Database){
     if(u.workRestricted)reasons.push('Work restricted')
     if(u.transporterVerification?.status==='SUSPENDED')reasons.push('Transporter suspended')
     if(!hasDeclaration(u))reasons.push('Declaration missing or out of date')
-    return {...row,name:u.name,ending:mobile?.slice(-4)??null,reasons,jobOnly}
+    return {...row,name:u.name,ending:mobile?.slice(-4)??null,reasons}
   })
 }
 
 async function jobAudience(db:Database){
   const targets:{id:string,to:string,noticeOnly:boolean}[]=[]
-  const accounts:{name:string,ending:string|null,category:'verified'|'general'|'jobs'|'excluded',reasons:string[]}[]=[]
+  const accounts:{name:string,ending:string|null,category:'verified'|'general'|'excluded',reasons:string[]}[]=[]
   for(const row of await contacts(db)){
     if(row.role!=='transporters')continue
-    const to=row.sms||row.noticeOnly||row.jobOnly
+    const to=row.sms||row.noticeOnly
     const included=!!to&&row.eligible
     if(included&&to)targets.push({id:row.id,to,noticeOnly:!row.sms})
     accounts.push({name:row.name,ending:row.ending,
-      category:!included?'excluded':row.sms?'verified':row.noticeOnly?'general':'jobs',
+      category:!included?'excluded':row.sms?'verified':'general',
       reasons:included?[]:row.reasons})
   }
   return {targets,accounts}

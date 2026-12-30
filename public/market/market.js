@@ -2388,7 +2388,7 @@ privacy:['Privacy Policy','How MoveAMotor uses information when you request quot
 ['Purposes and lawful bases','We use information needed to provide the account, matching, quote and messaging features you request under our contract with you. This includes service notices and alerts you choose. We use proportionate security logs, reports and support records for our legitimate interests in preventing misuse, answering complaints and protecting members, balanced against your rights.','We also process records to meet legal obligations. Where consent is the basis for an optional feature, you may withdraw it for future use. We do not use private messages or uploads for advertising under these terms.'],
 ['Mobile and email verification','For UK mobile checks and password recovery, PureSMS receives the number and a short-lived code. We limit requests and keep SMS usage counts. Only confirmed contact details can be used to reset a password. You can verify or correct your backup email in Account.'],
 ['Quote and scrap alerts','We send a service text for each new transport quote or scrap offer to your verified UK mobile. For accounts created before mobile verification, we may use the UK mobile saved on your account if your email is verified and the number is unique to your account. You can turn these texts off in Account. This does not verify your number for sign-in or password recovery. Your quotes and offers remain in Messages. PureSMS receives your mobile number and a short notice with a link to sign in. We leave prices, vehicle details and routes out of the text.'],
-['Transporter messages','Service texts are on by default for new and existing transporters. They cover job alerts, new scrap vehicles and service updates. Earlier accounts may receive general notices on the saved UK mobile even if it was added before mobile checks. PureSMS receives the number and the notice. The link opens listings after sign-in.','Offers and promotions are optional. Get offers & promotions switches on both email and text. We record your choices and when you make them. Manage each channel in Account under Messages & alerts. Turning service texts off does not stop verification or password reset codes you request.'],
+['Transporter messages','Service texts are on by default for new and existing transporters. They cover job alerts, new scrap vehicles and service updates. Some accounts can receive general service notices on a saved UK mobile before mobile verification. This does not verify the number for account access. PureSMS receives the number and the notice. The link opens listings after sign-in.','Offers and promotions are optional. Get offers & promotions switches on both email and text. We record your choices and when you make them. Manage each channel in Account under Messages & alerts. Turning service texts off does not stop verification or password reset codes you request.'],
 ['App notifications','If you allow notifications, we link a device token to your signed-in session. Expo and Apple or Google deliver alerts for new messages, quotes and scrap offers. Alerts include a conversation reference so you can open the right chat. They leave out message text, names and prices. You can turn them off in your phone settings. Signing out stops new alerts for that session.'],
 ['Providers and transfers','We use hosting, storage, authentication, email, SMS, mapping and security services to operate the marketplace. Access is limited to what is necessary. We may disclose information when required by law or necessary to protect legal rights. Where data is transferred outside the UK, applicable safeguards or an adequacy decision are required. Contact us for details of any safeguards.'],
 ['Retention and account deletion','We keep account data while needed to provide the account. A listing leaves search when it expires or is removed. Deleting a conversation removes it from your inbox, not necessarily the other participant’s copy. Reports, messages and security records may be retained as necessary to investigate abuse, resolve disputes, defend claims or comply with law.','Request deletion under Account or contact support if you cannot sign in. We remove or anonymise data we no longer need. Limited records from earlier bookings, verification checks or transactions may still be needed for legal, accounting and complaint obligations. Access is restricted.'],
@@ -2550,7 +2550,7 @@ async function openJobSummary(root){
    const css=document.createElement('link')
    css.rel='stylesheet';css.href='/market/job-summary.css?v=1230reach1'
    const js=document.createElement('script')
-   js.src='/market/job-summary.js?v=1230reach1'
+   js.src='/market/job-summary.js?v=1230notices1'
    js.onload=resolve;js.onerror=reject
    document.head.append(css,js)
   })
@@ -2567,7 +2567,7 @@ async function openAnnouncements(root){
    const css=document.createElement('link')
    css.rel='stylesheet';css.href='/market/announcements.css?v=1224a1'
    const js=document.createElement('script')
-   js.src='/market/announcements.js?v=1224alerts1'
+   js.src='/market/announcements.js?v=1230notices1'
    js.onload=resolve;js.onerror=reject
    document.head.append(css,js)
   })

@@ -221,7 +221,7 @@ function showRecipients(panel,report,esc,refresh){
  const rows=report.accounts
  const n=report.recipients, total=rows.length, out=total-n
  const general=report.unverified, confirmed=n-general
- const badges={verified:'Verified mobile',general:'General updates only',jobs:'Job and scrap alerts only'}
+ const badges={verified:'Verified mobile',general:'General updates only'}
  const sizes=[confirmed,general,out]
  const parts=['Verified','General updates only','Excluded']
  const groupCounts=new Map()
@@ -252,7 +252,7 @@ function showRecipients(panel,report,esc,refresh){
    const key=r.category
    const matches=filter.value==='all'||filter.value===key||
     (filter.value==='included'&&key!=='excluded')||
-    (filter.value==='limited'&&(key==='jobs'||key==='general'))
+    (filter.value==='limited'&&key==='general')
    return matches&&(!query||r.name.toLocaleLowerCase('en-GB').includes(query)||r.ending?.includes(query))
   })
   get('.jrMatches').textContent=results.length?`${results.length} transporter${results.length===1?'':'s'}`:'No matching transporters'
