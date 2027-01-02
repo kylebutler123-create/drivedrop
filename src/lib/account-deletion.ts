@@ -173,7 +173,7 @@ export async function deleteAccount(userId: string, password: string) {
         await tx.marketInbox.deleteMany({where:{owner:userId}});
         await tx.marketMedia.deleteMany({where:{author:userId}});
         await tx.marketMessage.deleteMany({where:{sender:userId}});
-        await tx.marketTicket.deleteMany({where:{author:userId,kind:'support'}});
+        await tx.marketTicket.deleteMany({where:{author:userId,kind:{in:['support','support-deleted']}}});
         await erasePersonalContent(tx, userId, user.name);
         await archiveHistory(tx, userId, user.role);
         // DB cascades remove this identity's sessions, password/email-change

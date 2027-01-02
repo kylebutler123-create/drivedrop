@@ -39,8 +39,8 @@ stopAudio();staged=null;el('overlay').hidden=true;el('dialog').innerHTML='';['he
 if(oldFocus?.isConnected)oldFocus.focus({preventScroll:true});oldFocus=null;
 const s=el('jump');if(s)s.value=mode
 }
-function toast(text,a,t){
-clearTimeout(toastTimer);el('toast').innerHTML=`<span>${esc(text)}</span>${a?btn(a,t):''}`;el('toast').hidden=false;toastTimer=setTimeout(()=>el('toast').hidden=true,5800)
+function toast(text,a,t,duration=5800){
+clearTimeout(toastTimer);el('toast').innerHTML=`<span>${esc(text)}</span>${a?btn(a,t):''}`;el('toast').hidden=false;toastTimer=setTimeout(()=>el('toast').hidden=true,duration)
 }
 function formdata(f){
  const data=new FormData(f),v=Object.fromEntries(data);
@@ -2326,7 +2326,7 @@ render(true)
 });
 document.addEventListener('keydown',e=>{
 if(el('mobileHeaderMenu')&&e.key==='Escape'){e.preventDefault();closeMobileMenu(true);return}
-if(e.target.closest('.routeDialog'))return
+if(e.target.closest('.routeDialog,.supportConfirm26'))return
 if(e.key==='Enter'&&!e.isComposing&&e.target.closest('#journey56 input')){
  e.preventDefault();if(e.target.name==='from')el('post').elements.to.focus();else el('post').querySelector('.dates56').focus();
  return
@@ -2614,7 +2614,7 @@ function jobList26(list){
 const liveQ26=()=>quotes.filter(q=>q.active&&isLive(jobOf(q)));
 function dashboard26(){
  const list=openJobs(),stats=[['requests','car','Transport requests',list.filter(j=>!j.scrap).length,'blue','Live transport'],['requests','recycle','Scrap listings',list.filter(j=>j.scrap).length,'green','Live scrap'],['offers','newQuotes','Quotes & offers',liveQ26().length,'orange','All'],['users','group','Registered users',z.existing.size,'purple','All']];
- const work=[...open26().map(x=>queue26('case:'+z.cases.indexOf(x),'flag','Reported message',esc(x.reason)+' · '+esc(x.car),'red')),...inbox26().map(x=>queue26('ticket:'+z.tickets.indexOf(x),'newMessages','Support message',esc(x.head),'blue'))].slice(0,3);
+ const work=[...open26().map(x=>queue26('case:'+z.cases.indexOf(x),'flag','Reported message',esc(x.reason)+' · '+esc(x.car),'red')),...inbox26().map(x=>queue26('ticket:'+x.id,'newMessages','Support message',esc(x.head),'blue'))].slice(0,3);
  return summary26('Control Centre','Manage requests, accounts and marketplace safety.')+`<div class="stats26">${stats.map(([k,i,t,n,c,f])=>btn('z:filtered:'+k+':'+f,mark26(i,c)+`<span><strong>${n}</strong><small>${t}</small></span>`,'stat26')).join('')}</div>
  <div class="split26"><section class="block26">${head26('Needs attention')}${work.join('')||empty26('No open reports or support messages.')}</section>
  <section class="block26">${head26('Quick access')}${queue26('drivers','shield','Transporter accounts','Check declarations and quoting access','green')}${queue26('reviews','star26','Review moderation','Check feedback and profile reviews','orange')}</section></div>
@@ -2703,9 +2703,16 @@ function results26(){
   }
  }else if(p==='reviews'){
   for(const r of rev26){const h=z.hiddenReviews.has(r.key);add('review:'+r.key,'star26',people[r.id]+' · '+r.r[3]+'/5',r.r.slice(0,3).join(' · '),h?'Hidden':'Published',h?'red':'green')}
- }else {
-  const m=p==='reports';
-  (m?z.cases:z.tickets).forEach((r,i)=>add((m?'case:':'ticket:')+i,m?'flag':'newMessages',m?r.reason:r.head,(m?r.car+' · '+people[r.by]:r.name+' · '+r.category)+' · '+r.when,r.done?'Resolved':'Open',r.done?'green':'orange'))
+ }else if(p==='reports'){
+  z.cases.forEach((r,i)=>add('case:'+i,'flag',r.reason,r.car+' · '+people[r.by]+' · '+r.when,r.done?'Resolved':'Open',r.done?'green':'orange'))
+ }else if(p==='support'){
+  if(!z.tickets.length)return empty26('No support enquiries.')
+  for(const t of z.tickets){
+   const info=t.name+' · '+t.category+' · '+t.when,state=t.done?'Resolved':'Open'
+   if(!match26(t.head+' '+info+' '+t.text,[state]))continue
+   const row=queue26('ticket:'+t.id,'newMessages',esc(t.head),esc(info),'blue',supportStatus26(t))
+   out+='<div class="supportEntry26">'+row+'<div class="supportTray26">'+supportDelete26(t)+'</div></div>'
+  }
  }
  return out||empty26('No matching results.')
 }
@@ -2744,6 +2751,71 @@ function rating26(id){
  const rr=profileReviews26(id)
  return rr.length?(rr.reduce((n,r)=>n+r[3],0)/rr.length).toFixed(1)+' · '+rr.length+(rr.length===1?' review':' reviews'):'New transporter'
 }
+const supportStatus26=t=>flag26(t.done?'Resolved':'Open',t.done?'green':'orange')
+function supportDelete26(t){
+ return `<button type="button" class="supportDelete26" data-a="z:deleteSupport:${esc(t.id)}" aria-label="Delete enquiry about ${esc(t.head)} from ${esc(t.name)}" title="Delete enquiry">${ic('bin')}<span>Delete</span></button>`
+}
+function supportFeedback26(text,undo){
+ toast(text,undo,'Undo',undo?7500:3500)
+ el('toast').querySelector('span').className='supportFeedback26'
+ el('toast').querySelector('span').insertAdjacentHTML('afterbegin',ic('ok'))
+}
+function confirmSupportDelete26(id){
+ const t=z.tickets.find(item=>item.id===id)
+ if(!t||busy||document.querySelector('.supportConfirm26'))return
+ // A separate native dialog leaves an unsent reply in place on Cancel or Escape.
+ const panel=document.createElement('dialog')
+ panel.className='supportConfirm26'
+ panel.setAttribute('aria-labelledby','deleteTitle26')
+ panel.setAttribute('aria-describedby','deleteTarget26 deleteHint26')
+ panel.innerHTML=`<div class="deleteHeading26"><span>${ic('bin')}</span><h2 id="deleteTitle26">Delete enquiry?</h2></div>
+  <div id="deleteTarget26">${mark26('newMessages')}<div><strong>${esc(t.head)}</strong><small>${esc(t.name)} · ${esc(t.when)}</small></div></div>
+  <p id="deleteHint26">This will remove the enquiry from your support inbox. No reply will be sent.</p>
+  <p class="formError" role="alert" hidden></p>
+  <div class="deleteActions26"><button type="button" class="btn" autofocus>Cancel</button><button type="button" class="btn dangerFill">${ic('bin')}Delete enquiry</button></div>`
+ const [cancel,confirm]=panel.querySelectorAll('button')
+ panel.onclose=()=>panel.remove()
+ panel.oncancel=e=>{if(confirm.disabled)e.preventDefault()}
+ cancel.onclick=()=>panel.close()
+ panel.onclick=e=>{
+  if(e.target!==panel||confirm.disabled)return
+  const r=panel.getBoundingClientRect()
+  if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)panel.close()
+ }
+ confirm.onclick=()=>act(async()=>{
+  confirm.disabled=cancel.disabled=true
+  const error=panel.querySelector('[role=alert]')
+  error.hidden=true
+  let result
+  try{
+   result=await send('deleteSupport',{id,done:t.done})
+  }catch(e){
+   error.textContent=e.message
+   error.hidden=false
+   confirm.disabled=cancel.disabled=false
+   cancel.focus()
+   return
+  }
+  panel.close()
+  // Keep Undo available even if refreshing the rest of the dashboard fails.
+  z.tickets=z.tickets.filter(item=>item.id!==id)
+  render(true)
+  supportFeedback26('Enquiry deleted','z:undoSupport:'+id+':'+result.undoId)
+  el('toast').querySelector('button').focus({preventScroll:true})
+  // Refresh the activity log without delaying the time-limited Undo control.
+  void refresh().catch(()=>{})
+ })
+ el('site').append(panel)
+ panel.showModal()
+}
+async function restoreSupport26(id,undoId){
+ await send('undoSupport',{id,undoId})
+ try{await refresh()}catch{return toast('Enquiry restored. Refresh the inbox to see it.')}
+ render(true)
+ supportFeedback26('Enquiry restored')
+ document.querySelector('[data-a="z:ticket:'+id+'"]')?.focus({preventScroll:true})
+}
+
 function adminDetail26(k,id){
  const card=(t,c)=>modal(t,'<div class="stack detail26">'+c+'</div>');
  if(k==='notes'){
@@ -2764,9 +2836,11 @@ function adminDetail26(k,id){
   const rr=rev26.find(r=>r.key===id),hide=z.hiddenReviews.has(id);
   return card('Review moderation',`<h3>${people[rr.id]}</h3><p>${rr.r[0]} · ${rr.r[1]} · ${rr.r[2]}</p>${stars(rr.r[3])}<p class="quote26">${esc(rr.r[4])}</p><small>Use the same checks for positive and negative reviews. Record a reason if a review appears misleading or breaks the rules.</small>${act26('ask:review:'+id,hide?'Restore review':'Hide review',hide?'primary':'danger')}`)
  }
- let t=k==='case'?z.cases[+id]:z.tickets[+id],report=k==='case';
+ const report=k==='case',t=report?z.cases[+id]:z.tickets.find(item=>item.id===id)
+ if(!t)return toast('This enquiry is no longer available.')
+ const status=report?supportStatus26(t):'<div class="supportMeta26">'+supportStatus26(t)+supportDelete26(t)+'</div>'
  const write=!report&&!t.done?`<form class="stack" id="respond26" data-ref="${id}"><label>Reply to ${esc(t.name)}<textarea name="answer" required maxlength="800" placeholder="Write a reply…"></textarea></label><button class="btn primary">Reply and resolve</button><small>Replies are also emailed to the sender.</small></form>`:'';
- return card(report?'Reported message':'Support enquiry',`${flag26(t.done?'Resolved':'Open',t.done?'green':'orange')}<h3>${esc(report?t.reason:t.head)}</h3>${report?`<div>${line26('Reported by',people[t.by])}${line26('Sender',people[t.other])}${line26('Vehicle',esc(t.car))}</div><div class="quote26">${t.attachment?(t.voice?voiceClip(fileUrl(t.attachment)):imgTag(fileUrl(t.attachment))):''}${esc(t.snippet)}</div><p>${esc(t.detail||'No further details provided.')}</p>${act26('person:'+t.other,'Review sender’s account')}`:`<p>${esc(t.name)} · ${esc(t.category)}${t.ref?' · '+esc(t.ref):''}</p><p class="quote26">${esc(t.text)}</p>`}${t.response?`<div><b>${report?'Decision':'Reply'}</b><p>${esc(t.response)}</p></div>`:''}${write}${t.done?act26('reopen:'+k+':'+id,'Reopen'):report?act26('ask:case:'+id,'Resolve report','primary'):''}`)
+ return card(report?'Reported message':'Support enquiry',`${status}<h3>${esc(report?t.reason:t.head)}</h3>${report?`<div>${line26('Reported by',people[t.by])}${line26('Sender',people[t.other])}${line26('Vehicle',esc(t.car))}</div><div class="quote26">${t.attachment?(t.voice?voiceClip(fileUrl(t.attachment)):imgTag(fileUrl(t.attachment))):''}${esc(t.snippet)}</div><p>${esc(t.detail||'No further details provided.')}</p>${act26('person:'+t.other,'Review sender’s account')}`:`<p>${esc(t.name)} · ${esc(t.category)}${t.ref?' · '+esc(t.ref):''}</p><p class="quote26">${esc(t.text)}</p>`}${t.response?`<div><b>${report?'Decision':'Reply'}</b><p>${esc(t.response)}</p></div>`:''}${write}${t.done?act26('reopen:'+k+':'+id,'Reopen'):report?act26('ask:case:'+id,'Resolve report','primary'):''}`)
 }
 function ask26(type,id){
  const [title,what]=type==='person'?(z.restricted[id]?['Restore access','This member can use all marketplace features again.']:['Restrict '+(members[id]?.role==='CUSTOMER'?'posting':'quoting'),'This stops new '+(members[id]?.role==='CUSTOMER'?'requests and scrap listings':'quotes, offers and price changes')+'. Existing conversations remain available.']):type==='job'?(jobs.find(j=>j.id===id).hiddenByAdmin?['Restore listing','The listing returns to search if its window is still open.']:['Hide listing','This takes it out of search and stops new quotes. Existing conversations remain available.']):type==='review'?(z.hiddenReviews.has(id)?['Restore review','This review will appear on the profile again.']:['Hide review','This removes the review from the public profile.']):['Resolve report','Record the outcome of your investigation.'];
@@ -2997,6 +3071,8 @@ function cmd26(a){
  if(k==='join'||k==='signup')return beginSignup(k==='join'?'customer':'driver')
  if(['post','jobs','scrap'].includes(k))return route29(k==='post'?'move':k==='scrap'?'sell':'work');
  if(k==='filtered'){go26(id);z.filter=param;paint26();return}
+ if(k==='deleteSupport'&&admin26())return confirmSupportDelete26(id)
+ if(k==='undoSupport'&&admin26())return act(()=>restoreSupport26(id,param))
  if(k==='ask')return ask26(id,param);
  if(k==='reopen')return act(()=>decision(id,param,'Reopened',false));
 
@@ -3930,7 +4006,7 @@ async function submitLive(f,d){
  }
 }
 async function decision(kind,ref,reason,next){
- const id=kind==='case'?z.cases[+ref].id:kind==='ticket'?z.tickets[+ref].id:ref
+ const id=kind==='case'?z.cases[+ref].id:ref
  const r=await send('moderate',{kind,id,reason,next})
  await refresh();render(true)
  toast(r.delivered===false?'Reply saved. Email delivery failed.':'Saved.')

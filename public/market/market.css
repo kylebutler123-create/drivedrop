@@ -2587,3 +2587,60 @@ span.netValue,small.netValue{color:#08745c;font-weight:600}
 @container site (max-width:350px){
  #site .minejob .q27actions :is(.editQuote,.pill){flex:1.32}
 }
+
+/* Admin support inbox. Keep the open and delete buttons separate touch targets. */
+.supportEntry26{display:flex;align-items:stretch;background:#fff}
+.supportEntry26+.supportEntry26{border-top:1px solid #e3eaf2}
+.supportEntry26 .row26{flex:1;min-width:0;border:0;padding-right:15px;color:#142349}
+.supportEntry26 .row26:hover{color:#164d98}
+.supportEntry26:hover{background:#fbfdff}
+.supportEntry26 b{display:block}
+.supportTray26{flex:none;display:flex;align-items:center;justify-content:center;position:relative;padding:0 12px}
+.supportTray26:before{content:'';position:absolute;left:0;top:calc(50% - 16px);height:32px;width:1px;background:#e0e8f1}
+.supportDelete26{min-height:44px;min-width:44px;padding:0 11px;border-radius:9px;color:#b42332;font-size:14px;font-weight:700;gap:6px}
+.supportDelete26:hover{color:#9d1328;background:#fff0f1}
+.supportDelete26 svg,.deleteActions26 svg{width:18px;height:18px;stroke-width:1.9}
+.supportMeta26{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.supportMeta26 .supportDelete26{margin:-9px -7px -9px 0}
+.supportConfirm26{background:white;border:none;box-shadow:0 20px 70px #061b4140;color:#142349;width:min(calc(100% - 30px),436px);border-radius:18px;max-height:calc(100dvh - 32px);padding:23px 24px 24px;overflow:auto}
+.supportConfirm26::backdrop{background:#071d429e;backdrop-filter:blur(3px)}
+.deleteHeading26{display:flex;align-items:center;gap:12px;margin-bottom:16px}
+.deleteHeading26 h2{font-size:22px}
+.deleteHeading26 span{display:grid;place-items:center;width:43px;height:43px;background:#ffedef;border-radius:13px;color:#bd2537;flex:none}
+.deleteHeading26 svg{width:23px;height:23px}
+#deleteTarget26{padding:14px 16px;background:#f2f6fb;border-radius:11px;display:flex;gap:12px;align-items:center;margin-bottom:15px;overflow-wrap:anywhere}
+#deleteTarget26 strong{display:block;font-size:15px;line-height:1.32}
+#deleteTarget26 small{display:block;font-size:13px;margin-top:4px}
+#deleteTarget26 .mark26{background:white;width:38px;height:38px;border-radius:10px}
+#deleteTarget26 .mark26 svg{width:21px;height:21px}
+#deleteHint26{font-size:15px;line-height:1.45;color:#465f7d}
+.deleteActions26{display:flex;gap:10px;margin-top:21px}
+.deleteActions26 button{flex:1;min-height:44px}
+.deleteActions26 .dangerFill{flex:1.4;background:#c32b3d;border-color:#c32b3d;color:white}
+.deleteActions26 .dangerFill:hover{background:#a61d30;border-color:#a61d30}
+.deleteActions26 button:disabled{opacity:.6;cursor:wait}
+#toast:has(.supportFeedback26){top:auto;bottom:28px;gap:16px;background:#11294e;padding:6px 17px;min-height:54px;font-weight:600;font-size:14px;width:max-content}
+.supportFeedback26{display:flex;align-items:center;gap:8px}
+.supportFeedback26 svg{color:#a1efd3;width:20px;height:20px}
+#toast .supportFeedback26+button{color:#ffbe85;border:0;min-height:44px;min-width:44px}
+@container site (max-width:960px){
+ #toast:has(.supportFeedback26){bottom:calc(91px + env(safe-area-inset-bottom,0px))}
+}
+@container site (max-width:660px){
+ .supportTray26{padding:0 4px}
+ .supportTray26 .supportDelete26 span,.supportEntry26 .row26>svg{display:none}
+ .supportEntry26 .row26{padding:14px 9px 14px 12px;gap:9px}
+ .supportEntry26 .tag26{font-size:11px;padding:5px 8px}
+ .supportEntry26 .row26 .mark26{width:34px;height:34px}
+ .supportEntry26 .mark26 svg{width:20px;height:20px}
+ .supportConfirm26{padding:20px 18px}
+ .deleteHeading26 h2{font-size:21px}
+ #deleteHint26{font-size:14px}
+ #deleteTarget26{padding:13px}
+ .deleteActions26{gap:8px}
+ .deleteActions26 button{padding:10px 8px}
+}
+@container site (max-width:370px){
+ .supportEntry26 .row26{padding:13px 7px 13px 10px;gap:7px}
+ .supportEntry26 .row26 .mark26{display:none}
+}

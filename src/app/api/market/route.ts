@@ -103,6 +103,7 @@ export async function POST(request:Request){
   if(!limit.allowed)return rateLimitResponse(limit.retryAfterSeconds)
   if(d.action==='pushDevice')return json(await registerPush(u,d))
   const result=await mutate(u,d)
+  if(result.undoId)return json({ok:true,undoId:result.undoId})
   const {livePeer,liveListing,newQuoteId}=result
   if(livePeer)after(()=>notifyInbox(u.id,livePeer,liveListing))
   if(newQuoteId)after(()=>notifyNewQuote(newQuoteId))

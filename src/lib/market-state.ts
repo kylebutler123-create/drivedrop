@@ -39,7 +39,7 @@ export async function snapshot(u:User|null){
     include:{quotes:{where:{...(!customer&&!admin?{transporterId:uid}:{}),transporter:{accountStatus:'ACTIVE'}},include:{thread:{orderBy:[{createdAt:'asc'},{id:'asc'}],...(admin?{take:1}:{})}}}}}),
   prisma.messageBlock.findMany({where:{OR:[{blockerId:uid},{blockedId:uid}]}}),
   prisma.marketInbox.findUnique({where:{owner:uid}}),
-  prisma.marketTicket.findMany({where:admin?{}:{author:uid,kind:'support'},orderBy:{createdAt:'desc'}}),
+  prisma.marketTicket.findMany({where:admin?{kind:{in:['support','report']}}:{author:uid,kind:{in:['support','support-deleted']}},orderBy:{createdAt:'desc'}}),
   admin?prisma.marketAudit.findMany({orderBy:{createdAt:'desc'},take:250}):[],campaigns,quoteTextPreference(u)
  ])
  const ids=new Set([uid,...blocks.filter(b=>b.blockerId===uid).map(b=>b.blockedId)])
@@ -114,7 +114,7 @@ export async function snapshot(u:User|null){
     name:m.role==='TRANSPORTER'?(p.business||old?.businessName||m.name):m.name,photo:p.imageId===null?null:media(p.imageId)||profileImageUrl(old?.transporterPhotoPath),town:p.town||'',bio:p.bio||''}
   }),reviews:reviews.map(r=>({id:r.id,owner:r.transporterId,visible:r.moderationStatus==='VISIBLE',row:[r.customer.name.split(' ')[0],r.booking.job.vehicleMake+' '+r.booking.job.vehicleModel,dateKey(r.createdAt),r.rating,r.body||'']})),
   blocks:blocks.filter(b=>ids.has(b.blockerId)&&ids.has(b.blockedId)).map(b=>[b.blockerId,b.blockedId]),
-  settings:inbox?.settings||{},tickets:tickets.map(t=>({...t.content as object,id:t.id,kind:t.kind,by:t.author,done:t.done,response:t.response,when:dateKey(t.createdAt)})),
+  settings:inbox?.settings||{},tickets:tickets.map(t=>({...t.content as object,id:t.id,kind:t.kind==='support-deleted'?'support':t.kind,by:t.author,done:t.done,response:t.response,when:dateKey(t.createdAt)})),
   audit:audit.map(a=>({what:a.action+' · '+a.target+' — '+a.reason,when:dateKey(a.createdAt)}))}
 }
 

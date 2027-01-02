@@ -99,11 +99,31 @@ export async function publishCustomerListing(tx:Tx,u:User,d:unknown){
   return job.id
 }
 
-async function run(tx:Tx,account:User,d:any):Promise<{jobId?:string,newQuoteId?:string,messageQuoteId?:string,livePeer?:string,liveListing?:string,reply?:{to:string,subject:string,heading:string,body:string}}>{
+// The same ticket holds the sender's support history. Only remove it from the admin queue.
+async function changeSupportInbox(tx:Tx,u:User,d:any){
+ ensure(u.role==='ADMIN')
+ const target=id.parse(d.id),actor=u.id
+ if(d.action==='deleteSupport'){
+  const done=z.boolean().parse(d.done)
+  await tx.marketTicket.update({where:{id:target,kind:'support',done},data:{kind:'support-deleted'}})
+  const receipt=await tx.marketAudit.create({data:{actor,action:'ticket deleted',target,reason:'Removed from support inbox.'}})
+  return {undoId:receipt.id}
+ }
+ // Bind Undo to the last deletion, including after a restore and another delete.
+ const undoId=id.parse(d.undoId)
+ const last=await tx.marketAudit.findFirst({where:{target,action:'ticket deleted'},orderBy:[{createdAt:'desc'},{id:'desc'}]})
+ ensure(last?.actor===actor&&last.id===undoId&&Date.now()-last.createdAt.getTime()<=30000,'Undo is no longer available.')
+ await tx.marketTicket.update({where:{id:target,kind:'support-deleted'},data:{kind:'support'}})
+ await tx.marketAudit.create({data:{actor,action:'ticket restored',target,reason:'Restored to support inbox.'}})
+ return {}
+}
+
+async function run(tx:Tx,account:User,d:any):Promise<{undoId?:string,jobId?:string,newQuoteId?:string,messageQuoteId?:string,livePeer?:string,liveListing?:string,reply?:{to:string,subject:string,heading:string,body:string}}>{
  const uid=account.id
  const u=await tx.user.findUniqueOrThrow({where:{id:uid,accountStatus:'ACTIVE'}})
  const c=u.role==='CUSTOMER',t=u.role==='TRANSPORTER',a=d.action
  if(a==='moderate')return moderate(tx,u,d)
+ if(a==='deleteSupport'||a==='undoSupport')return changeSupportInbox(tx,u,d)
  if(a==='placement'){
   ensure(u.role==='ADMIN')
   await savePlacement(tx,uid,d,todayUK())
